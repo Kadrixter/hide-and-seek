@@ -37,12 +37,12 @@ namespace HideAndSeek.Game
         };
         public static readonly Vector3 Fireplace = new(-4.0f, 0f, HalfD);
         /// <summary>
-        /// Wall TV over the fireplace: 2.2 x the old 1.56 x 0.92 m set (screen 3.26 x 1.85 m), centre height. Bottom edge
-        /// 1.42 m (above the mantel candles), top 3.44 m (under the 11 cm crown moulding); the sconces stand outside it
+        /// Wall TV over the fireplace: 2.4 x the old 1.56 x 0.92 m set (screen 3.55 x 2.02 m), centre height. Bottom edge
+        /// 1.37 m (above the mantel candles), top 3.57 m (the ceiling is at 3.6 m: no room for more); the sconces stand outside it
         /// (<see cref="TvSconceDx"/>), the wall clock moved east to make room.
         /// </summary>
-        public const float TvScale = 2.2f, TvCenterY = 2.43f, TvSconceDx = 1.95f;
-        public static readonly Vector3 WallClock = new(-1.45f, 2.62f, HalfD - 0.04f);
+        public const float TvScale = 2.4f, TvCenterY = 2.47f, TvSconceDx = 2.15f;
+        public static readonly Vector3 WallClock = new(-1.3f, 2.62f, HalfD - 0.04f);
         /// <summary>Snacks / fork were placed for the old table centre (-1.5, 0.8); this moves them onto the new one.</summary>
         public static Vector3 TableShift => CoffeeTable - new Vector3(-1.5f, 0f, 0.8f);
 

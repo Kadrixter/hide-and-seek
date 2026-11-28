@@ -14,7 +14,7 @@ namespace HideAndSeek.Game.UI
     /// </summary>
     public static partial class DevConsoleCommands
     {
-        private static readonly string[] Names = { "help", "clear", "tp", "give", "spawn", "cam0", "world", "list", "pos", "fps" };
+        private static readonly string[] Names = { "help", "clear", "tp", "give", "spawn", "cam0", "world", "tv", "list", "pos", "fps" };
 
         public static void Execute(string line)
         {
@@ -29,6 +29,7 @@ namespace HideAndSeek.Game.UI
                 case "spawn": case "postaw": Spawn(args); break;
                 case "cam0": case "cam": case "freecam": Out(FreeCam.Toggle()); break;
                 case "world": World(args); break;
+                case "tv": case "telewizor": Tv(args); break;
                 case "list": case "players": case "gracze": List(); break;
                 case "pos": Pos(); break;
                 case "fps": Fps(args); break;
@@ -46,6 +47,7 @@ namespace HideAndSeek.Game.UI
             Out("  <b>spawn [przedmiot/obiekt] [ilość]</b> - przed tobą: przedmioty (w rundzie), gokart / gokart2 (w lobby, na torze)");
             Out("  <b>cam0</b> - wolna kamera: latasz przez ściany i słyszysz tam, gdzie jest kamera; postać zostaje. cam0 - koniec");
             Out("  <b>world tp [lobby/garaz] [@a]</b> - wszyscy do lobby albo do garażu (zwiedzanie bez rundy; z dopiskiem <b>runda</b> startuje rundę)");
+            Out("  <b>tv add|play link</b>, <b>tv next|prev|pause|stop</b>, <b>tv move z na</b>, <b>tv remove nr</b>, <b>tv jakosc auto|144..1080</b>, <b>tv list</b> - telewizor w lobby");
             Out("  <b>list</b> - gracze;  <b>pos</b> - moja pozycja;  <b>fps [n]</b> - limit klatek;  <b>clear</b>");
             Out("Przedmioty: " + string.Join(", ", ItemNames()));
         }
@@ -228,6 +230,8 @@ namespace HideAndSeek.Game.UI
             IEnumerable<string> nicks = NetPlayer.All.Where(p => p != null).Select(p => p.Nick).Concat(new[] { "wszyscy", "@a", "@s", "@p", "@r" });
             IEnumerable<string> pool = sp < 0 ? Names
                 : (cmd == "give" || cmd == "spawn") && argIndex == 1 ? ItemNames().Concat(cmd == "spawn" ? ObjectNames : new string[0])
+                : cmd == "tv" && argIndex == 1 ? new[] { "add", "play", "next", "prev", "pause", "stop", "move", "remove", "jakosc", "list" }
+                : cmd == "tv" && argIndex == 2 && line.Contains(" jakosc ") ? new[] { "auto", "144", "240", "360", "480", "720", "1080" }
                 : cmd == "world" && argIndex == 1 ? new[] { "tp" }
                 : cmd == "world" && argIndex == 2 ? new[] { "lobby", "garaz" }
                 : cmd == "world" && argIndex >= 3 ? new[] { "@a", "runda" }

@@ -18,7 +18,16 @@ namespace HideAndSeek.Game
         private AudioSource _src;
         private BoomboxAudio _out;
         private Vector3 _center, _normal;
-        private float _shownPos;
+        private float _shownPos, _playingSince = -1f;
+        private Color _osdColor = new(1f, 1f, 1f, 0.9f);
+        private float _camMovedAt;
+        private Vector3 _camPos;
+        private Quaternion _camRot = Quaternion.identity;
+        /// <summary>
+        /// The corner line (YouTube + time) stays this long after the video starts / resumes and after the player's
+        /// camera last moved (looking around brings it back, as moving the mouse does on a video player), then fades out.
+        /// </summary>
+        public const float OsdTime = 2.5f, OsdFade = 0.6f;
 
         /// <summary>Middle of the screen and its normal towards the room (prompt, panel tests).</summary>
         public Vector3 ScreenCenter => _center;
@@ -46,6 +55,7 @@ namespace HideAndSeek.Game
             if (Vector3.Dot(n, new Vector3(0f, 1.5f, 0f) - _center) < 0f) n = -n;
             _normal = n;
             Vector2 size = ScreenSize;
+            if (_tv.overlay != null) _osdColor = _tv.overlay.color;
 
             var go = new GameObject("TvStatus");
             go.transform.SetParent(transform, true);
@@ -95,6 +105,8 @@ namespace HideAndSeek.Game
             if (!OwnsScreen)
             {
                 if (_status.gameObject.activeSelf) _status.gameObject.SetActive(false);
+                if (_tv.overlay != null && _tv.overlay.color != _osdColor) _tv.overlay.color = _osdColor; // the CCTV line again
+                _playingSince = -1f;
                 return;
             }
             if (mat.mainTexture != _rt) mat.mainTexture = _rt;
@@ -128,6 +140,23 @@ namespace HideAndSeek.Game
             {
                 float len = _prepared ? (float)_vp.length : 0f;
                 _tv.overlay.text = url == null ? "YouTube" : $"YouTube   {RadioUi.Time(_shownPos)} / {(len > 0f ? RadioUi.Time(len) : "--:--")}";
+                // On the picture only for a moment after the start (and whenever it is paused / loading).
+                bool running = url != null && _prepared && r.Playing && !r.Loading && fail == null;
+                if (!running) _playingSince = -1f;
+                else if (_playingSince < 0f) _playingSince = Time.unscaledTime;
+                var cam = Camera.main;
+                if (cam != null)
+                {
+                    var ct = cam.transform;
+                    if (Quaternion.Angle(ct.rotation, _camRot) > 0.25f || (ct.position - _camPos).sqrMagnitude > 0.0004f) _camMovedAt = Time.unscaledTime;
+                    _camPos = ct.position;
+                    _camRot = ct.rotation;
+                }
+                float since = Time.unscaledTime - Mathf.Max(_playingSince, _camMovedAt);
+                float a = running ? 1f - Mathf.Clamp01((since - OsdTime) / OsdFade) : 1f;
+                var oc = _osdColor;
+                oc.a *= a;
+                if (_tv.overlay.color != oc) _tv.overlay.color = oc;
             }
             if (_tv.glow != null) _tv.glow.intensity = r.Playing && _prepared ? 0.6f : 0.4f;
         }

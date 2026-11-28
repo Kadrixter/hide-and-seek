@@ -93,7 +93,7 @@ namespace HideAndSeek.Game.Net
                         r.Index = Queue.Count - 1;
                         BeginLoad(ref r);
                     }
-                    pl.ToastRpc("Dodano do kolejki radia.", 2f);
+                    pl.ToastRpc(Name == "tv" ? "Dodano do kolejki telewizora." : "Dodano do kolejki radia.", 2f);
                     break;
                 case RadioOp.Toggle:
                     if (r.Index < 0 || r.Index >= Queue.Count) return;
@@ -166,6 +166,9 @@ namespace HideAndSeek.Game.Net
                 case RadioOp.Replace:
                 case RadioOp.Clear:
                     if (!ServerTvOp(ref r, op, url)) return; // RadioChannel.Tv.cs
+                    break;
+                case RadioOp.Move:
+                    if (!ServerMove(ref r, url)) return; // RadioChannel.Tv.cs
                     break;
                 case RadioOp.Remove:
                 {

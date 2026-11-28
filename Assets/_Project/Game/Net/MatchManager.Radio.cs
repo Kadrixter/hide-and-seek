@@ -58,6 +58,8 @@ namespace HideAndSeek.Game.Net
         Replace = 14,
         /// <summary>Lobby TV: stop and empty the queue (the TV goes back to its CCTV picture).</summary>
         Clear = 15,
+        /// <summary>Lobby TV: moves a queue entry, text "from,to" (the playing video keeps playing).</summary>
+        Move = 16,
     }
 
     /// <summary>Loop mode of a boombox (<see cref="RadioState.Loop"/>).</summary>

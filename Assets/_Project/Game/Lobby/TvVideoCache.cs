@@ -21,11 +21,14 @@ namespace HideAndSeek.Game
         /// <summary>0..1 while downloading, 1 when done.</summary>
         public volatile float Progress;
         public bool Done => Path != null;
+        /// <summary>Wanted picture height (0 = automatic: small and fast, at most 480p).</summary>
+        public readonly int Height;
 
-        public TvDownload(string url, string key)
+        public TvDownload(string url, string key, int height = 0)
         {
             Url = url;
             Key = key;
+            Height = height;
         }
     }
 
@@ -51,6 +54,10 @@ namespace HideAndSeek.Game
             "bv*[vcodec^=avc1][protocol=https][height>360][height<=480][fps<=30][filesize<45M]/bv*[vcodec^=avc1][protocol=https][height>240][height<=360][filesize<60M]" +
             "/bv*[vcodec^=avc1][protocol=https][height<=240]/bv*[vcodec^=avc1][height<=480]/bv*[vcodec^=avc1][height<=720]/bv*[height<=480]/bv*";
         private const string Formats = "(" + Video + ")+(ba[ext=m4a]/ba)/b[height<=480]/b";
+
+        /// <summary>The yt-dlp format choice: automatic, or the best picture up to a chosen height (H.264 first).</summary>
+        private static string FormatsFor(int h) => h <= 0 ? Formats
+            : $"(bv*[vcodec^=avc1][protocol=https][height<={h}]/bv*[vcodec^=avc1][height<={h}]/bv*[height<={h}]/bv*)+(ba[ext=m4a]/ba)/b[height<={h}]/b";
         private static readonly Dictionary<string, TvDownload> All = new();
         private static readonly List<Process> Running = new();
         private static bool _hooked;
@@ -78,10 +85,11 @@ namespace HideAndSeek.Game
         }
 
         /// <summary>The download of <paramref name="url"/>; starts it (again, after a failure) when needed.</summary>
-        public static TvDownload Get(string url)
+        /// <param name="height">0 = automatic, else the picture height to get (its own cache file).</param>
+        public static TvDownload Get(string url, int height = 0)
         {
             if (string.IsNullOrEmpty(url)) return null;
-            string key = RadioCache.KeyOf(url);
+            string key = RadioCache.KeyOf(url) + (height > 0 ? "_q" + height : "");
             lock (All)
             {
                 if (!_hooked)
@@ -90,7 +98,7 @@ namespace HideAndSeek.Game
                     Application.quitting += KillAll;
                 }
                 if (All.TryGetValue(key, out var d) && d.Error == null) return d;
-                d = new TvDownload(url, key);
+                d = new TvDownload(url, key, height);
                 All[key] = d;
                 string have = System.IO.Path.Combine(Dir, key + Ext);
                 if (File.Exists(have) && IsDash(have)) TryDelete(have); // kept as YouTube sent it: the player refuses it
@@ -120,7 +128,7 @@ namespace HideAndSeek.Game
                 {
                     err = null;
                     var psi = RadioTools.Psi(RadioTools.YtDlp, "--no-warnings", "--no-playlist", "--no-mtime", "--encoding", "utf-8",
-                        "--match-filter", "!is_live", "-f", Formats, "--merge-output-format", "mp4", "--limit-rate", "12M", "--newline", "--progress",
+                        "--match-filter", "!is_live", "-f", FormatsFor(d.Height), "--merge-output-format", "mp4", "--limit-rate", "12M", "--newline", "--progress",
                         "--progress-template", "download:HNSPROG %(progress._percent_str)s", "--print", "before_dl:HNSTITLE %(title)s",
                         "--print", "after_move:filepath", "-o", tmp + ".%(ext)s", "--", d.Url);
                     psi.StandardOutputEncoding = Encoding.UTF8;
@@ -188,7 +196,7 @@ namespace HideAndSeek.Game
             lock (All)
             {
                 if (All.TryGetValue(key, out var d) && d.Error == null) return d;
-                d = new TvDownload(bad.Url, key) { Title = bad.Title, Progress = 0.02f };
+                d = new TvDownload(bad.Url, key, bad.Height) { Title = bad.Title, Progress = 0.02f };
                 All[key] = d;
                 string final = System.IO.Path.Combine(Dir, key + Ext);
                 if (File.Exists(final) && new FileInfo(final).Length > 0) { d.Progress = 1f; d.Path = final; return d; }
@@ -214,14 +222,14 @@ namespace HideAndSeek.Game
 
         /// <summary>
         /// YouTube's file -> a plain MP4 with the index in front and brand mp42 (<paramref name="reencode"/>: H.264 by
-        /// libx264, at most 854 x 480 at 30 fps, else the stream copied as it is). Video only.
+        /// libx264 at 30 fps, at most 854 wide / the chosen height, else the stream copied as it is).
         /// </summary>
         private static void Convert(string raw, string tmp, string final, bool reencode, TvDownload d)
         {
             var args = new List<string> { "-y", "-loglevel", "info", "-nostdin", "-nostats", "-progress", "pipe:1", "-i", raw, "-map", "0:v:0", "-map", "0:a:0?", "-c:a", "copy", "-map_metadata", "-1" };
             if (reencode)
                 args.AddRange(new[] { "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-profile:v", "main", "-pix_fmt", "yuv420p",
-                    "-vf", "scale='min(854,iw)':-2,fps=30" });
+                    "-vf", d.Height > 0 ? $"scale=-2:'min({d.Height},ih)',fps=30" : "scale='min(854,iw)':-2,fps=30" });
             else args.AddRange(new[] { "-c:v", "copy" });
             args.AddRange(new[] { "-brand", "mp42", "-movflags", "+faststart", "-f", "mp4", tmp });
             var psi = RadioTools.Psi(RadioTools.Ffmpeg, args.ToArray());

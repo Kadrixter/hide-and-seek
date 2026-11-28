@@ -23,7 +23,7 @@ namespace HideAndSeek.Game
     /// </summary>
     public partial class LobbyTvVideo : MonoBehaviour
     {
-        public const int Width = 854, Height = 480;
+        public const int Width = 854, Height = 480, MaxWidth = 1920, MaxHeight = 1080;
         public static LobbyTvVideo Instance { get; private set; }
 
         private LobbyTv _tv;
@@ -38,7 +38,12 @@ namespace HideAndSeek.Game
         private string _startError;
         private int _key = int.MinValue, _reportedSeq = -1, _endSeq = -1;
         private string _error;
-        private float _errorUntil, _urlAt;
+        private float _errorUntil, _urlAt, _urlSeenAt;
+        private int _height = -1, _urlSeq = int.MinValue;
+        private string _urlSeen;
+
+        /// <summary>Picture height this copy plays the current video in (0 = automatic, -1 = not chosen yet).</summary>
+        public int PlayingHeight => _prepared && _vp != null ? (int)_vp.height : -1;
 
         public static RadioChannel Channel => MatchManager.Instance != null ? MatchManager.Instance.LobbyTv : null;
 
@@ -55,9 +60,7 @@ namespace HideAndSeek.Game
 
         private void Build()
         {
-            _rt = new RenderTexture(Width, Height, 0, RenderTextureFormat.ARGB32) { name = "LobbyTvVideo", filterMode = FilterMode.Bilinear };
-            _rt.Create();
-            Clear();
+            MakeTarget(Width, Height);
             _vp = gameObject.AddComponent<VideoPlayer>();
             _vp.playOnAwake = false;
             _vp.source = VideoSource.Url;
@@ -72,6 +75,7 @@ namespace HideAndSeek.Game
             _vp.prepareCompleted += _ =>
             {
                 _prepared = true;
+                FitTarget();
                 Debug.Log($"[Tv] prepared {_vp.width}x{_vp.height} {_vp.length:0.0}s - picture ready {Time.realtimeSinceStartup - _urlAt:0.0}s after the link");
             };
             _vp.seekCompleted += _ =>
@@ -85,6 +89,30 @@ namespace HideAndSeek.Game
                 Debug.Log("[Tv] video error: " + msg);
             };
             BuildScreen();
+            gameObject.AddComponent<LobbyTvAmbient>().Init(_tv); // LEDs around the set that follow the picture
+        }
+
+        /// <summary>The render texture the video draws into (the screen, the panel preview and the LEDs read it).</summary>
+        private void MakeTarget(int w, int h)
+        {
+            var old = _rt;
+            _rt = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32) { name = "LobbyTvVideo", filterMode = FilterMode.Bilinear };
+            _rt.Create();
+            Clear();
+            if (_vp != null) _vp.targetTexture = _rt;
+            if (old != null) { old.Release(); Destroy(old); }
+        }
+
+        /// <summary>The picture is known: the target gets its size (a 1080p video is not squeezed into 854 x 480).</summary>
+        private void FitTarget()
+        {
+            int w = (int)_vp.width, h = (int)_vp.height;
+            if (w <= 0 || h <= 0) return;
+            float k = Mathf.Min(1f, Mathf.Min(MaxWidth / (float)w, MaxHeight / (float)h));
+            w = Mathf.Max(16, Mathf.RoundToInt(w * k));
+            h = Mathf.Max(16, Mathf.RoundToInt(h * k));
+            if (w < Width && h < Height) { w = Width; h = Height; } // small videos: the old size (smooth scaling up)
+            if (_rt == null || _rt.width != w || _rt.height != h) MakeTarget(w, h);
         }
 
         private void OnDestroy()
@@ -121,12 +149,37 @@ namespace HideAndSeek.Game
             var r = ch.State.Value;
             string url = ch.Current;
 
-            if (url != _url)
+            // A reordered queue: the list and the index can arrive a moment apart, which looks like another link for a
+            // frame. A real change of video always comes with a new seq, so without one the new link has to stay a while.
+            if (url != _urlSeen) { _urlSeen = url; _urlSeenAt = Time.unscaledTime; }
+            if (url != _url && (r.Seq != _urlSeq || url == null || _url == null || Time.unscaledTime - _urlSeenAt > 0.5f))
             {
                 _url = url;
                 ResetVideo();
                 _urlAt = Time.realtimeSinceStartup;
-                if (url != null) _dl = TvVideoCache.Get(url);
+                _height = -1;
+            }
+            _urlSeq = r.Seq;
+            url = _url;
+            if (url != null)
+            {
+                // The player's own quality (TvInfo): chosen once yt-dlp said what the video offers; a change during a
+                // video reloads this copy only, it then joins the others on the clock like a late joiner.
+                int h = TvInfo.HeightFor(url);
+                if (h >= 0 && h != _height)
+                {
+                    if (_dl != null)
+                    {
+                        Debug.Log($"[Tv] quality {_height} -> {h}: loading the video again on this copy");
+                        ResetVideo();
+                        SetStream(null);
+                        _key = int.MinValue;
+                        _reportedSeq = -1;
+                    }
+                    _height = h;
+                    _dl = TvVideoCache.Get(url, h);
+                    Debug.Log($"[Tv] quality: {(h == 0 ? "auto" : h + "p")} (wish {(TvInfo.Quality == 0 ? "auto" : TvInfo.Quality + "p")})");
+                }
             }
             // Sound: one stream per (seq, link), as the boombox: a seek / restart is a new seq.
             int key = url != null ? HashCode.Combine(r.Seq, url) : -1;
@@ -274,7 +327,8 @@ namespace HideAndSeek.Game
             _vp.playbackSpeed = 1f;
             _endSeq = -1;
             if (_url != null) { _error = null; _errorUntil = 0f; }
-            Clear();
+            if (_rt.width != Width || _rt.height != Height) MakeTarget(Width, Height);
+            else Clear();
         }
 
         private void Clear()

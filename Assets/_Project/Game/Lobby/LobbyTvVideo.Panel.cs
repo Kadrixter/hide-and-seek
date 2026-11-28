@@ -7,8 +7,9 @@ namespace HideAndSeek.Game
 {
     /// <summary>
     /// Lobby TV panel (E at the TV), drawn like the boombox panel with <see cref="RadioUi"/>: a live preview of the
-    /// screen, the title and state, a seek bar (on release everybody jumps there), play / pause, stop (back to the CCTV
-    /// picture), volume (slider or the mouse wheel) and the link row (paste a YouTube link, "Odtwórz").
+    /// screen, the title and state, a seek bar (on release everybody jumps there), previous / play / pause / next, stop
+    /// (back to the CCTV picture), volume (slider or the mouse wheel), the player's own picture quality and the link row
+    /// (<c>LobbyTvVideo.PanelLink.cs</c>), and on the right the queue (<c>LobbyTvVideo.PanelQueue.cs</c>).
     /// </summary>
     public partial class LobbyTvVideo
     {
@@ -33,6 +34,8 @@ namespace HideAndSeek.Game
             if (me != null && me.InputReader != null) me.InputReader.SetCursorLocked(false);
             tv._urlField = "";
             tv._dragSeek = tv._dragVol = false;
+            tv._dragRow = -1;
+            tv._scrollToCurrent = true;
         }
 
         public static void ClosePanel()
@@ -78,10 +81,10 @@ namespace HideAndSeek.Game
             var me = NetPlayer.Local;
             var ch = Channel;
             if (mm == null || me == null || ch == null || mm.Phase.Value != MatchPhase.Lobby) { ClosePanel(); return; }
-            float s = Mathf.Min(Screen.height / 1080f, Screen.width / 1340f);
+            float s = Mathf.Min(Screen.height / 1080f, Screen.width / 1700f);
             Styles(s);
             GUI.depth = -50;
-            float w = 1120f * s, h = 600f * s, x = Mathf.Round((Screen.width - w) * 0.5f), y = Mathf.Round((Screen.height - h) * 0.5f), p = 30f * s;
+            float w = 1560f * s, h = 700f * s, x = Mathf.Round((Screen.width - w) * 0.5f), y = Mathf.Round((Screen.height - h) * 0.5f), p = 30f * s;
             RadioUi.Draw(new Rect(0, 0, Screen.width, Screen.height), RadioUi.White, new Color(0f, 0f, 0f, 0.42f));
             RadioUi.Fill(new Rect(x - 4 * s, y + 6 * s, w + 8 * s, h + 8 * s), new Color(0f, 0f, 0f, 0.4f), 28 * s);
             RadioUi.Fill(new Rect(x, y, w, h), new Color(1f, 1f, 1f, 0.08f), 24 * s);
@@ -107,7 +110,7 @@ namespace HideAndSeek.Game
             // ---- preview + controls
             var r = ch.State.Value;
             string url = ch.Current;
-            float top = y + 116 * s, pw = 520f * s;
+            float top = y + 116 * s, pw = 440f * s, lw = 940f * s;
             var prev = new Rect(x + p, top, pw, pw * 9f / 16f);
             RadioUi.Fill(prev, RadioUi.Card, 16 * s);
             if (url != null && Event.current.type == EventType.Repaint) GUI.DrawTexture(new Rect(prev.x + 2, prev.y + 2, prev.width - 4, prev.height - 4), _rt, ScaleMode.StretchToFill, false);
@@ -118,10 +121,14 @@ namespace HideAndSeek.Game
                 GUI.Label(prev, url == null ? "Telewizor pokazuje kamery" : state, _small);
                 _small.alignment = TextAnchor.MiddleLeft;
             }
-            Controls(me, ch, r, url, state, new Rect(prev.xMax + 34 * s, top, x + w - p - prev.xMax - 34 * s, prev.height), s);
+            Controls(me, ch, r, url, state, new Rect(prev.xMax + 30 * s, top, x + p + lw - prev.xMax - 30 * s, prev.height), s);
+            GUI.Label(new Rect(prev.x, prev.yMax + 8 * s, prev.width, 22 * s), "Kółko myszy poza kolejką - głośność", _tiny);
 
-            // ---- link
-            LinkRow(me, ch, new Rect(x + p, y + h - p - 56 * s, w - 2 * p, 56 * s), s);
+            // ---- own quality, link, queue
+            QualityRow(url, new Rect(x + p, y + 440 * s, lw, 84 * s), s);
+            LinkRow(me, ch, new Rect(x + p, y + h - p - 56 * s, lw, 56 * s), s);
+            RadioUi.Draw(new Rect(x + p + lw + 15 * s, top, Mathf.Max(1f, s), h - 116 * s - p), RadioUi.White, new Color(1f, 1f, 1f, 0.06f));
+            QueueList(me, ch, new Rect(x + p + lw + 30 * s, top, w - 2 * p - lw - 30 * s, h - 116 * s - p), s);
             Wheel(me, ch, r);
         }
 
@@ -175,21 +182,25 @@ namespace HideAndSeek.Game
 
             // ---- play / pause, stop
             float big = 74 * s, sm = 56 * s;
-            var play = new Rect(col.x, cy, big, big);
+            var back = new Rect(col.x, cy + (big - sm) * 0.5f, sm, sm);
+            bool hasPrev = url != null && r.Index > 0, hasNext = r.Index >= 0 && r.Index < ch.Count - 1;
+            if (IconButton(back, "prev", hasPrev ? RadioUi.Text : RadioUi.Dim) && hasPrev) ch.Request(me, RadioOp.Prev, default);
+            var play = new Rect(back.xMax + 14 * s, cy, big, big);
             bool ph = play.Contains(ev.mousePosition);
             RadioUi.Fill(play, url == null ? RadioUi.Card : ph ? Color.Lerp(RadioUi.Accent, Color.white, 0.2f) : RadioUi.Accent, big * 0.5f);
             float iw = big * 0.5f;
             RadioUi.Draw(new Rect(play.center.x - iw * 0.5f + (r.Playing ? 0f : 2f * s), play.center.y - iw * 0.5f, iw, iw), RadioUi.Icon(r.Playing ? "pause" : "play"),
                 url == null ? RadioUi.Dim : new Color(0.04f, 0.08f, 0.05f));
             if (GUI.Button(play, GUIContent.none, GUIStyle.none) && url != null) ch.Request(me, RadioOp.Toggle, default);
-            var stop = new Rect(play.xMax + 22 * s, cy + (big - sm) * 0.5f, sm, sm);
+            var fwd = new Rect(play.xMax + 14 * s, cy + (big - sm) * 0.5f, sm, sm);
+            if (IconButton(fwd, "next", hasNext ? RadioUi.Text : RadioUi.Dim) && hasNext) ch.Request(me, RadioOp.Next, default);
+            var stop = new Rect(fwd.xMax + 14 * s, cy + (big - sm) * 0.5f, sm, sm);
             if (IconButton(stop, "stop", url != null ? RadioUi.Text : RadioUi.Dim) && url != null) ch.Request(me, RadioOp.Clear, default);
-            if (stop.Contains(ev.mousePosition)) GUI.Label(new Rect(stop.xMax + 10 * s, stop.y, 260 * s, sm), "Stop - wróć do kamer", _tiny);
+            if (stop.Contains(ev.mousePosition)) GUI.Label(new Rect(stop.xMax + 10 * s, stop.y, 200 * s, sm), "Stop - czyści kolejkę", _tiny);
             cy += big + 30 * s;
 
             // ---- volume
             VolumeSlider(me, ch, r, new Rect(col.x, cy, col.width, 30 * s), s);
-            GUI.Label(new Rect(col.x, cy + 34 * s, col.width, 22 * s), "Kółko myszy - głośność", _tiny);
         }
 
         private void VolumeSlider(NetPlayer me, RadioChannel ch, in RadioState r, Rect rr, float s)
@@ -220,7 +231,7 @@ namespace HideAndSeek.Game
         private void Wheel(NetPlayer me, RadioChannel ch, in RadioState r)
         {
             var ev = Event.current;
-            if (ev.type != EventType.ScrollWheel || Mathf.Abs(ev.delta.y) < 0.01f) return;
+            if (ev.type != EventType.ScrollWheel || Mathf.Abs(ev.delta.y) < 0.01f) return; // over the queue: used by its scrolling
             float from = Time.unscaledTime < _volHoldUntil ? _volValue : r.Volume;
             SetVolume(me, ch, Mathf.Round(from / 5f) * 5f - Mathf.Sign(ev.delta.y) * 5f, true);
             ev.Use();
@@ -234,43 +245,6 @@ namespace HideAndSeek.Game
             if (!force && Time.unscaledTime - _volSentAt < 0.12f) return;
             _volSentAt = Time.unscaledTime;
             ch.Request(me, RadioOp.SetVolume, new FixedString128Bytes(((int)_volValue).ToString(CultureInfo.InvariantCulture)));
-        }
-
-        private void LinkRow(NetPlayer me, RadioChannel ch, Rect r, float s)
-        {
-            float bw = 150 * s, gap = 12 * s;
-            var field = new Rect(r.x, r.y, r.width - 2 * (bw + gap), r.height);
-            bool focused = GUI.GetNameOfFocusedControl() == "TvUrl";
-            RadioUi.Fill(field, focused ? new Color(RadioUi.Accent.r, RadioUi.Accent.g, RadioUi.Accent.b, 0.7f) : new Color(1f, 1f, 1f, 0.1f), 14 * s);
-            RadioUi.Fill(new Rect(field.x + 1.5f * s, field.y + 1.5f * s, field.width - 3 * s, field.height - 3 * s), RadioUi.Card, 13 * s);
-            bool enter = Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
-            GUI.SetNextControlName("TvUrl");
-            _urlField = UI.PadKeyboard.Field("TvUrl", field, _urlField, 200, "Link z YouTube"); // pad: on-screen keyboard
-            _urlField = GUI.TextField(field, _urlField ?? "", 200, _field);
-            // A valid link in the field already starts downloading here (the start is faster for whoever pasted it).
-            if (_urlField != _prefetched && TvLink.TryNormalize(_urlField, out string pre, out _))
-            {
-                _prefetched = _urlField;
-                TvVideoCache.Get(pre);
-            }
-            if (string.IsNullOrEmpty(_urlField) && !focused)
-                GUI.Label(new Rect(field.x + 16 * s, field.y, field.width - 32 * s, field.height), "Wklej link z YouTube (Ctrl+V) i naciśnij Enter", _small);
-            if (TextButton(new Rect(field.xMax + gap, r.y, bw, r.height), "Wklej", false, s)) _urlField = GUIUtility.systemCopyBuffer?.Trim() ?? "";
-            if (TextButton(new Rect(field.xMax + 2 * gap + bw, r.y, bw, r.height), "Odtwórz", true, s) || enter)
-            {
-                string u = (_urlField ?? "").Trim();
-                if (TvLink.TryNormalize(u, out string link, out float start)) Play(me, ch, link, start);
-                else if (u.Length > 0) Note("To nie jest link do filmu z YouTube.");
-                if (enter && Event.current.type == EventType.KeyDown) Event.current.Use();
-            }
-        }
-
-        /// <summary>Plays <paramref name="link"/> for everybody (from <paramref name="start"/> s: a t= link).</summary>
-        public static void Play(NetPlayer me, RadioChannel ch, string link, float start)
-        {
-            ch.Request(me, RadioOp.Replace, new FixedString128Bytes(link));
-            if (start > 0.5f) ch.Request(me, RadioOp.Seek, new FixedString128Bytes(start.ToString("0.0", CultureInfo.InvariantCulture)));
-            if (_panelOwner != null) _panelOwner._urlField = "";
         }
 
         private static float FracAt(Rect r, Event ev) => Mathf.Clamp01((ev.mousePosition.x - r.x) / Mathf.Max(1f, r.width));
