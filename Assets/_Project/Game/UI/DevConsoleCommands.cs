@@ -46,7 +46,7 @@ namespace HideAndSeek.Game.UI
             Out("     użycia: ilość (apteczki, strzykawki, pręty, druty), strzały (pistolecik), paliwo s (piła), % (akumulator), naboje (glock)");
             Out("  <b>spawn [przedmiot/obiekt] [ilość]</b> - przed tobą: przedmioty (w rundzie), gokart / gokart2 (w lobby, na torze)");
             Out("  <b>cam0</b> - wolna kamera: latasz przez ściany i słyszysz tam, gdzie jest kamera; postać zostaje. cam0 - koniec");
-            Out("  <b>world tp [lobby/garaz] [@a]</b> - wszyscy do lobby albo do garażu (zwiedzanie bez rundy; z dopiskiem <b>runda</b> startuje rundę)");
+            Out("  <b>world tp [lobby/garaz/galeria] [@a]</b> - wszyscy do lobby, garażu albo galerii (zwiedzanie bez rundy; garaz z dopiskiem <b>runda</b> startuje rundę)");
             Out("  <b>tv add|play link</b>, <b>tv next|prev|pause|stop</b>, <b>tv move z na</b>, <b>tv remove nr</b>, <b>tv jakosc auto|144..1080</b>, <b>tv list</b> - telewizor w lobby");
             Out("  <b>list</b> - gracze;  <b>pos</b> - moja pozycja;  <b>fps [n]</b> - limit klatek;  <b>clear</b>");
             Out("Przedmioty: " + string.Join(", ", ItemNames()));

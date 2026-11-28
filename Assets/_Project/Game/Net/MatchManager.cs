@@ -294,7 +294,8 @@ namespace HideAndSeek.Game.Net
             ElevatorSystem.Instance?.ServerRequest(this, car, floor, Now);
         }
 
-        private void StartMatch(bool freeRoam = false)
+        /// <param name="scene">The map to load (null = the parking garage); another map only as a walk-around.</param>
+        private void StartMatch(bool freeRoam = false, string scene = null)
         {
             FreeRoam.Value = freeRoam; // console walk-around: no seekers, no clock, no win (MatchManager.Console.cs)
             if (RaceMode && !freeRoam) { StartRace(); return; }
@@ -317,7 +318,7 @@ namespace HideAndSeek.Game.Net
             PrepareIntro();
             if (freeRoam) IntroAt.Value = 0d; // no intro film
             Phase.Value = MatchPhase.Loading;
-            LoadGameSceneOrStay(freeRoam ? "console walk-around" : "round start");
+            LoadGameSceneOrStay(freeRoam ? "console walk-around" : "round start", freeRoam ? scene : null);
         }
 
         private void ResetPlayer(NetPlayer pl)
@@ -367,6 +368,19 @@ namespace HideAndSeek.Game.Net
                 // Walk-around: a short hiding phase only so the map items get dealt (they spawn in Hiding), then Seeking for good.
                 PhaseEnd.Value = Now + (FreeRoam.Value ? FreeRoamHide : Settings.Value.HideTime);
                 BeginIntro(); // round intro: the hiding time starts after it (MatchManager.Cinematics.cs)
+                SceneBedRpc((byte)AmbientId.GarageBed);
+            }
+            else if (sceneName == NetSession.MallScene && Phase.Value == MatchPhase.Loading)
+            {
+                // The mall is a shell to walk around: no items, lifts or objective - straight to an endless Seeking.
+                PlacePlayersInMap();
+                Medkits.Clear();
+                Syringes.Clear();
+                Elevators.Clear();
+                FreeRoam.Value = true;
+                Phase.Value = MatchPhase.Seeking;
+                PhaseEnd.Value = Now + 1e6;
+                Cinematics.RoundStats.BeginRound(Now);
                 SceneBedRpc((byte)AmbientId.GarageBed);
             }
             else if (sceneName == NetSession.LobbyScene)

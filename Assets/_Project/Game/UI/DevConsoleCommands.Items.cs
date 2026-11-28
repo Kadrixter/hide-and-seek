@@ -93,15 +93,15 @@ namespace HideAndSeek.Game.UI
             Out(mm.ServerConsoleSpawnItem(me, item, 0, count));
         }
 
-        /// <summary>world tp [lobby/garaz] [@a] [runda]</summary>
+        /// <summary>world tp [lobby/garaz/galeria] [@a] [runda]</summary>
         private static void World(string[] a)
         {
             if (!Server(out var mm, out var me)) return;
-            if (a.Length < 3 || a[1].ToLowerInvariant() != "tp") { Err("Użycie: world tp [lobby/garaz] [@a] [runda]"); return; }
+            if (a.Length < 3 || a[1].ToLowerInvariant() != "tp") { Err("Użycie: world tp [lobby/garaz/galeria] [@a] [runda]"); return; }
             string map = Plain(a[2]);
             bool garage = map.StartsWith("gara") || map.StartsWith("park") || map == "mapa" || map == "gra" || map.StartsWith("podziem");
-            bool lobby = map.StartsWith("lob");
-            if (!garage && !lobby) { Err($"Nie znam mapy '{a[2]}'. Mapy: lobby, garaz."); return; }
+            bool lobby = map.StartsWith("lob"), mall = map.StartsWith("gal") || map == "mall";
+            if (!garage && !lobby && !mall) { Err($"Nie znam mapy '{a[2]}'. Mapy: lobby, garaz, galeria."); return; }
             // "runda" / "start" after the map: a real round instead of the walk-around.
             bool round = false;
             string who = null;
@@ -116,7 +116,7 @@ namespace HideAndSeek.Game.UI
                 Err("Wszyscy gracze są zawsze na tej samej mapie (sieć ładuje jedną mapę dla wszystkich) - użyj @a / wszyscy, a jedną osobę przenieś przez tp.");
                 return;
             }
-            Out(mm.ServerConsoleWorld(garage, round));
+            Out(mm.ServerConsoleWorld(mall ? 2 : garage ? 1 : 0, round));
         }
     }
 }

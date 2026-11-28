@@ -24,6 +24,10 @@ namespace HideAndSeek.Game.Net
         public const string MenuScene = "Menu";
         public const string LobbyScene = "Lobby";
         public const string GameScene = "Game_ParkingGarage";
+        /// <summary>Second map: the abandoned shopping mall (a walkable shell so far, console <c>world tp galeria</c>).</summary>
+        public const string MallScene = MallPlan.SceneName;
+        /// <summary>A scene players are taken to from the lobby (the garage or the mall).</summary>
+        public static bool IsMapScene(string name) => name == GameScene || name == MallScene;
 
         [SerializeField] private GameObject playerPrefab;
         [SerializeField] private GameObject matchManagerPrefab;

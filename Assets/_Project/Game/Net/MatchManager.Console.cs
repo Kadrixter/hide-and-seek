@@ -121,12 +121,19 @@ namespace HideAndSeek.Game.Net
         }
 
         /// <summary>Server: the whole session to the lobby or to the garage map (every player is always on the same map).</summary>
-        public string ServerConsoleWorld(bool garage, bool round = false)
+        /// <param name="map">0 = lobby, 1 = the parking garage, 2 = the mall (a shell to walk around: never a round).</param>
+        public string ServerConsoleWorld(int map, bool round = false)
         {
             if (!IsServer) return "tylko host";
-            if (garage)
+            if (map == 2)
             {
-                if (Phase.Value != MatchPhase.Lobby) return "już jesteście w grze (garaż) - najpierw world tp lobby";
+                if (Phase.Value != MatchPhase.Lobby) return "już jesteście na mapie - najpierw world tp lobby";
+                StartMatch(true, NetSession.MallScene);
+                return "zwiedzanie - wszyscy idą do galerii (sama bryła: bez zadań i wind; powrót: world tp lobby)";
+            }
+            if (map == 1)
+            {
+                if (Phase.Value != MatchPhase.Lobby) return "już jesteście na mapie - najpierw world tp lobby";
                 StartMatch(!round);
                 return round ? "start rundy - wszyscy idą do garażu" : "zwiedzanie - wszyscy idą do garażu, runda nie leci (powrót: world tp lobby)";
             }

@@ -80,7 +80,7 @@ namespace HideAndSeek.Game.UI
                     return None;
                 case "world":
                     if (arg == 1) return new[] { "tp" };
-                    if (arg == 2) { hint = "[mapa]"; return new[] { "lobby", "garaz" }; }
+                    if (arg == 2) { hint = "[mapa]"; return new[] { "lobby", "garaz", "galeria" }; }
                     if (arg <= 4 && a1 == "tp") return new[] { "@a", "runda" }.Where(o => !p.Skip(3).Contains(o));
                     return None;
                 case "tv":

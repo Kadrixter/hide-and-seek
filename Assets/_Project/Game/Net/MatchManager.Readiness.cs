@@ -34,7 +34,7 @@ namespace HideAndSeek.Game.Net
             var ph = Phase.Value;
             string scene = SceneManager.GetActiveScene().name;
             if (ph == MatchPhase.Lobby && scene == NetSession.LobbyScene) LobbyReadyFrame = Time.frameCount;
-            else if (ph != MatchPhase.Lobby && ph != MatchPhase.Loading && scene == NetSession.GameScene) MapReadyFrame = Time.frameCount;
+            else if (ph != MatchPhase.Lobby && ph != MatchPhase.Loading && NetSession.IsMapScene(scene)) MapReadyFrame = Time.frameCount;
         }
     }
 }

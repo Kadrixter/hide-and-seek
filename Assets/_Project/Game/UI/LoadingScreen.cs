@@ -256,13 +256,13 @@ namespace HideAndSeek.Game.UI
             {
                 var nm = NetworkManager.Singleton;
                 if (e == null || nm == null || e.ClientId != nm.LocalClientId || e.SceneEventType != SceneEventType.Load) return;
-                bool lobby = e.SceneName == NetSession.LobbyScene, map = e.SceneName == NetSession.GameScene;
+                bool lobby = e.SceneName == NetSession.LobbyScene, map = NetSession.IsMapScene(e.SceneName);
                 if (!lobby && !map) return;
                 _op = e.AsyncOperation;
                 _opScene = e.SceneName;
                 if (map && _stage != LoadingStage.Map) Begin(LoadingStage.Map);
                 else if (lobby && _stage != LoadingStage.Lobby && _stage != LoadingStage.BackToLobby)
-                    Begin(SceneManager.GetActiveScene().name == NetSession.GameScene ? LoadingStage.BackToLobby : LoadingStage.Lobby, _detail);
+                    Begin(NetSession.IsMapScene(SceneManager.GetActiveScene().name) ? LoadingStage.BackToLobby : LoadingStage.Lobby, _detail);
             }
             catch (Exception ex) { Debug.LogException(ex); }
         }
@@ -341,8 +341,9 @@ namespace HideAndSeek.Game.UI
             }
 
             bool map = _stage == LoadingStage.Map;
-            string target = map ? NetSession.GameScene : NetSession.LobbyScene;
             var active = SceneManager.GetActiveScene();
+            // The map: whichever one is being loaded (the garage, the mall).
+            string target = !map ? NetSession.LobbyScene : NetSession.IsMapScene(_opScene) ? _opScene : NetSession.IsMapScene(active.name) ? active.name : NetSession.GameScene;
             var mm = MatchManager.Instance;
             bool mmUp = mm != null && mm.IsSpawned;
             bool opRunning = _op != null && !_op.isDone && _opScene == target;

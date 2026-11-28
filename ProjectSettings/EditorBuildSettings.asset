@@ -17,5 +17,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Game/Scenes/LobbyDead.unity
     guid: 4e3a2efb44fdf704094f5acda2e9682c
+  - enabled: 1
+    path: Assets/_Project/Game/Scenes/Game_Mall.unity
+    guid: c7ac0ea45b67e71499cd293a7b0eb769
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 289c1b55c9541489481df5cc06664110, type: 3}

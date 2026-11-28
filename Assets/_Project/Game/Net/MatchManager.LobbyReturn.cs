@@ -124,9 +124,9 @@ namespace HideAndSeek.Game.Net
         }
 
         /// <summary>Server: the round start could not load the map: stay in the lobby instead of "Loading" forever.</summary>
-        private bool LoadGameSceneOrStay(string what)
+        private bool LoadGameSceneOrStay(string what, string scene = null)
         {
-            var status = NetworkManager.SceneManager.LoadScene(NetSession.GameScene, LoadSceneMode.Single);
+            var status = NetworkManager.SceneManager.LoadScene(scene ?? NetSession.GameScene, LoadSceneMode.Single);
             if (status == SceneEventProgressStatus.Started) return true;
             LRWarn($"server: {what}: map load refused ({status}) - staying in the lobby");
             foreach (var pl in NetPlayer.All) if (pl != null) pl.Role.Value = PlayerRole.None;
