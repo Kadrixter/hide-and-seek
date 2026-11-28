@@ -7,8 +7,9 @@ namespace HideAndSeek.Game.UI
 {
     /// <summary>
     /// In-game debug console (28.11): ` (the key under Esc) opens / closes it, Esc closes it. A dark panel over the top of
-    /// the screen with the output and an input line: Enter runs the line, Up / Down go through the history, Tab completes a
-    /// nick. While it is open the player does not move (<see cref="LocalPlayerController.MenuOpen"/>) and the cursor is
+    /// the screen with the output and an input line: Enter runs the line, Up / Down go through the history. Under the
+    /// line the options for the word being typed are listed as in Minecraft (<see cref="DevConsoleCommands.Suggest"/>):
+    /// Tab takes the next one, Shift+Tab the previous one, a click takes that one. While it is open the player does not move (<see cref="LocalPlayerController.MenuOpen"/>) and the cursor is
     /// free. Commands: <see cref="DevConsoleCommands"/> (`help` lists them). Works in the menu too (commands that need a
     /// game say so).
     /// </summary>
@@ -28,7 +29,13 @@ namespace HideAndSeek.Game.UI
         private int _histAt = -1;
         private string _input = "";
         private Vector2 _scroll;
-        private bool _focus, _scrollDown, _heldMenu;
+        private bool _focus, _scrollDown, _heldMenu, _caretEnd;
+        // Suggestions for the word being typed: the list belongs to the line it was made for (_sugFor); while Tab walks
+        // through it the line changes but the list stays.
+        private List<string> _sug = new();
+        private string _sugFor, _sugHead = "", _sugHint;
+        private int _sugAt = -1;
+        private const int SugRows = 10;
         private GUIStyle _text, _field;
         private Texture2D _bg;
 
@@ -91,6 +98,17 @@ namespace HideAndSeek.Game.UI
             _heldMenu = false;
             var me = NetPlayer.Local;
             if (me != null && me.InputReader != null) me.InputReader.SetCursorLocked(true);
+        }
+
+        /// <summary>Tests (-consolecmd "5:!type tv j|1"): opens the console with <paramref name="text"/> typed and Tab pressed <paramref name="tabs"/> times.</summary>
+        public static void TestType(string text, int tabs)
+        {
+            if (_inst == null) return;
+            if (!IsOpen) _inst.Open();
+            _inst._input = text;
+            for (int i = 0; i < tabs; i++) _inst.NextSuggestion(1);
+            _inst.RefreshSuggestions();
+            Debug.Log($"[ConsoleScript] typed '{text}' + {tabs} x Tab -> '{_inst._input}' ({_inst._sug.Count} options: {string.Join(" ", _inst._sug)})");
         }
 
         private void Run(string line)
@@ -156,10 +174,10 @@ namespace HideAndSeek.Game.UI
                     else _input = _history[_histAt];
                     e.Use();
                 }
-                else if (e.keyCode == KeyCode.Tab)
+                else if (e.keyCode == KeyCode.Tab || e.character == '\t')
                 {
-                    _input = DevConsoleCommands.Complete(_input);
-                    e.Use();
+                    if (e.keyCode == KeyCode.Tab) NextSuggestion(e.shift ? -1 : 1);
+                    e.Use(); // never a tab character in the line
                 }
                 else if (e.keyCode == KeyCode.BackQuote || e.character == '`' || e.character == '~')
                 {
@@ -184,12 +202,101 @@ namespace HideAndSeek.Game.UI
 
             GUI.SetNextControlName(InputName);
             _input = GUI.TextField(new Rect(pad, h - lineH - pad, Screen.width - pad * 2f, lineH), _input ?? "", 300, _field);
-            _input = _input.Replace("`", "").Replace("~", "");
+            _input = _input.Replace("`", "").Replace("\t", "");
             if (_focus)
             {
                 GUI.FocusControl(InputName);
                 _focus = false;
             }
+            if (_caretEnd && e.type == EventType.Repaint)
+            {
+                // A suggestion was put into the line: the caret goes to its end, nothing selected.
+                var te = (TextEditor)GUIUtility.GetStateObject(typeof(TextEditor), GUIUtility.keyboardControl);
+                if (te != null) { te.text = _input; te.MoveTextEnd(); }
+                _caretEnd = false;
+            }
+            Suggestions(pad, h, lineH, s);
+        }
+
+        /// <summary>Tab / Shift+Tab: the next / previous option replaces the word being typed (the only one also gets a space).</summary>
+        private void NextSuggestion(int dir)
+        {
+            RefreshSuggestions();
+            if (_sug.Count == 0) return;
+            if (_sug.Count == 1) { Take(0, true); return; }
+            _sugAt = _sugAt < 0 ? (dir > 0 ? 0 : _sug.Count - 1) : (_sugAt + dir + _sug.Count) % _sug.Count;
+            Take(_sugAt, false);
+        }
+
+        private void Take(int i, bool done)
+        {
+            _input = _sugHead + _sug[i] + (done ? " " : "");
+            if (!done) _sugFor = _input; // keep walking the same list
+            _caretEnd = true;
+            _focus = true;
+        }
+
+        private void RefreshSuggestions()
+        {
+            if (_input == _sugFor) return;
+            _sugFor = _input;
+            _sugAt = -1;
+            try { _sug = DevConsoleCommands.Suggest(_input, out _sugHead, out _sugHint); }
+            catch (System.Exception) { _sug = new List<string>(); _sugHint = null; }
+        }
+
+        /// <summary>The list under the input line, starting under the word it belongs to; a grey hint when anything may be typed.</summary>
+        private void Suggestions(float pad, float h, float lineH, float s)
+        {
+            RefreshSuggestions();
+            bool hintOnly = _sug.Count == 0;
+            if (hintOnly && string.IsNullOrEmpty(_sugHint)) return;
+            float rowH = 26f * s, x = pad + _field.padding.left + (_sugHead.Length > 0 ? _text.CalcSize(new GUIContent(_sugHead.Replace(' ', '_'))).x : 0f);
+            int rows = hintOnly ? 1 : Mathf.Min(SugRows, _sug.Count);
+            int first = hintOnly ? 0 : Mathf.Clamp(_sugAt - SugRows / 2, 0, _sug.Count - rows);
+            float w = 0f;
+            _text.richText = false;
+            if (hintOnly) w = _text.CalcSize(new GUIContent(_sugHint)).x;
+            else for (int i = first; i < first + rows; i++) w = Mathf.Max(w, _text.CalcSize(new GUIContent(_sug[i])).x);
+            bool more = !hintOnly && _sug.Count > rows;
+            w += 24f * s;
+            x = Mathf.Min(x, Screen.width - w - pad);
+            var box = new Rect(x, h + 2f, w, rows * rowH + (more ? rowH * 0.8f : 0f) + 8f * s);
+            GUI.color = new Color(0.03f, 0.035f, 0.045f, 0.94f);
+            GUI.DrawTexture(box, _bg);
+            GUI.color = Color.white;
+            var keep = _text.normal.textColor;
+            _text.wordWrap = false;
+            if (hintOnly)
+            {
+                _text.normal.textColor = new Color(0.6f, 0.63f, 0.68f);
+                GUI.Label(new Rect(x + 10f * s, h + 2f + 4f * s, w, rowH), _sugHint, _text);
+            }
+            else
+            {
+                for (int i = first; i < first + rows; i++)
+                {
+                    var row = new Rect(x, h + 2f + 4f * s + (i - first) * rowH, w, rowH);
+                    bool sel = i == _sugAt, hover = row.Contains(Event.current.mousePosition);
+                    if (sel || hover)
+                    {
+                        GUI.color = new Color(0.3f, 0.75f, 1f, sel ? 0.28f : 0.14f);
+                        GUI.DrawTexture(row, _bg);
+                        GUI.color = Color.white;
+                    }
+                    _text.normal.textColor = sel ? new Color(1f, 0.92f, 0.35f) : new Color(0.85f, 0.88f, 0.92f);
+                    GUI.Label(new Rect(row.x + 10f * s, row.y, w, rowH), _sug[i], _text);
+                    if (GUI.Button(row, GUIContent.none, GUIStyle.none)) { Take(i, true); break; }
+                }
+                if (more)
+                {
+                    _text.normal.textColor = new Color(0.6f, 0.63f, 0.68f);
+                    GUI.Label(new Rect(x + 10f * s, h + 2f + 4f * s + rows * rowH, w, rowH * 0.8f), $"{(_sugAt < 0 ? 0 : _sugAt + 1)} / {_sug.Count}", _text);
+                }
+            }
+            _text.normal.textColor = keep;
+            _text.wordWrap = true;
+            _text.richText = true;
         }
     }
 }

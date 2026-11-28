@@ -36,7 +36,14 @@ namespace HideAndSeek.Game.UI
                 while (Time.realtimeSinceStartup - t0 < at) yield return null;
                 var mm = MatchManager.Instance;
                 Debug.Log($"[ConsoleScript] t={at:0} run '{cmd}' (phase {(mm != null ? mm.Phase.Value.ToString() : "-")}, roam {(mm != null && mm.FreeRoam.Value)})");
-                if (cmd.Length > 0) DevConsoleCommands.Execute(cmd);
+                if (cmd.StartsWith("!type "))
+                {
+                    // "!type text|2": the text in the console's input line, then Tab twice (suggestions test).
+                    string t = cmd.Substring(6);
+                    int bar = t.LastIndexOf('|');
+                    DevConsole.TestType(bar >= 0 ? t.Substring(0, bar) : t, bar >= 0 && int.TryParse(t.Substring(bar + 1), out int tabs) ? tabs : 0);
+                }
+                else if (cmd.Length > 0) DevConsoleCommands.Execute(cmd);
             }
         }
     }

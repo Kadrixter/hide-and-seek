@@ -39,7 +39,7 @@ namespace HideAndSeek.Game.UI
 
         private static void Help()
         {
-            Out("<b>Komendy</b> (Tab uzupełnia komendę / nick / przedmiot, strzałki - historia):");
+            Out("<b>Komendy</b> (pod linią są podpowiedzi: Tab - następna, Shift+Tab - poprzednia, klik - wybierz; strzałki - historia):");
             Out("  <b>tp wszyscy</b> - wszyscy do mnie;  <b>tp [nick]</b> - ja do gracza");
             Out("  <b>tp [kto] [cel]</b> - np. tp wszyscy Kadrix, tp Ala Ola;  <b>tp [kto] x y z</b> (~ = obecna, ~2 = +2)");
             Out("  <b>give [przedmiot] [użycia] [kto]</b> - do ekwipunku, np. give apteczka 3, give pistolecik 5 Ala");
@@ -216,37 +216,6 @@ namespace HideAndSeek.Game.UI
                 v[i] = val;
             }
             return true;
-        }
-
-        /// <summary>Tab: completes the command, then nicks / item names / map names depending on the command.</summary>
-        public static string Complete(string line)
-        {
-            if (string.IsNullOrEmpty(line)) return line;
-            int sp = line.LastIndexOf(' ');
-            string head = sp >= 0 ? line.Substring(0, sp + 1) : "", word = sp >= 0 ? line.Substring(sp + 1) : line;
-            if (word.Length == 0) return line;
-            string cmd = line.Split(' ')[0].ToLowerInvariant();
-            int argIndex = line.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).Length - 1;
-            IEnumerable<string> nicks = NetPlayer.All.Where(p => p != null).Select(p => p.Nick).Concat(new[] { "wszyscy", "@a", "@s", "@p", "@r" });
-            IEnumerable<string> pool = sp < 0 ? Names
-                : (cmd == "give" || cmd == "spawn") && argIndex == 1 ? ItemNames().Concat(cmd == "spawn" ? ObjectNames : new string[0])
-                : cmd == "tv" && argIndex == 1 ? new[] { "add", "play", "next", "prev", "pause", "stop", "move", "remove", "jakosc", "list" }
-                : cmd == "tv" && argIndex == 2 && line.Contains(" jakosc ") ? new[] { "auto", "144", "240", "360", "480", "720", "1080" }
-                : cmd == "world" && argIndex == 1 ? new[] { "tp" }
-                : cmd == "world" && argIndex == 2 ? new[] { "lobby", "garaz" }
-                : cmd == "world" && argIndex >= 3 ? new[] { "@a", "runda" }
-                : nicks;
-            var hits = pool.Where(n => n.StartsWith(word, System.StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
-            if (hits.Count == 1) return head + hits[0] + " ";
-            if (hits.Count > 1)
-            {
-                Out(string.Join("   ", hits));
-                // the common start of all hits
-                string common = hits[0];
-                foreach (var h in hits) while (!h.StartsWith(common, System.StringComparison.OrdinalIgnoreCase)) common = common.Substring(0, common.Length - 1);
-                if (common.Length > word.Length) return head + common;
-            }
-            return line;
         }
 
         private static void Out(string s) => DevConsole.Print(s);
