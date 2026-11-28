@@ -45,7 +45,7 @@ namespace HideAndSeek.Game.UI
             Out("     użycia: ilość (apteczki, strzykawki, pręty, druty), strzały (pistolecik), paliwo s (piła), % (akumulator), naboje (glock)");
             Out("  <b>spawn [przedmiot/obiekt] [ilość]</b> - przed tobą: przedmioty (w rundzie), gokart / gokart2 (w lobby, na torze)");
             Out("  <b>cam0</b> - wolna kamera: latasz przez ściany i słyszysz tam, gdzie jest kamera; postać zostaje. cam0 - koniec");
-            Out("  <b>world tp [lobby/garaz] [@a]</b> - wszyscy do lobby albo do garażu (start rundy)");
+            Out("  <b>world tp [lobby/garaz] [@a]</b> - wszyscy do lobby albo do garażu (zwiedzanie bez rundy; z dopiskiem <b>runda</b> startuje rundę)");
             Out("  <b>list</b> - gracze;  <b>pos</b> - moja pozycja;  <b>fps [n]</b> - limit klatek;  <b>clear</b>");
             Out("Przedmioty: " + string.Join(", ", ItemNames()));
         }
@@ -230,6 +230,7 @@ namespace HideAndSeek.Game.UI
                 : (cmd == "give" || cmd == "spawn") && argIndex == 1 ? ItemNames().Concat(cmd == "spawn" ? ObjectNames : new string[0])
                 : cmd == "world" && argIndex == 1 ? new[] { "tp" }
                 : cmd == "world" && argIndex == 2 ? new[] { "lobby", "garaz" }
+                : cmd == "world" && argIndex >= 3 ? new[] { "@a", "runda" }
                 : nicks;
             var hits = pool.Where(n => n.StartsWith(word, System.StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
             if (hits.Count == 1) return head + hits[0] + " ";

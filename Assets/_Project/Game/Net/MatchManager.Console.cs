@@ -1,5 +1,6 @@
 using HideAndSeek.Core;
 using HideAndSeek.Game.UI;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace HideAndSeek.Game.Net
@@ -11,6 +12,15 @@ namespace HideAndSeek.Game.Net
     /// </summary>
     public partial class MatchManager
     {
+        /// <summary>
+        /// Console walk-around (<c>world tp garaz</c>): everybody is on the map as a hider, with all the map items, but
+        /// without seekers, intro, clock, hints or a win - until the host goes back with <c>world tp lobby</c>.
+        /// </summary>
+        public readonly NetworkVariable<bool> FreeRoam = new();
+
+        /// <summary>Length of the hiding phase of a walk-around (the map items are dealt in it).</summary>
+        private const float FreeRoamHide = 3f;
+
         private bool ConsoleRound => Phase.Value == MatchPhase.Hiding || Phase.Value == MatchPhase.Seeking;
 
         /// <summary>Items the console may not hand out (tied to a physical car / phone on the map, or the seeker's fixed knife).</summary>
@@ -111,14 +121,14 @@ namespace HideAndSeek.Game.Net
         }
 
         /// <summary>Server: the whole session to the lobby or to the garage map (every player is always on the same map).</summary>
-        public string ServerConsoleWorld(bool garage)
+        public string ServerConsoleWorld(bool garage, bool round = false)
         {
             if (!IsServer) return "tylko host";
             if (garage)
             {
-                if (Phase.Value != MatchPhase.Lobby) return "już jesteście w grze (garaż)";
-                StartMatch();
-                return "start rundy - wszyscy idą do garażu";
+                if (Phase.Value != MatchPhase.Lobby) return "już jesteście w grze (garaż) - najpierw world tp lobby";
+                StartMatch(!round);
+                return round ? "start rundy - wszyscy idą do garażu" : "zwiedzanie - wszyscy idą do garażu, runda nie leci (powrót: world tp lobby)";
             }
             if (Phase.Value == MatchPhase.Lobby) return "już jesteście w lobby";
             BackToLobby("console");

@@ -141,9 +141,11 @@ namespace HideAndSeek.Game.Net
             switch (phase)
             {
                 case MatchPhase.Hiding:
+                    if (FreeRoam.Value) { GameHud.Banner("ZWIEDZANIE MAPY", "Runda nie leci. Powrót: world tp lobby", 4f, UI.UiKit.HiderColor); break; }
                     if (!IntroHoldsStart) HidingStartedLocal(); // with the round intro: at its end (MatchManager.Cinematics.cs)
                     break;
                 case MatchPhase.Seeking:
+                    if (FreeRoam.Value) break;
                     GameAudio.Play2D(GameSfx.SeekerReleased);
                     GameHud.Banner(SeekersNow() > 1 ? "SZUKAJĄCY WYRUSZYLI" : "SZUKAJĄCY WYRUSZYŁ", local != null && local.IsSeeker ? "Znajdź ich wszystkich." : "Nie daj się złapać.", 3f, Color.red);
                     break;
@@ -292,12 +294,13 @@ namespace HideAndSeek.Game.Net
             ElevatorSystem.Instance?.ServerRequest(this, car, floor, Now);
         }
 
-        private void StartMatch()
+        private void StartMatch(bool freeRoam = false)
         {
-            if (RaceMode) { StartRace(); return; }
+            FreeRoam.Value = freeRoam; // console walk-around: no seekers, no clock, no win (MatchManager.Console.cs)
+            if (RaceMode && !freeRoam) { StartRace(); return; }
             var players = new List<NetPlayer>(NetPlayer.All);
             players.RemoveAll(x => x == null);
-            var seekers = ChooseSeekers(players);
+            var seekers = freeRoam ? new List<NetPlayer>() : ChooseSeekers(players);
 
             foreach (var pl in players)
             {
@@ -312,8 +315,9 @@ namespace HideAndSeek.Game.Net
             ResetRcCars();
             RollYarisEgg(); // easter egg: RC cars as blue Yarises this round (MatchManager.Yaris.cs)
             PrepareIntro();
+            if (freeRoam) IntroAt.Value = 0d; // no intro film
             Phase.Value = MatchPhase.Loading;
-            LoadGameSceneOrStay("round start");
+            LoadGameSceneOrStay(freeRoam ? "console walk-around" : "round start");
         }
 
         private void ResetPlayer(NetPlayer pl)
@@ -347,7 +351,7 @@ namespace HideAndSeek.Game.Net
         private void OnSceneLoaded(string sceneName, LoadSceneMode mode, List<ulong> completed, List<ulong> timedOut)
         {
             if (sceneName == NetSession.GameScene && LobbyReturnBlocksRound(sceneName)) return;
-            if (sceneName == NetSession.GameScene && Phase.Value == MatchPhase.Loading && RaceMode)
+            if (sceneName == NetSession.GameScene && Phase.Value == MatchPhase.Loading && RaceMode && !FreeRoam.Value)
             {
                 OnRaceSceneLoaded();
             }
@@ -360,7 +364,8 @@ namespace HideAndSeek.Game.Net
                 if (ElevatorSystem.Instance != null)
                     foreach (var e in ElevatorSystem.Instance.InitialStates()) Elevators.Add(e);
                 Phase.Value = MatchPhase.Hiding;
-                PhaseEnd.Value = Now + Settings.Value.HideTime;
+                // Walk-around: a short hiding phase only so the map items get dealt (they spawn in Hiding), then Seeking for good.
+                PhaseEnd.Value = Now + (FreeRoam.Value ? FreeRoamHide : Settings.Value.HideTime);
                 BeginIntro(); // round intro: the hiding time starts after it (MatchManager.Cinematics.cs)
                 SceneBedRpc((byte)AmbientId.GarageBed);
             }
@@ -390,6 +395,7 @@ namespace HideAndSeek.Game.Net
                 Vector3 at = sp == null ? Vector3.zero : pl.IsSeeker ? SeekerSpot(sp, k++, seekers) : sp.position;
                 if (sp != null) pl.TeleportRpc(at + Vector3.up * 0.05f, sp.eulerAngles.y);
                 string mates = pl.IsSeeker && seekers > 1 ? OtherSeekerNames(pl) : "";
+                if (FreeRoam.Value) { pl.ToastRpc("Zwiedzanie mapy - runda nie leci", 4f); continue; }
                 pl.ToastRpc(pl.IsSeeker ? (mates.Length > 0 ? "Jesteś SZUKAJĄCYM (razem z: " + mates + ")" : "Jesteś SZUKAJĄCYM") : "Jesteś CHOWAJĄCYM SIĘ", 4f);
             }
         }
@@ -583,6 +589,7 @@ namespace HideAndSeek.Game.Net
                     {
                         Phase.Value = MatchPhase.Seeking;
                         PhaseEnd.Value = now + s.SeekTime;
+                        if (FreeRoam.Value) break; // nobody seeks, no hints
                         // Every hider gets an own, randomly offset schedule so hints never fire all at once.
                         foreach (var pl in NetPlayer.All)
                             if (pl != null && pl.IsHider)
@@ -594,6 +601,7 @@ namespace HideAndSeek.Game.Net
                 case MatchPhase.Seeking:
                     UpdateDowned(now);
                     if (CarAlarms.Instance != null) CarAlarms.Instance.ServerTick(this, now);
+                    if (FreeRoam.Value) break; // walk-around: no Glock, hints, win or time limit
                     if (s.Glock && !GlockPhase.Value && PhaseEnd.Value - now <= Tuning.GlockAtRemaining) GiveGlock();
                     if (s.HintMode != 0) UpdateHints(now, s);
                     if (_finisherRunning) break; // let everybody watch the finisher to the end
@@ -662,6 +670,7 @@ namespace HideAndSeek.Game.Net
         private bool CheckWin(out MatchWinner winner)
         {
             winner = MatchWinner.None;
+            if (FreeRoam.Value) return false; // console walk-around never ends by itself
             bool anySeeker = false, anyHider = false, anyAliveHider = false, anyEscaped = false;
             foreach (var pl in NetPlayer.All)
             {

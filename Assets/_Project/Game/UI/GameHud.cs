@@ -320,7 +320,13 @@ namespace HideAndSeek.Game
 
             // ---- timer / phase
             double remaining = mm != null ? mm.Remaining : 0;
-            switch (phase)
+            bool roam = mm != null && mm.FreeRoam.Value && (phase == MatchPhase.Hiding || phase == MatchPhase.Seeking);
+            if (roam)
+            {
+                _timer.text = "";
+                _phase.text = "Zwiedzanie mapy";
+            }
+            else switch (phase)
             {
                 case MatchPhase.Lobby:
                     _timer.text = "";
