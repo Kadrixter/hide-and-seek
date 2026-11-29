@@ -581,6 +581,7 @@ namespace HideAndSeek.Characters
             if (brickOn && action == ActionKind.None && VisualLifeState == LifeState.Alive) return HeldItem.Brick;
             if (action == ActionKind.Kill && sawKill) return HeldItem.Chainsaw;
             if (action == ActionKind.Kill && glockKill) return HeldItem.Glock;
+            if (action == ActionKind.Kill && KillMoves.IsFists(killMove)) return HeldItem.None; // bare hands
             if (action == ActionKind.KnifeAttack || action == ActionKind.Kill) return HeldItem.Knife;
             if (action == ActionKind.Reload) return HeldItem.Glock;
             if (heldItem == HeldItem.None && RemoteShownItem() != HeldItem.None) return HeldItem.RcRemote; // "Pilot RC" selected

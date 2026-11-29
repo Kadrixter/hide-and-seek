@@ -15,14 +15,16 @@ namespace HideAndSeek.Game.Net
     {
         private IEnumerator KnifeSequence(NetPlayer victim, KillMove move, bool showAll)
         {
-            bool saw = KillMoves.IsSaw(move);
+            bool saw = KillMoves.IsSaw(move), fists = KillMoves.IsFists(move);
             var bca = Actions as BlockyCharacterActions;
             bca?.PlayKill(move, victim != null ? victim.Character : null);
             (victim?.Actions as BlockyCharacterActions)?.PlayKillReaction(move, Character);
             // Third-person cinematic: the two players for a normal variant, everybody for the finisher.
             bool involved = IsOwner || (victim != null && victim.IsOwner);
+            // Beating: the hider gets the own view back the moment he is on the feet again (the seeker is still down).
+            float camTime = move == KillMove.FistBeat && victim != null && victim.IsOwner ? KillMoves.VictimDuration(move) : KillMoves.SequenceDuration(move);
             if (victim != null && (showAll || involved))
-                KillCam.Play(this, victim, KillMoves.SequenceDuration(move), showAll, KillMoves.IsFinisher(move), showAll ? "WYKOŃCZENIE" : "",
+                KillCam.Play(this, victim, camTime, showAll, KillMoves.IsFinisher(move), showAll ? "WYKOŃCZENIE" : "",
                     KillMoves.TauntTime(move));
             if (showAll) GameAudio.Play2D(GameSfx.SeekerReleased, 0.8f);
             StartCoroutine(KillMarks(victim, move, showAll));
@@ -32,12 +34,12 @@ namespace HideAndSeek.Game.Net
                 BloodySaw();
                 if (GoreWindow(move, out float gs, out float ge)) StartCoroutine(ChainsawGore(victim, gs, ge));
             }
-            else if (move != KillMove.GlockFinisher) GameAudio.PlayAttached(GameSfx.KnifeDraw, transform, 0.8f);
+            else if (move != KillMove.GlockFinisher && !fists) GameAudio.PlayAttached(GameSfx.KnifeDraw, transform, 0.8f);
             if (victim != null) GameAudio.PlayAttached(GameSfx.HiderScream, victim.transform, saw ? 1f : 0.7f);
 
             var ev = KillMoves.Events(move);
             float t = 0f;
-            int shots = 0;
+            int shots = 0, punches = 0;
             bool firstBlade = true;
             for (int i = 0; i < ev.Length; i++)
             {
@@ -56,6 +58,15 @@ namespace HideAndSeek.Game.Net
                         GameAudio.PlayAttached(GameSfx.HiderPain, victim.transform, 1f);
                         if (victim.IsOwner) GameHud.Hurt(0.6f);
                         if (IsOwner || victim.IsOwner) GameHud.Kick();
+                        if (move == KillMove.FistBeat && ++punches >= 3)
+                        {
+                            // From the third punch on the face bleeds: a little spray aside, drops on the floor.
+                            Vector3 face = victim.Character != null && victim.Character.Head != null
+                                ? victim.Character.Head.TransformPoint(new Vector3(0f, 0.2f, 0.22f)) : chest;
+                            Vector3 side = Vector3.Cross(Vector3.up, transform.forward) * (punches % 2 == 0 ? 1f : -1f);
+                            BloodFx.Spray(face, (side + Vector3.up * 0.4f).normalized, 0.45f);
+                            if (punches % 3 == 0) BloodFx.DropAt(new Vector3(face.x, victim.transform.position.y + 0.02f, face.z) + side * 0.25f, 0.09f);
+                        }
                         break;
                     case KillHitKind.ShotMiss:
                     {

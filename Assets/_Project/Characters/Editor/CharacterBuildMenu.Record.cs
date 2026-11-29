@@ -119,7 +119,8 @@ namespace HideAndSeek.Characters.Editor
             float dist = glock ? 2.3f : ActionTimeline.KnifeAttackDistance;
             var s = SpawnAt(1, Vector3.zero, 0f, out _, out var sa);
             var v = SpawnAt(3, new Vector3(0f, 0f, dist), 180f, out _, out var va);
-            s.Actions.SetHeldItem(saw ? HeldItem.Chainsaw : glock ? HeldItem.Glock : HeldItem.Knife);
+            bool fists = KillMoves.IsFists(move);
+            s.Actions.SetHeldItem(fists ? HeldItem.None : saw ? HeldItem.Chainsaw : glock ? HeldItem.Glock : HeldItem.Knife);
             TickAll(saw ? 1.6f : 0.5f, sa, va);
             int hits = 0;
             s.Actions.KillHit += i =>
@@ -135,16 +136,16 @@ namespace HideAndSeek.Characters.Editor
             float len = KillMoves.SequenceDuration(move) + 0.6f;
             bool set = false;
             var clip = NewClip("kill_" + move);
-            Vector3 mid = new Vector3(0f, 0.75f, dist * 0.5f);
+            Vector3 mid = fists ? new Vector3(0f, 0.45f, dist + 0.45f) : new Vector3(0f, 0.75f, dist * 0.5f); // bare hands: on the floor behind the victim's place
             for (float t = 0f; t < len; t += RecDt)
             {
                 sa.Tick(RecDt);
                 va.Tick(RecDt);
                 Physics.Simulate(RecDt);
-                if (!set && t >= KillMoves.Duration(move))
+                if (!set && t >= KillMoves.VictimDuration(move))
                 {
                     set = true;
-                    v.Actions.SetLifeState(KillMoves.EndsDead(move) ? LifeState.Dead : LifeState.Downed);
+                    if (move != KillMove.FistBeat) v.Actions.SetLifeState(KillMoves.EndsDead(move) ? LifeState.Dead : LifeState.Downed); // beaten: stays alive
                 }
                 float x = t / len;
                 if (float.TryParse(Environment.GetEnvironmentVariable("HNS_REC_YAW"), out float yaw)) Orbit(mid, yaw, 2.6f, 1.6f, 40f);

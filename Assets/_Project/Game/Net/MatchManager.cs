@@ -326,6 +326,8 @@ namespace HideAndSeek.Game.Net
             pl.Life.Value = LifeState.Alive;
             pl.Wounded.Value = false;
             pl.Limping.Value = false;
+            pl.Beaten.Value = false;   // bare-hands beating (NetPlayer.Fists.cs)
+            pl.BoostUntil.Value = 0;
             pl.MedkitCount.Value = 0;
             pl.SyringeCount.Value = 0;
             pl.Resurrected.Value = false;
@@ -745,6 +747,8 @@ namespace HideAndSeek.Game.Net
             if (Now < seeker.AttackReadyAt.Value || seeker.CannotAttack) return; // cooldown; blinded / gooed / knocked out (NetPlayer.AttackBlock)
             if (seeker.SawInHands) return; // the saw cannot be put away for the knife (NetPlayer.SawNerf.cs)
             if (Vector3.Distance(seeker.transform.position, victim.transform.position) > Tuning.KnifeServerRange) return;
+            // Empty hands (the knife and the Glock put away): beat up / strangle instead (MatchManager.Fists.cs).
+            if (seeker.Held.Value == HeldItem.None) { ServerFists(seeker, victim); return; }
             if (!victim.Limping.Value && !victim.Wounded.Value && victim.Severed.Value == 0)
             {
                 // First hit only wounds: quick slash, the hider limps and can still run.
@@ -872,17 +876,24 @@ namespace HideAndSeek.Game.Net
         /// <summary>Test hook (-testkills): plays one forced kill variant between two players.</summary>
         public void TestKillMove(NetPlayer seeker, NetPlayer victim, KillMove move)
         {
+            if (KillMoves.IsFists(move))
+            {
+                seeker.Held.Value = HeldItem.None;
+                if (move == KillMove.FistBeat) StartCoroutine(FistBeatRoutine(seeker, victim));
+                else StartCoroutine(KnifeRoutine(seeker, victim, forced: move, fists: true));
+                return;
+            }
             if (KillMoves.IsSaw(move)) { seeker.HasChainsaw.Value = true; seeker.Held.Value = HeldItem.Chainsaw; }
             StartCoroutine(KnifeRoutine(seeker, victim, KillMoves.IsSaw(move), move == KillMove.GlockFinisher, move));
         }
 
-        private IEnumerator KnifeRoutine(NetPlayer seeker, NetPlayer victim, bool chainsaw = false, bool glock = false, KillMove? forced = null)
+        private IEnumerator KnifeRoutine(NetPlayer seeker, NetPlayer victim, bool chainsaw = false, bool glock = false, KillMove? forced = null, bool fists = false)
         {
             seeker.Busy.Value = true;
             victim.Busy.Value = true;
             Cinematics.RoundStats.Hit(seeker, victim, glock ? Cinematics.KillWeapon.Glock : chainsaw ? Cinematics.KillWeapon.Saw : Cinematics.KillWeapon.Knife);
             HeldItem prevHeld = seeker.Held.Value;
-            if (!chainsaw && !glock) seeker.Held.Value = HeldItem.Knife;
+            if (!chainsaw && !glock && !fists) seeker.Held.Value = HeldItem.Knife;
 
             // Face each other: the seeker steps in front of the victim.
             Vector3 vp = victim.transform.position;
@@ -903,7 +914,7 @@ namespace HideAndSeek.Game.Net
                 if (pl != null && pl != victim && pl.IsAliveHider) { last = false; break; }
             KillMove move = forced ?? (glock ? KillMove.GlockFinisher
                 : chainsaw ? (last ? KillMove.SawFinisher : PickKillMove(true)) : last ? KillMove.Finisher : PickKillMove(false));
-            if (forced.HasValue) last = KillMoves.IsFinisher(move);
+            if (forced.HasValue && !fists) last = KillMoves.IsFinisher(move); // strangling the last hider is shown to everybody as it is
             if (last) _finisherRunning = true;
             Debug.Log($"[Match] kill {seeker.Nick} -> {victim.Nick}: {move}{(last ? " (last hider, shown to everybody)" : "")}");
             seeker.KnifeSequenceRpc(victim.NetworkObjectId, (byte)move, last);
@@ -937,7 +948,7 @@ namespace HideAndSeek.Game.Net
             {
                 seeker.Busy.Value = false;
                 seeker.AttackReadyAt.Value = Now + Tuning.AttackCooldown;
-                seeker.Held.Value = chainsaw ? HeldItem.Chainsaw
+                seeker.Held.Value = fists ? HeldItem.None : chainsaw ? HeldItem.Chainsaw
                     : prevHeld == HeldItem.Glock && seeker.HasGlock.Value ? HeldItem.Glock : HeldItem.Knife;
                 seeker.Kills.Value++;
             }
@@ -1141,6 +1152,7 @@ namespace HideAndSeek.Game.Net
             helper.MedkitCount.Value--;
             target.Wounded.Value = false;
             target.Limping.Value = false;
+            target.Beaten.Value = false;
             target.SfxRpc(GameSfx.MedkitUse, 1f);
             if (helper != target) target.ToastRpc($"{helper.Nick} opatrzył twoje rany.", 4f);
             else helper.ToastRpc("Rany opatrzone.", 3f);

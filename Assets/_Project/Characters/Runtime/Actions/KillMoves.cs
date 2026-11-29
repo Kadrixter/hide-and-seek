@@ -31,6 +31,10 @@ namespace HideAndSeek.Characters
         SawFinisher = 11,
         /// <summary>Last hider, Glock: leg shot (knees, begging), shoulder, head shot, the seeker blows the smoke off.</summary>
         GlockFinisher = 12,
+        /// <summary>Bare hands, not lethal: the seeker leaps on the victim, sits on the chest and punches the face; the victim throws him off.</summary>
+        FistBeat = 13,
+        /// <summary>Bare hands on an already hurt victim: leap, sit on the chest, strangle. Kills.</summary>
+        FistChoke = 14,
     }
 
     /// <summary>Bit mask of severed limbs (<c>NetPlayer.Severed</c>, <see cref="BlockyCharacter.SetSevered"/>).</summary>
@@ -112,8 +116,11 @@ namespace HideAndSeek.Characters
         /// <summary>Played for the last hider (shown to everybody with the cinematic camera).</summary>
         public static bool IsFinisher(KillMove m) => m == KillMove.Finisher || m == KillMove.SawFinisher || m == KillMove.GlockFinisher;
 
-        /// <summary>The victim ends dead (not downed) - finishers and every chainsaw kill.</summary>
-        public static bool EndsDead(KillMove m) => m == KillMove.Finisher || m == KillMove.GlockFinisher || IsSaw(m);
+        /// <summary>Bare hands (no weapon in the seeker's hand): the beating and the strangling.</summary>
+        public static bool IsFists(KillMove m) => m == KillMove.FistBeat || m == KillMove.FistChoke;
+
+        /// <summary>The victim ends dead (not downed) - finishers, every chainsaw kill, strangling.</summary>
+        public static bool EndsDead(KillMove m) => m == KillMove.Finisher || m == KillMove.GlockFinisher || m == KillMove.FistChoke || IsSaw(m);
 
         // ------------------------------------------------------------------ structure
 
@@ -137,7 +144,7 @@ namespace HideAndSeek.Characters
 
         public static KillOutro OutroOf(KillMove m)
         {
-            if (IsFinisher(m)) return KillOutro.None; // the core already ends with the taunt
+            if (IsFinisher(m) || IsFists(m)) return KillOutro.None; // the core already ends with the taunt / is the whole sequence
             return EndsDead(m) ? KillOutro.Throes : KillOutro.StompHand;
         }
 
@@ -169,7 +176,8 @@ namespace HideAndSeek.Characters
         public static float Duration(KillMove m) => OutroStart(m) + OutroLength(OutroOf(m));
 
         public static float SeekerDuration(KillMove m) => Duration(m);
-        public static float VictimDuration(KillMove m) => Duration(m);
+        /// <summary>Bare hands: the victim is free (beaten) / dead (strangled) before the seeker is back on his feet.</summary>
+        public static float VictimDuration(KillMove m) => IsFists(m) ? KillCore.VictimDuration(m) : Duration(m);
 
         /// <summary>Whole sequence on the server (both animations done).</summary>
         public static float SequenceDuration(KillMove m) => Duration(m) + 0.1f;
@@ -197,6 +205,8 @@ namespace HideAndSeek.Characters
                 case KillIntro.GlockStandoff: Add(list, 0.95f, KillHitKind.ShotMiss); break;
             }
 
+            if (IsFists(m)) Add(list, KillCore.FistTackle, KillHitKind.Grab); // the leap hits the victim
+
             float c = CoreStart(m);
             var hits = KillCore.HitTimes(m);
             for (int i = 0; i < hits.Length; i++)
@@ -204,6 +214,7 @@ namespace HideAndSeek.Characters
 
             float o = OutroStart(m);
             if (OutroOf(m) == KillOutro.StompHand) Add(list, o + 1.5f, KillHitKind.Blunt);
+            if (m == KillMove.FistBeat) Add(list, KillCore.FistThrow + 0.3f, KillHitKind.Grab); // the victim shoves the seeker off
 
             var arr = list.ToArray();
             if (idx < Cache.Length) Cache[idx] = arr;
@@ -214,6 +225,8 @@ namespace HideAndSeek.Characters
         {
             if (IsSaw(m)) return KillHitKind.Saw;
             if (m == KillMove.GlockFinisher) return KillHitKind.Shot;
+            if (m == KillMove.FistBeat) return KillHitKind.Blunt;
+            if (m == KillMove.FistChoke) return KillHitKind.Grab;
             if (m == KillMove.GutKnee && i == 0) return KillHitKind.Blunt;
             if ((m == KillMove.ThroatSlit && i == 0) || (m == KillMove.Finisher && i == 3)) return KillHitKind.Slash;
             return KillHitKind.Stab;
@@ -311,6 +324,8 @@ namespace HideAndSeek.Characters
             KillMove.SawUpper => "Piła: cięcie od dołu",
             KillMove.SawNeck => "Piła: ścięcie głowy",
             KillMove.SawFinisher => "WYKOŃCZENIE",
+            KillMove.FistBeat => "Pobicie",
+            KillMove.FistChoke => "Uduszenie",
             _ => "Cztery ciosy",
         };
     }

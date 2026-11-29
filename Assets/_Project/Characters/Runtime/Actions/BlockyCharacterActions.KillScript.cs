@@ -79,6 +79,11 @@ namespace HideAndSeek.Characters
                     if (lifeState == LifeState.Dead && actionTime >= killVictimDuration) EndFinisherReaction();
                     else if (actionTime >= killVictimDuration + 6f) EndFinisherReaction();
                 }
+                else if (killMove == KillMove.FistBeat)
+                {
+                    // Beaten, not downed: back on the feet, the player runs on.
+                    if (actionTime >= killVictimDuration) { killer = null; EndAction(); }
+                }
                 else if (actionTime >= killVictimDuration) EndStabbedReaction();
             }
         }
@@ -99,6 +104,7 @@ namespace HideAndSeek.Characters
             var intro = KillMoves.IntroOf(killMove);
             var outro = KillMoves.OutroOf(killMove);
             float c0 = KillMoves.CoreStart(killMove), o0 = KillMoves.OutroStart(killMove);
+            if (KillMoves.IsFists(killMove)) return CoreSeekerPose(current, t); // on the floor together: no clinch correction
             if (intro != KillIntro.None && t < c0 + PhaseBlend)
             {
                 var ip = IntroSeekerPose(intro, current, Mathf.Min(t, c0));
@@ -134,7 +140,7 @@ namespace HideAndSeek.Characters
                 var end = CoreVictimPose(o0 - c0, propR);
                 p = CharacterPose.Lerp(end, OutroVictimPose(outro, end, t - o0), Seg(t, o0, o0 + 0.25f));
             }
-            if (t < KillMoves.FallTime(killMove))
+            if (t < KillMoves.FallTime(killMove) && !KillMoves.IsFists(killMove))
                 AvoidHeads(ref p, KillerBone(3, new Vector3(0f, 4f * Px, 0f), new Vector3(0f, 1.57f, 0.02f)));
             p.PropR = propR;
             return p;

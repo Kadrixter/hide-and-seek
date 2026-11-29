@@ -20,5 +20,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Game/Scenes/Game_Mall.unity
     guid: c7ac0ea45b67e71499cd293a7b0eb769
+  - enabled: 1
+    path: Assets/_Project/Game/Scenes/Game_School.unity
+    guid: 29fb03cdd0fe3d04b8eb36a921096795
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 289c1b55c9541489481df5cc06664110, type: 3}

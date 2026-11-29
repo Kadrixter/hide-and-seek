@@ -121,6 +121,8 @@ namespace HideAndSeek.Characters
                 case KillMove.SawNeck: return SeekerSawNeck(current, t);
                 case KillMove.SawFinisher: return SeekerSawFinisher(current, t);
                 case KillMove.GlockFinisher: return SeekerGlockFinisher(current, t);
+                case KillMove.FistBeat: return SeekerFistBeat(current, t);   // BlockyCharacterActions.Fists.cs
+                case KillMove.FistChoke: return SeekerFistChoke(current, t); // BlockyCharacterActions.FistChoke.cs
                 default: return SeekerFinisher(current, t);
             }
         }
@@ -379,6 +381,8 @@ namespace HideAndSeek.Characters
                 case KillMove.SawNeck: p = VictimSawNeck(t); break;
                 case KillMove.SawFinisher: p = VictimSawFinisher(t); break;
                 case KillMove.GlockFinisher: p = VictimGlockFinisher(t); break;
+                case KillMove.FistBeat: p = VictimFistBeat(t); break;
+                case KillMove.FistChoke: p = VictimFistChoke(t); break;
                 default: p = VictimFinisher(t); break;
             }
             p.PropR = propR;

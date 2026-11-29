@@ -20,6 +20,15 @@ namespace HideAndSeek.Characters
         public static readonly float[] SawFinisherHits = { 1.0f, 2.1f, 3.2f, 4.3f };
         public static readonly float[] GlockFinisherHits = { 0.75f, 1.9f, 3.6f };
 
+        // Bare hands. Shared start: the seeker leaps (tackle at FistTackle), both are on the floor at FistLand.
+        public const float FistTackle = 0.5f, FistLand = 0.95f;
+        /// <summary>Beating: nine punches in four seconds, then the victim throws the seeker off (FistThrow) and gets up.</summary>
+        public static readonly float[] FistBeatHits = { 1.25f, 1.69f, 2.13f, 2.57f, 3.01f, 3.45f, 3.89f, 4.33f, 4.77f };
+        public const float FistThrow = 5.05f, FistBeatVictimUp = 6.7f, FistBeatSeekerUp = 7.6f;
+        /// <summary>Strangling: the squeezes (grunts), the victim goes limp and dies, the seeker lets go and stands up.</summary>
+        public static readonly float[] FistChokeHits = { 1.25f, 2.1f, 2.95f, 3.8f };
+        public const float FistChokeLimp = 3.8f, FistChokeDead = 5.0f, FistChokeRelease = 5.15f, FistChokeSeekerUp = 6.8f;
+
         public const float GlockFinisherVictimDead = 4.5f;
         public const float GlockFinisherLowerTime = 4.3f;
         public const float GlockFinisherTauntTime = 4.9f;
@@ -48,6 +57,8 @@ namespace HideAndSeek.Characters
             KillMove.SawNeck => NeckHits,
             KillMove.SawFinisher => SawFinisherHits,
             KillMove.GlockFinisher => GlockFinisherHits,
+            KillMove.FistBeat => FistBeatHits,
+            KillMove.FistChoke => FistChokeHits,
             _ => ActionTimeline.KnifeStabTimes,
         };
 
@@ -65,6 +76,8 @@ namespace HideAndSeek.Characters
             KillMove.SawNeck => 3.4f,
             KillMove.SawFinisher => 7.6f,
             KillMove.GlockFinisher => 6.9f,
+            KillMove.FistBeat => FistBeatSeekerUp,
+            KillMove.FistChoke => FistChokeSeekerUp,
             _ => ActionTimeline.KnifeAttackDuration,
         };
 
@@ -82,6 +95,8 @@ namespace HideAndSeek.Characters
             KillMove.SawNeck => 3.4f,
             KillMove.SawFinisher => SawFinisherVictimDead,
             KillMove.GlockFinisher => GlockFinisherVictimDead,
+            KillMove.FistBeat => FistBeatVictimUp,
+            KillMove.FistChoke => FistChokeDead,
             _ => ActionTimeline.StabbedReactionDuration,
         };
 
@@ -103,6 +118,8 @@ namespace HideAndSeek.Characters
             KillMove.SawNeck => 2.6f,
             KillMove.SawFinisher => 5.2f,
             KillMove.GlockFinisher => 4.25f,
+            KillMove.FistBeat => FistLand,
+            KillMove.FistChoke => FistLand,
             _ => ActionTimeline.StabbedReactionDuration - 0.3f,
         };
     }
