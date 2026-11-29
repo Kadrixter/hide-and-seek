@@ -169,6 +169,7 @@ namespace HideAndSeek.Characters
                 }
             }
             if (state == LifeState.Dead && lifeState != LifeState.Dead) deathTime = Time.time;
+            if (state == LifeState.Alive) deadOnBack = false; // brought back: the next death lies as usual
             LifeState shown = VisualLifeState;
             if (state == lifeState)
             {

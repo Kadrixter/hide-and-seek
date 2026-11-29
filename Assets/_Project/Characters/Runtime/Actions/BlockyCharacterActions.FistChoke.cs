@@ -14,6 +14,15 @@ namespace HideAndSeek.Characters
         /// <summary>Victim head-local points the thumbs close on (the neck, just under the chin).</summary>
         static readonly Vector3 NeckRightLocal = new Vector3(-0.055f, 0.01f, 0.1f), NeckLeftLocal = new Vector3(0.055f, 0.01f, 0.1f);
 
+        /// <summary>
+        /// The body was strangled: it stays as it died (on the back, head away from the killer) instead of the usual dead
+        /// pose, which lies the other way round - without this it turned by 180 degrees the moment it died.
+        /// </summary>
+        bool deadOnBack;
+
+        /// <summary>Dead pose of this body: the usual one, or the last frame of the strangling.</summary>
+        CharacterPose LyingDeadPose() => deadOnBack ? VictimFistChoke(KillCore.FistChokeDead) : DeadPose();
+
         CharacterPose SeekerFistChoke(in CharacterPose current, float t)
         {
             if (t < KillCore.FistLand) return SeekerLeap(current, t);

@@ -139,14 +139,14 @@ namespace HideAndSeek.Characters
                 case PoseId.Gasp: return GaspPose();
                 case PoseId.Breath: return BreathPose();
                 case PoseId.Buckle: return BucklePose();
-                default: return DeadPose();
+                default: return LyingDeadPose();
             }
         }
 
         CharacterPose PoseFor(LifeState state, in CharacterPose basePose)
         {
             if (state == LifeState.Downed) return DownedPose();
-            if (state == LifeState.Dead) return DeadPose();
+            if (state == LifeState.Dead) return LyingDeadPose();
             return basePose;
         }
 

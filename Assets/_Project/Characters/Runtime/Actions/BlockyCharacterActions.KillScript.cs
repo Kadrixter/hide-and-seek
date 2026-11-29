@@ -50,6 +50,7 @@ namespace HideAndSeek.Characters
             reviveW = 0f;
             killMove = move;
             killer = seeker;
+            deadOnBack = move == KillMove.FistChoke; // dies where it lies (BlockyCharacterActions.FistChoke.cs)
             coreAfterIntro = KillMoves.IntroOf(move) != KillIntro.None;
             killVictimDuration = KillMoves.VictimDuration(move);
             StartAction(ActionKind.KillReaction);
