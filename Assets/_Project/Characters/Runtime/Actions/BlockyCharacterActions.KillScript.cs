@@ -104,7 +104,13 @@ namespace HideAndSeek.Characters
             var intro = KillMoves.IntroOf(killMove);
             var outro = KillMoves.OutroOf(killMove);
             float c0 = KillMoves.CoreStart(killMove), o0 = KillMoves.OutroStart(killMove);
-            if (KillMoves.IsFists(killMove)) return CoreSeekerPose(current, t); // on the floor together: no clinch correction
+            if (KillMoves.IsFists(killMove))
+            {
+                // Chest to chest in the tackle: the heads pass beside each other; on the floor nothing is corrected.
+                var fp = CoreSeekerPose(current, t);
+                if (t < KillCore.FistLand) AvoidHeads(ref fp, VictimHead(new Vector3(0f, 4f * Px, 0f)));
+                return fp;
+            }
             if (intro != KillIntro.None && t < c0 + PhaseBlend)
             {
                 var ip = IntroSeekerPose(intro, current, Mathf.Min(t, c0));

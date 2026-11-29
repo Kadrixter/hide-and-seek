@@ -18,7 +18,9 @@ namespace HideAndSeek.Characters
         static readonly Quaternion OnBack = Quaternion.Euler(-90f, 0f, 0f);
         static readonly Vector3 BackPelvis = new Vector3(0f, 0.13f, -0.42f);
         /// <summary>Seeker space: where he sits on the victim (pelvis over the lower chest).</summary>
-        const float MountZ = KnifeAttackDistance + 0.74f, MountY = 0.33f;
+        const float MountZ = KnifeAttackDistance + 0.76f, MountY = 0.44f;
+        /// <summary>The same seat in the victim's torso space (0.34 m up the body from the hips, 0.31 m in front of the spine = on top of the chest).</summary>
+        static readonly Vector3 SeatLocal = new Vector3(0f, 0.34f, 0.31f);
         static readonly Vector3 MountSoleR = new Vector3(0.31f, 0.07f, MountZ - 0.2f), MountSoleL = new Vector3(-0.31f, 0.07f, MountZ - 0.2f);
         /// <summary>Victim torso points the seeker's hands pin (his right hand = the victim's left side).</summary>
         static readonly Vector3 PinLeftLocal = new Vector3(-0.2f, 0.6f, 0.13f), PinRightLocal = new Vector3(0.2f, 0.6f, 0.13f);
@@ -110,9 +112,15 @@ namespace HideAndSeek.Characters
             float fly = ActionTimeline.Remap01(t, Jump, KillCore.FistLand), fs = ActionTimeline.SmoothStep01(fly);
             var p = CharacterPose.Identity;
             p.PropR = current.PropR;
-            Vector3 from = new Vector3(0f, 0.64f - 0.15f * crouch, 0.02f), to = new Vector3(0f, MountY, MountZ);
-            p.PelvisPos = Vector3.Lerp(from, to, fs) + Vector3.up * (0.36f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(fly * 1.15f)));
-            float lean = 16f * crouch + 46f * Seg(t, 0.2f, 0.5f) - 14f * Seg(t, 0.75f, KillCore.FistLand);
+            // Up to the tackle he flies at the victim's chest; from then on his hips stay on that chest (the victim's real
+            // torso bone) all the way down, so the two bodies never pass through each other.
+            float fall = ActionTimeline.Remap01(t, KillCore.FistTackle, KillCore.FistLand);
+            Vector3 seat = VictimTorso(new Vector3(0f, Mathf.Lerp(0.14f, SeatLocal.y, fall), SeatLocal.z));
+            Vector3 from = new Vector3(0f, 0.64f - 0.15f * crouch, 0.02f);
+            float reachT = ActionTimeline.Remap01(t, Jump, KillCore.FistTackle);
+            p.PelvisPos = t >= KillCore.FistTackle ? seat
+                : Vector3.Lerp(from, seat, ActionTimeline.SmoothStep01(reachT)) + Vector3.up * (0.1f * Mathf.Sin(Mathf.PI * reachT));
+            float lean = 16f * crouch + 30f * Seg(t, 0.2f, 0.5f);
             p.Torso = Quaternion.Euler(lean, 0f, 0f);
             p.Head = Quaternion.Euler(-lean * 0.45f, 0f, 0f);
 
@@ -177,7 +185,7 @@ namespace HideAndSeek.Characters
             // One more punch is on its way when the victim bucks.
             cockR = Mathf.Max(cockR, Seg(t, KillCore.FistThrow - 0.05f, KillCore.FistThrow + 0.2f));
 
-            float lean = 30f + 24f * (hitR + hitL) - 9f * (cockR + cockL);
+            float lean = 34f + 26f * (hitR + hitL) - 9f * (cockR + cockL);
             float twist = -26f * hitR + 26f * hitL + 13f * cockR - 13f * cockL;
             var p = SeekerMount(lean, twist, 0.025f * (cockR + cockL));
             p.PropR = current.PropR;

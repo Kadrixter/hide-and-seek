@@ -136,7 +136,7 @@ namespace HideAndSeek.Characters.Editor
             float len = KillMoves.SequenceDuration(move) + 0.6f;
             bool set = false;
             var clip = NewClip("kill_" + move);
-            Vector3 mid = fists ? new Vector3(0f, 0.45f, dist + 0.45f) : new Vector3(0f, 0.75f, dist * 0.5f); // bare hands: on the floor behind the victim's place
+            Vector3 mid = fists ? new Vector3(0f, 0.7f, dist + 0.3f) : new Vector3(0f, 0.75f, dist * 0.5f); // bare hands: on the floor behind the victim's place
             for (float t = 0f; t < len; t += RecDt)
             {
                 sa.Tick(RecDt);
@@ -149,6 +149,7 @@ namespace HideAndSeek.Characters.Editor
                 }
                 float x = t / len;
                 if (float.TryParse(Environment.GetEnvironmentVariable("HNS_REC_YAW"), out float yaw)) Orbit(mid, yaw, 2.6f, 1.6f, 40f);
+                else if (fists) Orbit(mid, Mathf.Lerp(50f, 130f, x), 4.4f, 1.15f, 38f); // wider: both stand up at the ends
                 else Orbit(mid, Mathf.Lerp(62f, 118f, x), glock ? 4.4f : 3.3f, 0.65f, glock ? 38f : 36f);
                 clip.Shot(recCam);
             }

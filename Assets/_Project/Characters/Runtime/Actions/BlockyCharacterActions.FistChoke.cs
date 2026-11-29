@@ -25,7 +25,7 @@ namespace HideAndSeek.Characters
             foreach (float h in KillCore.FistChokeHits) push += Seg(t, h - 0.12f, h + 0.05f) * (1f - Seg(t, h + 0.3f, h + 0.7f));
             push = Mathf.Min(1f, push) * strain;
 
-            float lean = Mathf.Lerp(30f, 46f + 7f * push + 1.5f * Mathf.Sin(t * 21f) * strain, grip) - 26f * release;
+            float lean = Mathf.Lerp(32f, 52f + 7f * push + 1.5f * Mathf.Sin(t * 21f) * strain, grip) - 26f * release;
             var p = SeekerMount(lean, 3f * Mathf.Sin(t * 5f) * strain, 0.05f * strain + 0.03f * push);
             p.PropR = current.PropR;
             p.Head = p.Head * Quaternion.Euler(6f * push, 0f, 0f);
@@ -46,8 +46,11 @@ namespace HideAndSeek.Characters
             var stand = CharacterPose.Lerp(squat, CharacterPose.Identity, ActionTimeline.SmoothStep01(back));
             // Two steps backwards while straightening up.
             float s = ActionTimeline.SmoothStep01(back);
-            stand.SolveLeg(0, Step(new Vector3(0.14f, 0f, MountZ - 0.17f), new Vector3(0.13f, 0f, 0f), back, 0.05f, 0.55f), new Vector3(0.1f, 0f, 1f));
-            stand.SolveLeg(1, Step(new Vector3(-0.14f, 0f, MountZ - 0.23f), new Vector3(-0.13f, 0f, 0f), back, 0.45f, 1f), new Vector3(-0.1f, 0f, 1f));
+            // Round the body, not through its legs: a curve out to his right on the way back.
+            float side = 0.55f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(back * 1.1f));
+            stand.PelvisPos += new Vector3(side, 0f, 0f);
+            stand.SolveLeg(0, Step(new Vector3(0.14f, 0f, MountZ - 0.17f), new Vector3(0.13f, 0f, 0f), back, 0.05f, 0.55f) + new Vector3(side, 0f, 0f), new Vector3(0.1f, 0f, 1f));
+            stand.SolveLeg(1, Step(new Vector3(-0.14f, 0f, MountZ - 0.23f), new Vector3(-0.13f, 0f, 0f), back, 0.45f, 1f) + new Vector3(side, 0f, 0f), new Vector3(-0.1f, 0f, 1f));
             stand.Head = stand.Head * Quaternion.Euler(18f * (1f - s), 0f, 0f); // still looking at the body
             stand.PropR = current.PropR;
             return stand;
