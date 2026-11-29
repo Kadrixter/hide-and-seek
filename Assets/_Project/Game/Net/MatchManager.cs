@@ -370,9 +370,9 @@ namespace HideAndSeek.Game.Net
                 BeginIntro(); // round intro: the hiding time starts after it (MatchManager.Cinematics.cs)
                 SceneBedRpc((byte)AmbientId.GarageBed);
             }
-            else if (sceneName == NetSession.MallScene && Phase.Value == MatchPhase.Loading)
+            else if (NetSession.IsShellMap(sceneName) && Phase.Value == MatchPhase.Loading)
             {
-                // The mall is a shell to walk around: no items, lifts or objective - straight to an endless Seeking.
+                // The mall / the school are maps to walk around: no items, lifts or objective - straight to an endless Seeking.
                 PlacePlayersInMap();
                 Medkits.Clear();
                 Syringes.Clear();

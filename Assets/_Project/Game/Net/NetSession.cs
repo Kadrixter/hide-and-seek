@@ -27,7 +27,11 @@ namespace HideAndSeek.Game.Net
         /// <summary>Second map: the abandoned shopping mall (a walkable shell so far, console <c>world tp galeria</c>).</summary>
         public const string MallScene = MallPlan.SceneName;
         /// <summary>A scene players are taken to from the lobby (the garage or the mall).</summary>
-        public static bool IsMapScene(string name) => name == GameScene || name == MallScene;
+        /// <summary>Third map: the abandoned school (console <c>world tp szkola</c>).</summary>
+        public const string SchoolScene = "Game_School";
+        public static bool IsMapScene(string name) => name == GameScene || IsShellMap(name);
+        /// <summary>A map without the round systems yet (items, lifts, objective): only a walk-around from the console.</summary>
+        public static bool IsShellMap(string name) => name == MallScene || name == SchoolScene;
 
         [SerializeField] private GameObject playerPrefab;
         [SerializeField] private GameObject matchManagerPrefab;

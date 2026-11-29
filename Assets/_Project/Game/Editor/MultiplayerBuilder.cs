@@ -95,6 +95,7 @@ namespace HideAndSeek.Game.Editor
             BuildLobbyScene();
             BuildGameScene();
             BuildMallScene(); // MultiplayerBuilder.Mall.cs
+            BuildSchoolScene(); // MultiplayerBuilder.School.cs
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(MenuScenePath, true),
@@ -102,6 +103,7 @@ namespace HideAndSeek.Game.Editor
                 new EditorBuildSettingsScene(GameScenePath, true),
                 new EditorBuildSettingsScene(DeadLobbyScenePath, true),
                 new EditorBuildSettingsScene(MallScenePath, true),
+                new EditorBuildSettingsScene(SchoolScenePath, true),
             };
             AssetDatabase.SaveAssets();
             Debug.Log("[MultiplayerBuilder] All scenes built.");
@@ -111,7 +113,7 @@ namespace HideAndSeek.Game.Editor
         {
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { MenuScenePath, LobbyScenePath, GameScenePath, DeadLobbyScenePath, MallScenePath },
+                scenes = new[] { MenuScenePath, LobbyScenePath, GameScenePath, DeadLobbyScenePath, MallScenePath, SchoolScenePath },
                 locationPathName = BuildOutput,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None
