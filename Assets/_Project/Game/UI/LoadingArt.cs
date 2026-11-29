@@ -35,6 +35,21 @@ namespace HideAndSeek.Game.UI
         public static Sprite Beam => _beam != null ? _beam : (_beam = MakeBeam());
         public static Sprite BottomShade => _shade != null ? _shade : (_shade = MakeShade());
 
+        private static Texture2D[] _shots;
+
+        /// <summary>
+        /// A random picture from the game for <paramref name="key"/> (lobby / parking / school: Resources/Loading/KEY*.jpg),
+        /// else any of them, else the procedural garage.
+        /// </summary>
+        public static Texture Backdrop(string key)
+        {
+            _shots ??= Resources.LoadAll<Texture2D>("Loading");
+            var pick = new System.Collections.Generic.List<Texture2D>();
+            foreach (var s in _shots) if (s != null && s.name.StartsWith(key)) pick.Add(s);
+            if (pick.Count == 0) foreach (var s in _shots) if (s != null && s.name.StartsWith("parking")) pick.Add(s);
+            return pick.Count > 0 ? pick[Random.Range(0, pick.Count)] : Garage;
+        }
+
         // ================================================================ garage
 
         private static Texture2D MakeGarage()
