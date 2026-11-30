@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace HideAndSeek.Characters
 {
-    /// <summary>Emote id (network value). 1..31 solo, 32.. together with another player.</summary>
+    /// <summary>Emote id (network value). 1..31 solo, 32..63 together with another player, 64.. group (2-8 players).</summary>
     public enum EmoteId : byte
     {
         None = 0,
@@ -29,6 +29,12 @@ namespace HideAndSeek.Characters
         SecretShake = 38,
         Piggyback = 39,
         PattyCake = 40,
+
+        Conga = 64,
+        Cancan = 65,
+        Circle = 66,
+        StadiumWave = 67,
+        Toss = 68,
     }
 
     /// <summary>Static description of an emote.</summary>
@@ -51,6 +57,8 @@ namespace HideAndSeek.Characters
         public float ThumbTime;
         /// <summary>Pair: text after the nick in the consent prompt ("chce się przytulić").</summary>
         public string Ask;
+        /// <summary>Group: text of the join prompt ("dołącz do pociągu").</summary>
+        public string Join;
         /// <summary>The feet stay in place (WASD stops it); false = the body is on the floor (movement waits for the exit).</summary>
         public bool Standing = true;
         /// <summary>Loops: contact beats only in the first period (the way in, e.g. sitting down), not every loop.</summary>
@@ -58,6 +66,7 @@ namespace HideAndSeek.Characters
 
         public bool Loops => Duration <= 0f;
         public bool IsPair => Emotes.IsPair(Id);
+        public bool IsGroup => Emotes.IsGroup(Id);
     }
 
     public static class Emotes
@@ -75,10 +84,17 @@ namespace HideAndSeek.Characters
             EmoteId.PairDance, EmoteId.Piggyback,
         };
 
+        /// <summary>Group dances / animations (2-8 players): the leader starts, others join with E (GroupFormation places them).</summary>
+        public static readonly EmoteId[] Group =
+        {
+            EmoteId.Conga, EmoteId.Cancan, EmoteId.Circle, EmoteId.StadiumWave, EmoteId.Toss,
+        };
+
         /// <summary>Furthest a partner may stand when asking (eye to eye, metres).</summary>
         public const float AskRange = 5f;
 
-        public static bool IsPair(EmoteId id) => (byte)id >= 32;
+        public static bool IsPair(EmoteId id) => (byte)id >= 32 && (byte)id < 64;
+        public static bool IsGroup(EmoteId id) => (byte)id >= 64;
 
         static readonly EmoteInfo[] table = Build();
 
@@ -90,7 +106,7 @@ namespace HideAndSeek.Characters
 
         static EmoteInfo[] Build()
         {
-            var t = new EmoteInfo[48];
+            var t = new EmoteInfo[80];
             void Add(EmoteInfo e) => t[(byte)e.Id] = e;
             Add(new EmoteInfo { Id = EmoteId.Wave, Name = "Machanie", Duration = EmoteTimeline.WaveEnd, ThumbTime = 1.05f });
             Add(new EmoteInfo { Id = EmoteId.Clap, Name = "Oklaski", Duration = EmoteTimeline.ClapEnd, ThumbTime = 1.16f });
@@ -112,6 +128,12 @@ namespace HideAndSeek.Characters
             Add(new EmoteInfo { Id = EmoteId.SecretShake, Name = "Tajny uścisk dłoni", Duration = EmoteTimeline.SecretEnd, PairDistance = EmoteTimeline.SecretDistance, ThumbTime = EmoteTimeline.SecretThumb, Ask = "chce Ci pokazać tajny uścisk dłoni" });
             Add(new EmoteInfo { Id = EmoteId.Piggyback, Name = "Na barana", Period = EmoteTimeline.PiggyPeriod, In = 0.25f, Out = 0.3f, Exit = EmoteTimeline.PiggyExit, PairDistance = EmoteTimeline.PiggyDistance, ThumbTime = EmoteTimeline.PiggyThumb, Standing = false, BeatsOnce = true, Ask = "chce Cię wziąć na barana" });
             Add(new EmoteInfo { Id = EmoteId.PattyCake, Name = "Łapki", Period = EmoteTimeline.PattyPeriod, In = 0.35f, Out = 0.35f, PairDistance = EmoteTimeline.PattyDistance, ThumbTime = EmoteTimeline.PattyThumb, Ask = "chce zagrać z Tobą w łapki" });
+
+            Add(new EmoteInfo { Id = EmoteId.Conga, Name = "Pociąg", Period = EmoteTimeline.CongaPeriod, In = 0.4f, Out = 0.4f, ThumbTime = EmoteTimeline.CongaThumb, Join = "dołącz do pociągu" });
+            Add(new EmoteInfo { Id = EmoteId.Cancan, Name = "Kankan", Period = EmoteTimeline.CancanPeriod, In = 0.4f, Out = 0.4f, ThumbTime = EmoteTimeline.CancanThumb, Join = "dołącz do kankana" });
+            Add(new EmoteInfo { Id = EmoteId.Circle, Name = "Krąg", Period = EmoteTimeline.CirclePeriod, In = 0.4f, Out = 0.4f, ThumbTime = EmoteTimeline.CircleThumb, Join = "dołącz do kręgu" });
+            Add(new EmoteInfo { Id = EmoteId.StadiumWave, Name = "Fala", Period = EmoteTimeline.WavePeriod, In = 0.35f, Out = 0.4f, ThumbTime = EmoteTimeline.WaveThumb, Join = "dołącz do fali" });
+            Add(new EmoteInfo { Id = EmoteId.Toss, Name = "Podrzucanie", Period = EmoteTimeline.TossPeriod, In = 0.35f, Out = 0.45f, ThumbTime = EmoteTimeline.TossThumb, Join = "pomóż podrzucać" });
             return t;
         }
     }

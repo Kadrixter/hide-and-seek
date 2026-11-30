@@ -34,8 +34,8 @@ namespace HideAndSeek.Game.Net
             EmoteWheel.TestPage = 0;
             EmoteWheel.TestHold = true;
             yield return new WaitForSeconds(0.6f);
-            var tab1 = new Vector2(78f, 380f);
-            var tab0 = new Vector2(-78f, 380f);
+            var tab1 = new Vector2(0f, 380f);
+            var tab0 = new Vector2(-152f, 380f);
             Debug.Log($"[EmoteTabs] open page={EmoteWheel.Page}");
             // Brushing past the tab (0.08 s): no switch.
             EmoteWheel.TestCursor = tab1;

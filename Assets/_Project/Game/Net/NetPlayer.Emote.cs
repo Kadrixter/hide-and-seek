@@ -26,6 +26,8 @@ namespace HideAndSeek.Game.Net
         private MatchPhase _emotePhase;
         private EmoteCamera _emoteCam;
         private System.Func<MotorCommand> _approachCmd;
+        private Vector3 _approachSpot;
+        private bool _approachFast;
         private float _approachLog;
         private AudioSource _laughVoice;
         private AudioClip _laughClip;
@@ -42,7 +44,7 @@ namespace HideAndSeek.Game.Net
             get
             {
                 var b = EmoteBody;
-                return PairVar.Value.Active || EmoteVar.Value.Id != 0 || (b != null && b.EmoteWeight > 0.01f);
+                return PairVar.Value.Active || GroupVar.Value.Active || EmoteVar.Value.Id != 0 || (b != null && b.EmoteWeight > 0.01f);
             }
         }
 
@@ -51,7 +53,7 @@ namespace HideAndSeek.Game.Net
         {
             get
             {
-                if (PairVar.Value.Active) return _approachCmd == null || Motor.CommandProvider != _approachCmd;
+                if (PairVar.Value.Active || GroupVar.Value.Active) return _approachCmd == null || Motor.CommandProvider != _approachCmd;
                 var b = EmoteBody;
                 return b != null && b.EmoteHoldsFeet;
             }
@@ -62,9 +64,10 @@ namespace HideAndSeek.Game.Net
         /// <summary>Owner: starts solo emote <paramref name="id"/>. False (with a toast) when not possible now.</summary>
         public bool StartSoloEmote(EmoteId id)
         {
-            if (!IsOwner || !IsSpawned || Emotes.Get(id) == null || Emotes.IsPair(id)) return false;
+            if (!IsOwner || !IsSpawned || Emotes.Get(id) == null || Emotes.IsPair(id) || Emotes.IsGroup(id)) return false;
             if (!EmoteRules.Free(this, out var why)) { if (!string.IsNullOrEmpty(why)) GameHud.Toast(why, 2f); return false; }
             if (PairVar.Value.Active) StopPairEmoteRpc();
+            LeaveGroupOwner();
             EmoteVar.Value = new SoloEmotePack { Id = (byte)id, StartAt = Now };
             ArmEmote();
             Debug.Log($"[Emote] {Nick}: {id}");
@@ -77,6 +80,7 @@ namespace HideAndSeek.Game.Net
             if (!IsOwner) return;
             if (EmoteVar.Value.Id != 0) EmoteVar.Value = default;
             if (PairVar.Value.Active && !_pairStopSent) { _pairStopSent = true; StopPairEmoteRpc(); }
+            LeaveGroupOwner();
         }
 
         private void ArmEmote()
@@ -103,6 +107,7 @@ namespace HideAndSeek.Game.Net
             {
                 Consent.Tick();
                 ServerPairTick();
+                GroupDances.Tick();
             }
             if (IsOwner) OwnerEmoteTick();
 
@@ -117,6 +122,7 @@ namespace HideAndSeek.Game.Net
                 partner = Find(pv.Partner);
                 if (Now >= pv.StartAt) { id = (EmoteId)pv.Id; start = pv.StartAt; }
             }
+            else if (GroupVar.Value.Active) id = GroupShown(body, out start);
             else if (sv.Id != 0) { id = (EmoteId)sv.Id; start = sv.StartAt; }
 
             if (id != EmoteId.None)
@@ -130,7 +136,7 @@ namespace HideAndSeek.Game.Net
             if (IsOwner)
             {
                 if (_emoteCam == null) _emoteCam = gameObject.AddComponent<EmoteCamera>();
-                bool view = (body.EmoteShown || pv.Active) && Life.Value == LifeState.Alive && !KillCam.Active;
+                bool view = (body.EmoteShown || pv.Active || GroupVar.Value.Active) && Life.Value == LifeState.Alive && !KillCam.Active;
                 _emoteCam.Focus = partner != null && pv.Active ? partner.transform : null;
                 _emoteCam.Low = body.EmoteHoldsFeet;
                 _emoteCam.SetWanted(view);
@@ -141,8 +147,9 @@ namespace HideAndSeek.Game.Net
         {
             var sv = EmoteVar.Value;
             var pv = PairVar.Value;
-            if (sv.Id == 0 && !pv.Active)
+            if (sv.Id == 0 && !pv.Active && !GroupVar.Value.Active)
             {
+                OwnerGroupTick(false, null);
                 if (_approachCmd != null && Motor.CommandProvider == _approachCmd) Motor.CommandProvider = null;
                 return;
             }
@@ -157,7 +164,7 @@ namespace HideAndSeek.Game.Net
             if (sv.Id != 0)
             {
                 var info = Emotes.Get((EmoteId)sv.Id);
-                bool over = info == null || pv.Active || (!info.Loops && Now - sv.StartAt >= info.Duration);
+                bool over = info == null || pv.Active || GroupVar.Value.Active || (!info.Loops && Now - sv.StartAt >= info.Duration);
                 if (stop || over)
                 {
                     EmoteVar.Value = default;
@@ -175,6 +182,7 @@ namespace HideAndSeek.Game.Net
                 }
                 PairApproach(pv);
             }
+            else if (GroupVar.Value.Active) OwnerGroupTick(stop, moving ? "move" : hurt ? "hurt" : phase ? "phase" : "busy");
             else if (_approachCmd != null && Motor.CommandProvider == _approachCmd) Motor.CommandProvider = null;
         }
 
@@ -186,6 +194,8 @@ namespace HideAndSeek.Game.Net
             float d = to.magnitude;
             double t = Now - pv.StartAt;
             bool walk = d > 0.03f && t < 0.6;
+            _approachSpot = pv.Spot;
+            _approachFast = false;
             _approachCmd ??= ApproachCommand;
             if (walk && Motor.CommandProvider == null) Motor.CommandProvider = _approachCmd;
             else if (!walk && Motor.CommandProvider == _approachCmd) Motor.CommandProvider = null;
@@ -200,13 +210,12 @@ namespace HideAndSeek.Game.Net
 
         private MotorCommand ApproachCommand()
         {
-            var pv = PairVar.Value;
-            Vector3 to = pv.Spot - transform.position;
+            Vector3 to = _approachSpot - transform.position;
             to.y = 0f;
             float d = to.magnitude;
             if (d < 0.025f) return default;
             Vector3 local = transform.InverseTransformDirection(to / d);
-            float speed = Mathf.Clamp01(d / 0.3f) * 0.55f;
+            float speed = Mathf.Clamp01(d / 0.3f) * (_approachFast ? 1f : 0.55f);
             return new MotorCommand { Move = new Vector2(local.x, local.z).normalized * speed };
         }
 
@@ -251,6 +260,7 @@ namespace HideAndSeek.Game.Net
         {
             // Contact sounds of a pair once (the side that asked plays them).
             if (Emotes.IsPair(id) && PairVar.Value.Role != 0) return;
+            if (Emotes.IsGroup(id) && GroupVar.Value.Slot != 0) return; // the leader plays the group's beats
             EmoteSounds.Play(kind, ChestPosition + transform.forward * 0.25f, IsOwner);
         }
     }

@@ -98,6 +98,20 @@ namespace HideAndSeek.Characters
         /// <summary>Patty-cake loop (contacts on the beats): left hands, own clap, right hands, own clap (the first one at 0 only leads in).</summary>
         public const float PattyBeat = 0.42f, PattyPeriod = 4f * PattyBeat, PattyDistance = 0.95f, PattyThumb = 2f * PattyBeat + 0.01f;
 
+        // ------------------------------------------------------------------ group (120 bpm, beat 0.5 s)
+        public const float GroupBeat = 0.5f;
+        /// <summary>Conga: step, step, step, kick (right), then the same to the left - 8 beats.</summary>
+        public const float CongaPeriod = 8f * GroupBeat, CongaThumb = 3.5f * GroupBeat;
+        /// <summary>Cancan: a high kick on every beat, both legs in turn, a hop with both knees on beats 7-8.</summary>
+        public const float CancanPeriod = 8f * GroupBeat, CancanThumb = 0.45f * GroupBeat;
+        /// <summary>Circle: 4 beats in to the middle with the hands going up, 4 out, 8 beats of side steps.</summary>
+        public const float CirclePeriod = 16f * GroupBeat, CircleThumb = 4f * GroupBeat;
+        /// <summary>Stadium wave: each place in the row stands up 0.22 s after its left neighbour, two claps at the end.</summary>
+        public const float WavePeriod = 8f * GroupBeat, WaveThumb = 0.95f, WaveDelay = 0.22f, WaveRise = 1.1f;
+        public static readonly float[] WaveClaps = { 3.25f, 3.6f };
+        /// <summary>Toss: dip (0-0.6), throw (0.6-0.95), flight, catch (TossCatch), lower (to 2.7), rest.</summary>
+        public const float TossPeriod = 3.4f, TossThrow = 0.92f, TossCatch = 2.0f, TossThumb = 1.45f;
+
         /// <summary>Contact moments of an emote (one-shot: absolute; loop: within one period).</summary>
         public static float[] Beats(EmoteId id, out EmoteBeat kind)
         {
@@ -113,6 +127,11 @@ namespace HideAndSeek.Characters
                 case EmoteId.SecretShake: kind = EmoteBeat.Slap; return SecretBeats;
                 case EmoteId.Piggyback: kind = EmoteBeat.Stomp; return PiggyBeats;
                 case EmoteId.PattyCake: kind = EmoteBeat.Clap; return PattyBeats;
+                case EmoteId.Conga: kind = EmoteBeat.Stomp; return CongaBeats;
+                case EmoteId.Cancan: kind = EmoteBeat.Stomp; return CancanBeats;
+                case EmoteId.Circle: kind = EmoteBeat.Stomp; return CircleBeats;
+                case EmoteId.StadiumWave: kind = EmoteBeat.Clap; return WaveClaps;
+                case EmoteId.Toss: kind = EmoteBeat.Grip; return TossBeats;
                 default: kind = EmoteBeat.Clap; return None;
             }
         }
@@ -132,6 +151,10 @@ namespace HideAndSeek.Characters
         }
 
         static readonly float[] None = { };
+        static readonly float[] CongaBeats = { 3f * GroupBeat + 0.18f, 7f * GroupBeat + 0.18f };
+        static readonly float[] CancanBeats = { 6f * GroupBeat + 0.42f, 7f * GroupBeat + 0.42f };
+        static readonly float[] CircleBeats = { 4f * GroupBeat - 0.1f };
+        static readonly float[] TossBeats = { TossCatch };
         static readonly float[] SitBeats = { SitTouch };
         static readonly float[] FiveBeats = { FiveHit };
         static readonly float[] ShakeBeats = { ShakeGrip, ShakePats[0], ShakePats[1], ShakePats[2] };

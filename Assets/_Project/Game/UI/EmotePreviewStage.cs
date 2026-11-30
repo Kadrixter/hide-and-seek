@@ -19,8 +19,8 @@ namespace HideAndSeek.Game.UI
         private bool _thumbs;
         private Camera _cam;
         private RenderTexture _rt;
-        private BlockyCharacter _me, _partner;
-        private BlockyCharacterAnimator _meAnim, _partnerAnim;
+        private BlockyCharacter _me, _partner, _third;
+        private BlockyCharacterAnimator _meAnim, _partnerAnim, _thirdAnim;
         private EmoteId _shown;
         private float _clock, _time;
         private bool _fogWas;
@@ -56,10 +56,14 @@ namespace HideAndSeek.Game.UI
         {
             _me = Copy(source, 0, "Me");
             _partner = Copy(partnerSource, partnerSkin, "Partner");
+            _third = Copy(null, (partnerSkin + 1) % 5, "Third");
             _meAnim = _me.GetComponent<BlockyCharacterAnimator>();
             _partnerAnim = _partner.GetComponent<BlockyCharacterAnimator>();
+            _thirdAnim = _third.GetComponent<BlockyCharacterAnimator>();
             if (_meAnim != null) _meAnim.idleLookAround = false;
             if (_partnerAnim != null) _partnerAnim.idleLookAround = false;
+            if (_thirdAnim != null) _thirdAnim.idleLookAround = false;
+            _third.transform.parent.gameObject.SetActive(false);
             _me.Actions.SetEmotePartner(_partner, 0);
             _partner.Actions.SetEmotePartner(_me, 1);
             _partner.transform.parent.gameObject.SetActive(false);
@@ -156,16 +160,40 @@ namespace HideAndSeek.Game.UI
             _clock = 0f;
             Place(id);
             _me.Actions.SetEmotePreview(id, 0f, false);
-            if (Emotes.IsPair(id)) _partner.Actions.SetEmotePreview(id, 0f, false);
+            if (Emotes.IsPair(id) || Emotes.IsGroup(id)) _partner.Actions.SetEmotePreview(id, 0f, false);
+            if (Emotes.IsGroup(id)) _third.Actions.SetEmotePreview(id, 0f, false);
+        }
+
+        /// <summary>Group pictures: three bodies (me = leader) on their formation spots around the stage origin.</summary>
+        private void PlaceGroup(EmoteId id)
+        {
+            var bodies = new[] { _me, _partner, _third };
+            const int n = 3;
+            for (int i = 0; i < n; i++)
+            {
+                GroupFormation.Spot(id, i, n, transform.position, transform.eulerAngles.y, out var pos, out float yaw);
+                bodies[i].transform.parent.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            }
+            for (int i = 0; i < n; i++)
+            {
+                GroupFormation.Neighbours(id, i, n, out int l, out int r);
+                bodies[i].Actions.SetEmoteGroup(i, n, l >= 0 ? bodies[l] : null, r >= 0 ? bodies[r] : null, transform.position, transform.eulerAngles.y);
+            }
+            if (!_thumbs) { _partner.SetLayer(_layer); _third.SetLayer(_layer); }
         }
 
         private void Place(EmoteId id)
         {
             var info = Emotes.Get(id);
             bool pair = info != null && info.IsPair;
-            _partner.transform.parent.gameObject.SetActive(pair);
+            bool group = info != null && info.IsGroup;
+            _partner.transform.parent.gameObject.SetActive(pair || group);
+            _third.transform.parent.gameObject.SetActive(group);
             _me.transform.parent.localPosition = Vector3.zero;
             _me.transform.parent.localRotation = Quaternion.identity;
+            _me.Actions.SetEmotePartner(_partner, 0);
+            _partner.Actions.SetEmotePartner(_me, 1);
+            if (group) PlaceGroup(id);
             if (pair)
             {
                 _partner.transform.parent.localPosition = new Vector3(0f, 0f, info.PairDistance);
@@ -179,6 +207,7 @@ namespace HideAndSeek.Game.UI
         {
             var info = Emotes.Get(id);
             bool pair = info != null && info.IsPair;
+            if (info != null && info.IsGroup) { PlaceGroupCamera(id); return; }
             bool low = info != null && !info.Standing && !pair; // body on the floor (sitting, breakdance, push-ups)
             Vector3 focus = pair ? new Vector3(0f, 1.08f, info.PairDistance * 0.5f) : new Vector3(0f, low ? 0.55f : 1.0f, low ? 0.05f : 0f);
             if (_lights != null) _lights.localRotation = Quaternion.Euler(0f, pair ? 68f : 0f, 0f);
@@ -192,6 +221,22 @@ namespace HideAndSeek.Game.UI
             _cam.transform.rotation = transform.rotation * q;
         }
 
+        private void PlaceGroupCamera(EmoteId id)
+        {
+            Vector3 c = Vector3.zero;
+            var bodies = new[] { _me, _partner, _third };
+            foreach (var b in bodies) c += transform.InverseTransformPoint(b.transform.position);
+            c /= bodies.Length;
+            Vector3 focus = c + new Vector3(0f, id == EmoteId.Toss ? 1.2f : 1.0f, 0f);
+            if (_lights != null) _lights.localRotation = Quaternion.Euler(0f, 40f, 0f);
+            float swing = _thumbs ? 0f : Mathf.Sin(_time * 0.5f);
+            float yaw = id == EmoteId.Conga ? 120f : id == EmoteId.Circle || id == EmoteId.Toss ? 205f : 180f;
+            float dist = _thumbs ? 5.6f : 6.4f;
+            Quaternion q = Quaternion.Euler(id == EmoteId.Circle || id == EmoteId.Toss ? 22f : 8f, yaw + 12f * swing, 0f);
+            _cam.transform.position = transform.TransformPoint(focus - q * Vector3.forward * dist);
+            _cam.transform.rotation = transform.rotation * q;
+        }
+
         /// <summary>Thumbnail mode: <paramref name="id"/> at its picture moment, rendered once into <paramref name="target"/>.</summary>
         public void RenderEmote(EmoteId id, RenderTexture target)
         {
@@ -199,15 +244,18 @@ namespace HideAndSeek.Game.UI
             if (_cam == null || target == null || info == null) return;
             Place(id);
             _me.Actions.SetEmotePreview(id, info.ThumbTime, true);
-            if (info.IsPair) _partner.Actions.SetEmotePreview(id, info.ThumbTime, true);
+            if (info.IsPair || info.IsGroup) _partner.Actions.SetEmotePreview(id, info.ThumbTime, true);
+            if (info.IsGroup) _third.Actions.SetEmotePreview(id, info.ThumbTime, true);
             // Two ticks: the partner's torso (read by the hug) is in place before the second one.
             for (int i = 0; i < 2; i++)
             {
                 if (_meAnim != null) _meAnim.Tick(1f / 60f);
-                if (info.IsPair && _partnerAnim != null) _partnerAnim.Tick(1f / 60f);
+                if ((info.IsPair || info.IsGroup) && _partnerAnim != null) _partnerAnim.Tick(1f / 60f);
+                if (info.IsGroup && _thirdAnim != null) _thirdAnim.Tick(1f / 60f);
             }
             _me.SetLayer(_layer);
             _partner.SetLayer(_layer);
+            _third.SetLayer(_layer);
             _cam.targetTexture = target;
             _cam.Render();
             _cam.targetTexture = null;

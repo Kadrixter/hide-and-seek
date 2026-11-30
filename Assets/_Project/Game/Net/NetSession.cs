@@ -152,6 +152,7 @@ namespace HideAndSeek.Game.Net
             StartPaTests(Has);
             StartExtTests(Has);
             StartEmoteTests(Has);
+            StartGroupDanceTests(Has); // NetSession.GroupDanceTests.cs
             StartCinematicTests(Has);
             StartSeekerTests(Has);
             StartEscapeTests(Has); // escape run: gate, boundary, win (NetSession.EscapeTests.cs)

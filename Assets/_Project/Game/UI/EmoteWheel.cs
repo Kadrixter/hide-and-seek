@@ -11,8 +11,8 @@ namespace HideAndSeek.Game.UI
     /// <summary>
     /// Emote wheel under K (hold), for a player who is not sitting (sitting: K opens the <see cref="PoseWheel"/>).
     /// Same look and handling as the pose wheel: mouse = virtual cursor picking a slice by direction, release K / left
-    /// click = play, right click / Esc = cancel, a short tap keeps it open. Two pages, "Solo" and "Wspólne", switched
-    /// with the mouse wheel (tabs above the ring). Slices show only pictures of the own character doing the emote (pair
+    /// click = play, right click / Esc = cancel, a short tap keeps it open. Three pages, "Solo", "Wspólne" and "Grupowe",
+    /// switched with the mouse wheel (tabs above the ring). Group emotes start at once (the others join with E). Slices show only pictures of the own character doing the emote (pair
     /// emotes with the partner - the looked-at player's look when there is one), the middle a live loop of the
     /// highlighted one. Pair emotes need a player in front within <see cref="Emotes.AskRange"/>; otherwise the page is
     /// greyed out and a short line under the wheel says so.
@@ -24,7 +24,8 @@ namespace HideAndSeek.Game.UI
 
         private static EmoteWheel _inst;
         private static int _closedFrame = -10;
-        private static int _page; // 0 solo, 1 pair (remembered between openings)
+        private static int _page; // 0 solo, 1 pair, 2 group (remembered between openings)
+        public const int Pages = 3;
 
         // Test hooks.
         public static bool TestHold;
@@ -103,7 +104,7 @@ namespace HideAndSeek.Game.UI
 
         private void SetPage(int page)
         {
-            page = Mathf.Clamp(page, 0, 1);
+            page = Mathf.Clamp(page, 0, Pages - 1);
             if (page == _page && _builtPage == page) return;
             _page = page;
             _hl = -1;
@@ -117,7 +118,7 @@ namespace HideAndSeek.Game.UI
         {
             if (i < 0 || i >= _slices.Count) return false;
             if (!EmoteRules.Free(me, out _)) return false;
-            return _page == 0 || (_hasTarget && _target != null);
+            return _page != 1 || (_hasTarget && _target != null);
         }
 
         private void Pick(NetPlayer me, int index, bool closeAnyway)
@@ -132,7 +133,7 @@ namespace HideAndSeek.Game.UI
                 return;
             }
             GameAudio.Play2D(GameSfx.UiClick, 0.7f);
-            bool ok = Emotes.IsPair(id) ? me.AskPairEmote(id, _target) : me.StartSoloEmote(id);
+            bool ok = Emotes.IsGroup(id) ? me.StartGroupEmote(id) : Emotes.IsPair(id) ? me.AskPairEmote(id, _target) : me.StartSoloEmote(id);
             if (!ok) GameAudio.Play2D(GameSfx.UiError, 0.5f);
             Debug.Log($"[EmoteWheel] picked {id} ({(ok ? "ok" : "refused")})");
             Close();
@@ -201,8 +202,8 @@ namespace HideAndSeek.Game.UI
             // Page: mouse wheel (or test).
             if (TestPage >= 0) { SetPage(TestPage); TestPage = -1; }
             float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
-            if (wheel < -0.01f || PadUiInput.R1) SetPage(1); // pad: L1 / R1
-            else if (wheel > 0.01f || PadUiInput.L1) SetPage(0);
+            if (wheel < -0.01f || PadUiInput.R1) SetPage(Mathf.Min(Pages - 1, _page + 1)); // pad: L1 / R1
+            else if (wheel > 0.01f || PadUiInput.L1) SetPage(Mathf.Max(0, _page - 1));
 
             if (Time.unscaledTime >= _targetCheck)
             {
