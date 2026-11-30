@@ -164,5 +164,53 @@ namespace HideAndSeek.Game.Editor
             Debug.Log($"[SchoolCheck] pushed {moved} pieces out of walls, skipped {_sUnsupported} things with nothing under them, {_sNoWall} wall things with no wall behind");
             return moved;
         }
+
+        /// <summary>Deepest overlap (m) of a piece's box colliders with static colliders that are not furniture.</summary>
+        private static float SchoolStuck(GameObject go)
+        {
+            var over = new Collider[32];
+            float worst = 0f;
+            foreach (var oc in go.GetComponents<BoxCollider>())
+            {
+                var t = oc.transform;
+                Vector3 c = t.TransformPoint(oc.center), half = Vector3.Scale(oc.size * 0.5f, t.lossyScale);
+                int n = Physics.OverlapBoxNonAlloc(c, half - Vector3.one * 0.02f, over, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var other = over[i];
+                    if (other.transform == go.transform || other.transform.IsChildOf(go.transform) || other.GetComponent<MeshFilter>() != null) continue;
+                    if (Physics.ComputePenetration(oc, c, t.rotation, other, other.transform.position, other.transform.rotation, out var dir, out float dist) && Mathf.Abs(dir.y) < 0.5f)
+                        worst = Mathf.Max(worst, dist);
+                }
+            }
+            return worst;
+        }
+
+        /// <summary>
+        /// Pieces still stuck after the push-outs (squeezed between two walls / a tilted collider): try spots around
+        /// (up to 0.9 m, 16 directions) and keep the first one where nothing overlaps; none = the piece is removed.
+        /// </summary>
+        private static void SchoolUnstick()
+        {
+            Physics.SyncTransforms();
+            int moved = 0, removed = 0;
+            foreach (var go in _sPlaced)
+            {
+                if (go == null || SchoolStuck(go) < 0.07f) continue;
+                Vector3 home = go.transform.position;
+                bool ok = false;
+                for (float r = 0.15f; r <= 0.9f && !ok; r += 0.15f)
+                for (int a = 0; a < 16 && !ok; a++)
+                {
+                    go.transform.position = home + Quaternion.Euler(0f, a * 22.5f, 0f) * Vector3.forward * r;
+                    Physics.SyncTransforms();
+                    ok = SchoolStuck(go) < 0.03f;
+                }
+                if (ok) { moved++; Debug.Log($"[SchoolCheck] moved stuck {go.name} by {Vector3.Distance(home, go.transform.position):0.00} m"); }
+                else { removed++; Debug.Log($"[SchoolCheck] removed stuck {go.name} at {Fmt(home)}"); Object.DestroyImmediate(go); }
+            }
+            Physics.SyncTransforms();
+            Debug.Log($"[SchoolCheck] unstuck: {moved} moved, {removed} removed");
+        }
     }
 }
