@@ -97,7 +97,8 @@ namespace HideAndSeek.Game.Editor
             SchoolPlant(64.8f, 23.2f, 1.4f);
             SBox(SM.Black, SP(55f, 22.9f, 0.006f), new Vector3(2.4f, 0.012f, 1.4f), null, FaceNoBottom);
             // the school's name outside over the entrance
-            var name = Label3D("SchoolName", _scProps, SP(55f, 24.02f, 3.15f), SchoolFacing('S'), "SZKOŁA PODSTAWOWA NR 13", new Color(0.75f, 0.72f, 0.62f, 0.9f), 0.06f, new Vector2(9f, 0.5f));
+            var name = Label3D("SchoolName", _scProps, SP(55f, 24.02f, 3.15f), SchoolFacing('S'), "PUBLIC SCHOOL No. 13", new Color(0.75f, 0.72f, 0.62f, 0.9f), 0.06f, new Vector2(9f, 0.5f));
+            SchoolBack(name, SM.SignWhite, 9.6f, 0.8f, 0.04f, SM.MetalDark, true);
             name.gameObject.isStatic = false;
         }
 
@@ -135,7 +136,7 @@ namespace HideAndSeek.Game.Editor
                 SBR(SM.Planks, 0f, 1.3f, 0.07f, 2.1f, 0.14f, 0.025f, 0f, 0f, -11f);
             }, SP(97f, 4.4f), Quaternion.Euler(0f, 180f, 0f));
             SBox(SM.Plate, SP(97f, 4.412f, 2.42f), new Vector3(1.5f, 0.2f, 0.02f));
-            var label = Label3D("LiftPlate", _scProps, SP(97f, 4.426f, 2.42f), SchoolFacing('S'), "WINDA NIECZYNNA", new Color(0.9f, 0.88f, 0.8f, 1f), 0.022f, new Vector2(1.4f, 0.15f));
+            var label = Label3D("LiftPlate", _scProps, SP(97f, 4.426f, 2.42f), SchoolFacing('S'), "ELEVATOR OUT OF ORDER", new Color(0.9f, 0.88f, 0.8f, 1f), 0.022f, new Vector2(1.4f, 0.15f));
             label.gameObject.isStatic = false;
             Put(SchoolBench, 103.55f, 5.5f, 270f);
             Put(SchoolExtinguisher, 99f, 2.6f, 90f);

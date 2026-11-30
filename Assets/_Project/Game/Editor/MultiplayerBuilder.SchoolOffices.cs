@@ -12,6 +12,7 @@ namespace HideAndSeek.Game.Editor
         private static void SchoolOnTop(float u, float v, float h, float rel, System.Action build)
         {
             var p = _fr.P(u, v);
+            if (h > 0.3f && h < 1.3f && !SchoolSupported(SP(p.x, p.y, h))) { _sUnsupported++; Debug.Log($"[SchoolCheck] nothing under {build.Method.Name} at plan ({p.x:0.0}, {p.y:0.0}) h {h:0.00} floor {_scFloor}"); return; } // its table was left out (doorway): it would float
             SchoolInline(build, SP(p.x, p.y, h), Quaternion.Euler(0f, _fr.Yaw + rel, 0f));
         }
 
@@ -20,7 +21,10 @@ namespace HideAndSeek.Game.Editor
         {
             var p = _fr.P(u, v);
             if (clear > 0f && !SchoolFree(p, clear)) return;
-            SchoolInline(build, SP(p.x, p.y, h), Quaternion.Euler(0f, _fr.Yaw + rel, 0f));
+            var rot = Quaternion.Euler(0f, _fr.Yaw + rel, 0f);
+            // no wall behind it (an open side, a window): it would hang in the air
+            if (!SchoolWallBehind(SP(p.x, p.y, h), rot * Vector3.forward)) { _sNoWall++; Debug.Log($"[SchoolCheck] no wall behind {build.Method.Name} at plan ({p.x:0.0}, {p.y:0.0}) h {h:0.00} floor {_scFloor}"); return; }
+            SchoolInline(build, SP(p.x, p.y, h), rot);
         }
 
         private static void SchoolPhone() { SB(SM.Black, 0f, 0.04f, 0f, 0.2f, 0.08f, 0.16f); SBR(SM.Black, 0f, 0.1f, 0f, 0.24f, 0.04f, 0.05f, 0f, 20f, 0f); }
@@ -51,7 +55,8 @@ namespace HideAndSeek.Game.Editor
                         if (i % 3 != 1) SB(SM.Yellow, -0.35f + (i % 8) * 0.1f, 0.2f - (i / 8) * 0.2f, 0.09f, 0.02f, 0.07f, 0.008f);
                 });
                 var kp = _fr.P(5.4f, 0.215f);
-                var kl = Label3D("Keys", _scProps, SP(kp.x, kp.y, 1.98f), Quaternion.Euler(0f, _fr.Yaw + 270f, 0f), "KLUCZE", new Color(0.9f, 0.88f, 0.8f, 1f), 0.02f, new Vector2(0.6f, 0.12f));
+                var kl = Label3D("Keys", _scProps, SP(kp.x, kp.y, 1.98f), Quaternion.Euler(0f, _fr.Yaw + 270f, 0f), "KEYS", new Color(0.9f, 0.88f, 0.8f, 1f), 0.02f, new Vector2(0.6f, 0.12f));
+                SchoolBack(kl, SM.Plate, 0.5f, 0.14f, 0.012f);
                 kl.gameObject.isStatic = false;
                 var nb = _fr.P(l - 0.2f, 2.2f);
                 if (SchoolFree(nb, 1.2f)) Put(SchoolNoticeBoard, nb.x, nb.y, _fr.Yaw);
@@ -115,7 +120,8 @@ namespace HideAndSeek.Game.Editor
             var nb = _fr.P(l - 0.2f, 7.2f);
             Put(SchoolNoticeBoard, nb.x, nb.y, _fr.Yaw);
             var tp = _fr.P(l - 0.24f, 7.2f);
-            var plan = Label3D("Timetable", _scProps, SP(tp.x, tp.y, 2.2f), Quaternion.Euler(0f, _fr.Yaw + 180f, 0f), "PLAN LEKCJI", new Color(0.9f, 0.88f, 0.8f, 1f), 0.025f, new Vector2(1.4f, 0.14f));
+            var plan = Label3D("Timetable", _scProps, SP(tp.x, tp.y, 2.2f), Quaternion.Euler(0f, _fr.Yaw + 180f, 0f), "TIMETABLE", new Color(0.9f, 0.88f, 0.8f, 1f), 0.025f, new Vector2(1.4f, 0.14f));
+            SchoolBack(plan, SM.Plate, 1.2f, 0.17f, 0.012f);
             plan.gameObject.isStatic = false;
         }
 
@@ -186,7 +192,8 @@ namespace HideAndSeek.Game.Editor
             });
             for (int i = 0; i < 4; i++) SchoolCrate(_fr.P(3.2f + (i % 2) * 0.5f, 2f + i * 0.9f), 0.45f, i * 20f, i == 3, i == 1 ? 0.45f : 0f);
             var sp = _fr.P(5.515f, 6.5f);
-            var sign = Label3D("ShopSign", _scProps, SP(sp.x, sp.y, 0.62f), Quaternion.Euler(0f, _fr.Yaw, 3f), "ZAMKNIĘTE", new Color(0.2f, 0.1f, 0.08f, 1f), 0.03f, new Vector2(0.55f, 0.2f));
+            var sign = Label3D("ShopSign", _scProps, SP(sp.x, sp.y, 0.62f), Quaternion.Euler(0f, _fr.Yaw, 3f), "CLOSED", new Color(0.2f, 0.1f, 0.08f, 1f), 0.03f, new Vector2(0.55f, 0.2f));
+            SchoolBack(sign, SM.Cardboard, 0.6f, 0.26f, 0.006f);
             sign.gameObject.isStatic = false;
         }
 

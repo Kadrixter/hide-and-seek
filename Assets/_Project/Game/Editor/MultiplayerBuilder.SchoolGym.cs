@@ -121,7 +121,7 @@ namespace HideAndSeek.Game.Editor
             float top = SchoolCeilY(r);
             foreach (float x in new[] { 86f, 87.5f, 89f }) SCyl(SM.Planks, SP(x, 54f, 0.5f), SP(x, 54f, top), 0.022f, 6, false);
             SBox(SM.Black, SP(103.96f, 52.4f, 5.4f), new Vector3(0.06f, 1f, 2.8f));
-            var score = Label3D("Score", _scProps, SP(103.92f, 52.4f, 5.4f), SchoolFacing('W'), "GOSPODARZE  0 : 0  GOŚCIE", new Color(0.9f, 0.5f, 0.1f, 1f), 0.05f, new Vector2(2.6f, 0.5f));
+            var score = Label3D("Score", _scProps, SP(103.92f, 52.4f, 5.4f), SchoolFacing('W'), "HOME  0 : 0  GUESTS", new Color(0.9f, 0.5f, 0.1f, 1f), 0.05f, new Vector2(2.6f, 0.5f));
             score.gameObject.isStatic = false;
             // roof beams with the hall lamps: two of them still burn
             for (int i = 0; i < 4; i++)

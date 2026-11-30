@@ -34,7 +34,8 @@ namespace HideAndSeek.Game.Editor
                 SBox(SM.Curtain, new Vector3(0f, top - stage - 0.35f, -0.08f), new Vector3(w - 0.6f, 0.7f, 0.08f));
             });
             var bp = _fr.P(0.5f, w * 0.5f);
-            var banner = Label3D("Banner", _scProps, SP(bp.x, bp.y, 2.75f), Quaternion.Euler(0f, _fr.Yaw, 0f), "ZAKOŃCZENIE ROKU SZKOLNEGO", new Color(0.85f, 0.7f, 0.3f, 0.95f), 0.07f, new Vector2(14f, 0.6f));
+            var banner = Label3D("Banner", _scProps, SP(bp.x, bp.y, 2.75f), Quaternion.Euler(0f, _fr.Yaw, 0f), "END OF SCHOOL YEAR", new Color(0.85f, 0.7f, 0.3f, 0.95f), 0.07f, new Vector2(14f, 0.6f));
+            SchoolBack(banner, SM.Banner, 10.5f, 0.95f, 0.01f, SM.Wood);
             banner.gameObject.isStatic = false;
             // on the stage: a lectern, chairs of the presidium, a piano in the wing
             SchoolOnTop(4.2f, w * 0.5f - 4f, stage, 180f, () =>
@@ -82,7 +83,8 @@ namespace HideAndSeek.Game.Editor
             });
             SchoolNudge(FPut(SchoolChair, bu + 0.2f, bv, 0f, 0f, 0f), 0.2f, 60f);
             var plate = _fr.P(bu - 1.55f, bv);
-            var booth = Label3D("Booth", _scProps, SP(plate.x, plate.y, 0.75f), Quaternion.Euler(0f, _fr.Yaw + 180f, 0f), "REŻYSERKA", new Color(0.85f, 0.82f, 0.7f, 1f), 0.03f, new Vector2(1.6f, 0.2f));
+            var booth = Label3D("Booth", _scProps, SP(plate.x, plate.y, 0.75f), Quaternion.Euler(0f, _fr.Yaw + 180f, 0f), "CONTROL BOOTH", new Color(0.85f, 0.82f, 0.7f, 1f), 0.03f, new Vector2(1.6f, 0.2f));
+            SchoolBack(booth, SM.Plate, 1.75f, 0.3f, 0.015f, null, true);
             booth.gameObject.isStatic = false;
             // bunting left hanging across the hall
             for (int i = 0; i < 26; i++)

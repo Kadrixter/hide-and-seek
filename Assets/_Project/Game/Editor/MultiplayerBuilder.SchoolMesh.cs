@@ -194,6 +194,7 @@ namespace HideAndSeek.Game.Editor
             }
             go.isStatic = true;
             _sProtoCount++;
+            _sPlaced.Add(go);
             return go;
         }
 
@@ -225,7 +226,7 @@ namespace HideAndSeek.Game.Editor
             _sBufs.Clear(); _sCols.Clear(); _sColsRot.Clear(); _sProtos.Clear();
             _sCapture = null; _sCaptureProto = null;
             _sXf = Matrix4x4.identity; _sXfRot = Quaternion.identity;
-            _sVerts = 0; _sProtoCount = 0; _sGroupVerts.Clear();
+            _sVerts = 0; _sProtoCount = 0; _sGroupVerts.Clear(); _sPlaced.Clear(); _sUnsupported = 0; _sNoWall = 0;
         }
 
         /// <summary>Turns everything batched so far into objects under <paramref name="root"/>.</summary>

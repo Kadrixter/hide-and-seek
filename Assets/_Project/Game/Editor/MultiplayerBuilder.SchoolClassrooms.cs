@@ -11,7 +11,7 @@ namespace HideAndSeek.Game.Editor
     {
         private static readonly string[] SchoolChalk =
         {
-            "NIE MA LEKCJI", "KTO SIĘ SCHOWAŁ?", "ZOSTAŃ PO DZWONKU", "2 + 2 = 5", "CISZA!", "DYŻURNY: NIKT", "TEMAT: PUSTKA", "WRACAMY ZA 5 MINUT",
+            "NO CLASSES TODAY", "WHO IS HIDING?", "STAY AFTER THE BELL", "2 + 2 = 5", "SILENCE!", "ON DUTY: NOBODY", "TOPIC: NOTHING", "BACK IN 5 MINUTES",
         };
 
         /// <summary>The blackboard on the wall the room faces, moved aside if a door is in the way; sometimes with chalk writing.</summary>

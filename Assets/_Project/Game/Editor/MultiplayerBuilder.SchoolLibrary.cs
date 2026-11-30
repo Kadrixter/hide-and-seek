@@ -115,7 +115,8 @@ namespace HideAndSeek.Game.Editor
             FRack(_fr.L - 0.47f, w * 0.5f, 0f, 0);
             var bell = _fr.P(0.21f, 1.7f);
             SBox(SM.Red, SP(bell.x, bell.y, 1.4f), new Vector3(0.16f, 0.16f, 0.06f));
-            var label = Label3D("Bell", _scProps, SP(_fr.P(0.215f, 1.7f).x, _fr.P(0.215f, 1.7f).y, 1.62f), Quaternion.Euler(0f, _fr.Yaw, 0f), "DZWONEK", new Color(0.9f, 0.88f, 0.8f, 1f), 0.02f, new Vector2(0.5f, 0.12f));
+            var label = Label3D("Bell", _scProps, SP(_fr.P(0.215f, 1.7f).x, _fr.P(0.215f, 1.7f).y, 1.62f), Quaternion.Euler(0f, _fr.Yaw, 0f), "BELL", new Color(0.9f, 0.88f, 0.8f, 1f), 0.02f, new Vector2(0.5f, 0.12f));
+            SchoolBack(label, SM.Plate, 0.42f, 0.13f, 0.012f);
             label.gameObject.isStatic = false;
         }
 

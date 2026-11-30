@@ -5,17 +5,17 @@ namespace HideAndSeek.Game.Editor
     /// <summary>
     /// School scene: neglect, spread over every room by its size - damp stains on floors and walls, patches where the
     /// plaster has come off down to the brick with the rubble below, scattered papers, bottles and boxes, wires
-    /// hanging from the ceiling; in the corridors also lost schoolbags, a toppled chair, writing on the walls.
+    /// hanging from the ceiling; in the corridors also lost schoolbags and a toppled chair. Graffiti and blood: SchoolGraffiti.cs.
     /// </summary>
     public static partial class MultiplayerBuilder
     {
-        private static readonly string[] SchoolGraffiti = { "TU BYŁEM", "NIE WCHODZIĆ", "KTO SZUKA, TEN ZNAJDZIE", "CISZA", "WRACAJ", "ONI JUŻ WIEDZĄ", "KONIEC LEKCJI", "ZA TOBĄ" };
-
         /// <summary>A damp patch lying on the floor.</summary>
         private static void SchoolPuddle(Vector2 p, float s) => SCard(SM.Stain, SP(p.x - s * 0.5f, p.y, 0.004f), Vector3.forward * s, Vector3.right * s, false);
 
         private static void SchoolDecay(SchoolRoom r)
         {
+            // stairwells: the floor is the flights of steps - anything dropped "on the floor" would float or sink into them
+            if (r.Kind == SchoolKind.Stair) { SchoolGraffitiAndBlood(r); return; }
             var q = r.R;
             float area = q.width * q.height, ceil = SchoolCeilY(r) - SchoolPlan.FloorY(_scFloor);
             bool paperwork = r.Use == SchoolUse.Class || r.Use == SchoolUse.Office || r.Use == SchoolUse.Corridor || r.Use == SchoolUse.Archive || r.Use == SchoolUse.Library ||
@@ -52,7 +52,6 @@ namespace HideAndSeek.Game.Editor
             }
             // the walls: stains, patches of bare brick with rubble at their foot
             float perimeter = 2f * (q.width + q.height);
-            int graffiti = r.Use == SchoolUse.Corridor && r.Floor >= 0 ? 2 : r.Use == SchoolUse.Shelter || r.Use == SchoolUse.Gym ? 1 : 0;
             for (int i = 0, n = Mathf.Min(40, Mathf.CeilToInt(perimeter / 6f)); i < n; i++)
             {
                 char side = "NSWE"[_rnd.Next(4)];
@@ -65,15 +64,7 @@ namespace HideAndSeek.Game.Editor
                 if (!SchoolFree(at, 1.1f) || SchoolByWindow(at, 1.1f)) continue;
                 var right = h ? Vector3.right : Vector3.forward;
                 float kind = Rn(0f, 1f);
-                if (graffiti > 0 && kind < 0.5f && !SchoolByWindow(at, 2.4f) && SchoolFree(at, 2.4f))
-                {
-                    graffiti--;
-                    var tp = At(along, 0.014f);
-                    var text = Label3D("Graffiti", _scProps, SP(tp.x, tp.y, Rn(1.3f, 1.9f)), SchoolFacing(SchoolOpposite(side)) * Quaternion.Euler(0f, 0f, Rn(-7f, 7f)),
-                        SchoolGraffiti[_rnd.Next(SchoolGraffiti.Length)], Chance(0.5f) ? new Color(0.35f, 0.05f, 0.04f, 0.85f) : new Color(0.06f, 0.06f, 0.07f, 0.85f), 0.07f, new Vector2(3f, 0.5f), FontStyle.Normal);
-                    text.gameObject.isStatic = false;
-                }
-                else if (kind < 0.6f)
+                if (kind < 0.6f)
                 {
                     float s = Rn(0.8f, 1.9f);
                     SCard(SM.Stain, SP(at.x, at.y, Rn(0.1f, Mathf.Max(0.2f, ceil - s * 1.4f - 0.1f))), right * s, Vector3.up * s * 1.4f);
@@ -94,6 +85,7 @@ namespace HideAndSeek.Game.Editor
                     }
                 }
             }
+            SchoolGraffitiAndBlood(r);
             if (r.Use != SchoolUse.Corridor) return;
             // lost schoolbags and a chair lying in the way
             for (int i = 0, n = Mathf.CeilToInt(area / 140f); i < n; i++)

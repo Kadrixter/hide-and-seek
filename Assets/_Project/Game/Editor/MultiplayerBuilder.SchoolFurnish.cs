@@ -116,6 +116,7 @@ namespace HideAndSeek.Game.Editor
         private static void SchoolFurnish(List<SchoolRoom> rooms)
         {
             int index = 0;
+            _scGraffitiCount = _scBloodCount = 0;
             foreach (var r in rooms)
             {
                 _fr = new SchoolFrame(r);
@@ -162,8 +163,9 @@ namespace HideAndSeek.Game.Editor
                     case SchoolUse.Showers: SchoolShowers(r); break;
                     case SchoolUse.Weights: SchoolWeightRoom(); break;
                 }
-                if (r.Kind != SchoolKind.Roof && r.Kind != SchoolKind.Deck && r.Use != SchoolUse.Tunnel) SchoolDecay(r); // MultiplayerBuilder.SchoolDecay.cs
+                if (r.Kind != SchoolKind.Roof && r.Kind != SchoolKind.Deck && r.Use != SchoolUse.Tunnel) { SchoolDecay(r); SchoolDetails(r); } // MultiplayerBuilder.SchoolDecay.cs / SchoolDetails.cs
             }
+            Debug.Log($"[School] floor {_scFloor}: {_scGraffitiCount} graffiti, {_scBloodCount} blood marks");
         }
     }
 }

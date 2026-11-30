@@ -53,7 +53,7 @@ namespace HideAndSeek.Game.Editor
                 var bench = Put(SchoolBench, i % 2 == 0 ? a + 0.5f : b - 0.5f, (front + back) * 0.5f + 0.4f, 90f);
                 if (Chance(0.15f)) SchoolTopple(bench, 0.2f);
                 SBox(SM.Plate, SP(mid, front - 0.03f, 2.3f), new Vector3(0.7f, 0.22f, 0.015f));
-                var label = Label3D("Cage", _scProps, SP(mid, front - 0.045f, 2.3f), SchoolFacing('N'), "KLASA " + SchoolClasses[i], new Color(0.9f, 0.88f, 0.8f, 1f), 0.024f, new Vector2(0.62f, 0.16f));
+                var label = Label3D("Cage", _scProps, SP(mid, front - 0.045f, 2.3f), SchoolFacing('N'), "CLASS " + SchoolClasses[i], new Color(0.9f, 0.88f, 0.8f, 1f), 0.024f, new Vector2(0.62f, 0.16f));
                 label.gameObject.isStatic = false;
             }
             foreach (float x in new[] { 36f, 46f, 64f, 73f }) Put(SchoolBench, x, 15.45f, 180f);

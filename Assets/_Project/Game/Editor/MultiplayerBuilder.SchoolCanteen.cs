@@ -55,7 +55,7 @@ namespace HideAndSeek.Game.Editor
                 SB(SM.WoodDark, 0f, -0.57f, 0.02f, 1.6f, 0.05f, 0.04f);
             });
             var mp = _fr.P(0.23f, 18f);
-            foreach (var (text, h, size) in new[] { ("JADŁOSPIS", 2.05f, 0.03f), ("ZUPA: BRAK", 1.75f, 0.024f), ("DRUGIE: BRAK", 1.5f, 0.024f), ("KOMPOT: WODA", 1.25f, 0.024f) })
+            foreach (var (text, h, size) in new[] { ("MENU", 2.05f, 0.03f), ("SOUP: NONE", 1.75f, 0.024f), ("MAIN: NONE", 1.5f, 0.024f), ("DRINK: WATER", 1.25f, 0.024f) })
             {
                 var t = Label3D("Menu", _scProps, SP(mp.x, mp.y, h), Quaternion.Euler(0f, _fr.Yaw, 0f), text, new Color(0.86f, 0.86f, 0.8f, 0.8f), size, new Vector2(1.3f, 0.22f), FontStyle.Normal);
                 t.gameObject.isStatic = false;

@@ -20,7 +20,7 @@ namespace HideAndSeek.Game.Editor
             public static Material Wood, WoodDark, Planks, Crate, Cardboard, Metal, MetalDark, Steel, Rust, Copper;
             public static Material LockerA, LockerB, LockerC, White, Black, Red, Yellow, Blue, Green, Orange, Paper, Board, Curtain, Seat;
             public static Material Plastic, Screen, Bone, Coal, Leaf, Bark, LampOff, LampOn, LampWarm, LineWhite, LineYellow, ExitSign, Plate;
-            public static Material Glass, GlassDirty, Mesh, Net, Stain, Weeds;
+            public static Material Glass, GlassDirty, Mesh, Net, Stain, Weeds, Graffiti, Blood, SignBoard, SignWhite, Banner;
             public static Material[] Books;
         }
 
@@ -102,6 +102,11 @@ namespace HideAndSeek.Game.Editor
             SM.Net = SchoolBlend(SchoolMat("Net", Color.white, SchoolAlphaTex("net"), 0.6f), 1);
             SM.Stain = SchoolBlend(SchoolMat("Stain", Color.white, SchoolAlphaTex("stain")), 2);
             SM.Weeds = SchoolBlend(SchoolMat("Weeds", Color.white, SchoolAlphaTex("weeds")), 1);
+            SM.Graffiti = SchoolBlend(SchoolMat("Graffiti", Color.white, SchoolGraffitiAtlas(), 1f, 0.25f), 2); // MultiplayerBuilder.SchoolGraffitiArt.cs
+            SM.Blood = SchoolBlend(SchoolMat("Blood", Color.white, SchoolBloodAtlas(), 1f, 0.35f), 2);            // MultiplayerBuilder.SchoolBloodArt.cs
+            SM.SignBoard = SchoolMat("SignBoard", Color.white, SchoolPlainTex("signboard", new Color(0.16f, 0.2f, 0.26f), new Color(0.3f, 0.26f, 0.2f), 61, 0.2f, 0.3f), 1.2f, 0.25f);
+            SM.SignWhite = SchoolMat("SignWhite", Color.white, SchoolPlainTex("signwhite", new Color(0.82f, 0.8f, 0.74f), new Color(0.45f, 0.4f, 0.32f), 62, 0.3f, 0.4f), 1.2f, 0.3f);
+            SM.Banner = SchoolMat("Banner", Color.white, SchoolPlainTex("banner", new Color(0.42f, 0.08f, 0.07f), new Color(0.2f, 0.12f, 0.08f), 63, 0f, 0.3f), 2f, 0.05f);
             var books = new[] { new Color(0.45f, 0.12f, 0.1f), new Color(0.14f, 0.26f, 0.4f), new Color(0.2f, 0.36f, 0.2f), new Color(0.55f, 0.45f, 0.25f), new Color(0.3f, 0.2f, 0.32f), new Color(0.62f, 0.6f, 0.52f) };
             SM.Books = new Material[books.Length];
             for (int i = 0; i < books.Length; i++) SM.Books[i] = SchoolMat("Book" + i, books[i]);

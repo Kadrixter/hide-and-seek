@@ -188,7 +188,7 @@ namespace HideAndSeek.Game.Editor
                 SB(SM.Yellow, 0f, 1.4f, -1.12f, 0.6f, 0.4f, 0.006f);
             });
             var sp = _fr.P(6.735f, 7.2f);
-            var sign = Label3D("HighVoltage", _scProps, SP(sp.x, sp.y, 1.4f), Quaternion.Euler(0f, _fr.Yaw, 0f), "UWAGA!\nWYSOKIE NAPIĘCIE", new Color(0.05f, 0.05f, 0.05f, 1f), 0.02f, new Vector2(0.55f, 0.34f));
+            var sign = Label3D("HighVoltage", _scProps, SP(sp.x, sp.y, 1.4f), Quaternion.Euler(0f, _fr.Yaw, 0f), "DANGER!\nHIGH VOLTAGE", new Color(0.05f, 0.05f, 0.05f, 1f), 0.02f, new Vector2(0.55f, 0.34f));
             sign.gameObject.isStatic = false;
             // cable trays under the ceiling
             Vector3 W(float u, float v, float h) { var p = _fr.P(u, v); return SP(p.x, p.y, h); }
@@ -239,7 +239,8 @@ namespace HideAndSeek.Game.Editor
                 SCol(new Vector3(0.4f, 0.6f, 0f), new Vector3(1.5f, 1.2f, 0.7f));
             });
             var tp = _fr.P(11f, 0.22f);
-            var text = Label3D("ShelterText", _scProps, SP(tp.x, tp.y, 2.6f), Quaternion.Euler(0f, _fr.Yaw + 270f, 0f), "SCHRON - 60 OSÓB\nZACHOWAĆ SPOKÓJ", new Color(0.75f, 0.72f, 0.6f, 0.8f), 0.045f, new Vector2(5f, 0.8f));
+            var text = Label3D("ShelterText", _scProps, SP(tp.x, tp.y, 2.6f), Quaternion.Euler(0f, _fr.Yaw + 270f, 0f), "FALLOUT SHELTER - 60 PERSONS\nSTAY CALM", new Color(0.75f, 0.72f, 0.6f, 0.8f), 0.045f, new Vector2(5f, 0.8f));
+            SchoolBack(text, SM.SignWhite, 5.4f, 1.15f, 0.02f, SM.MetalDark, true);
             text.gameObject.isStatic = false;
         }
 

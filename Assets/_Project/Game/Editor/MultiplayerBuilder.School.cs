@@ -48,6 +48,8 @@ namespace HideAndSeek.Game.Editor
             SchoolYard();                 // MultiplayerBuilder.SchoolYard.cs
             SchoolSpawns(root);
             SchoolFlush(root);
+            SchoolPushOut(root); SchoolPushOut(root); // MultiplayerBuilder.SchoolCheck.cs: furniture stuck in walls
+            SchoolCheckProps(root);       // log only
             SchoolSky(root);
 
             RenderSettings.skybox = null;

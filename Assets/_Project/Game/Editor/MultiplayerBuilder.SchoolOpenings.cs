@@ -76,7 +76,7 @@ namespace HideAndSeek.Game.Editor
             if (hatch) // a serving hatch: a counter board on the sill
                 SchoolInline(() => SSolid(SM.Wood, new Vector3(0f, -0.02f, 0f), new Vector3(w + 0.1f, 0.05f, depth + 0.4f)), SP(mid.x, mid.y, g.Bottom), Quaternion.Euler(0f, yaw, 0f));
 
-            bool exit = g.Sign != null && g.Sign.StartsWith("WYJŚCIE");
+            bool exit = g.Sign != null && (g.Sign.StartsWith("EXIT") || g.Sign.StartsWith("EMERGENCY"));
             if (g.Leaf != SchoolLeaf.None)
             {
                 bool two = w > 1.6f, steel = r.Use == SchoolUse.Shelter;
