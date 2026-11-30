@@ -82,6 +82,15 @@ namespace HideAndSeek.Game
             gate.color = new Color(1f, 0.8f, 0.55f);
             var lamp = new ProcMesh();
             lamp.At(new Vector3(DriftTrackLayout.PadEast - 0.15f, 4.4f, DriftTrackLayout.ArchZ + 8.5f)).Box(Vector3.zero, new Vector3(0.3f, 0.2f, 0.5f));
+            // 30.11: the single karts moved north past the minibus - a second warm lamp over their row.
+            var row = new GameObject("KartRowLight").AddComponent<Light>();
+            row.transform.SetParent(root, false);
+            row.transform.position = new Vector3(DriftTrackLayout.PadEast - 4.5f, 4.2f, DriftTrackLayout.ArchZ + 18f);
+            row.type = LightType.Point;
+            row.range = 9.5f;
+            row.intensity = 1.1f;
+            row.color = new Color(1f, 0.8f, 0.55f);
+            lamp.At(new Vector3(DriftTrackLayout.PadEast - 0.15f, 4.4f, DriftTrackLayout.ArchZ + 18f)).Box(Vector3.zero, new Vector3(0.3f, 0.2f, 0.5f));
             TrackMats.Piece(root, "GateLamp", lamp.ToMesh("TrackGateLamp"), TrackMats.Glow("TrackGateLampGlow", new Color(1f, 0.85f, 0.6f), new Color(1.4f, 1.0f, 0.6f)), false);
 
             UnderDeck(root);

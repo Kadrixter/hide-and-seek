@@ -128,9 +128,24 @@ namespace HideAndSeek.Game.Cinematics
                 _block.center = new Vector3(0f, (from + BlockTop) * 0.5f - _block.transform.localPosition.y, 0f);
                 _block.size = new Vector3(HalfW * 2f, BlockTop - from, 0.3f);
             }
-            float lit = Mathf.Clamp01(f * 1.6f) * (StreetVisible ? 1f : 0f);
+            ApplyStreetLight();
+        }
+
+        float _streetOverride = -1f;
+
+        /// <summary>The street lamps on whatever the shutter does (0..1; -1 = with the shutter). The arrival film is outside.</summary>
+        public float StreetLightOverride
+        {
+            get => _streetOverride;
+            set { _streetOverride = value; ApplyStreetLight(); }
+        }
+
+        void ApplyStreetLight()
+        {
+            float lit = (_streetOverride >= 0f ? _streetOverride : Mathf.Clamp01(Mathf.Max(0f, _open) * 1.6f)) * (StreetVisible ? 1f : 0f);
             if (_street != null) _street.intensity = StreetLight * lit;
             if (_streetFill != null) _streetFill.intensity = 0.8f * lit;
+            if (_street2 != null) _street2.intensity = StreetLight * 0.85f * lit;
         }
 
         /// <summary>Lever throw 0 = up (armed), 1 = down (pulled), a little over 1 = forced past the stop.</summary>

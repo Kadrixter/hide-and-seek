@@ -402,12 +402,13 @@ namespace HideAndSeek.Game.UI
             }
             if (map) _detail = null;
 
-            if (map && !mm.RaceMode && mm.IntroAt.Value != 0d)
+            if (map && !mm.RaceMode && (mm.IntroAt.Value != 0d || mm.ArriveAt.Value != 0d))
             {
-                // Round intro ahead: off just before it starts (its first frames fade in from black, all of it is seen).
+                // Arrival / round intro ahead: off just before the first film starts (it fades in from black, all of it is seen).
                 _status = "Za chwilę start…";
                 _progress = Mathf.Min(0.97f, minBar);
-                if (minDone && mm.IntroAt.Value > 0d && mm.Now >= mm.IntroAt.Value - FadeOut - 0.05)
+                double film = mm.ArriveAt.Value != 0d ? mm.ArriveAt.Value : mm.IntroAt.Value;
+                if (minDone && film > 0d && mm.Now >= film - FadeOut - 0.05)
                 {
                     HideNow("intro starts", false);
                     return true;

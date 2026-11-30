@@ -316,6 +316,7 @@ namespace HideAndSeek.Game.Net
             ResetRcCars();
             RollYarisEgg(); // easter egg: RC cars as blue Yarises this round (MatchManager.Yaris.cs)
             PrepareIntro();
+            PrepareArrival(freeRoam, scene); // the minibus arrival film on the map (MatchManager.Arrival.cs)
             ResetGate(); // everybody reports ready before the intro (MatchManager.StartGate.cs)
             if (freeRoam) IntroAt.Value = 0d; // no intro film
             Phase.Value = MatchPhase.Loading;
@@ -384,6 +385,8 @@ namespace HideAndSeek.Game.Net
                 Phase.Value = MatchPhase.Seeking;
                 PhaseEnd.Value = Now + 1e6;
                 Cinematics.RoundStats.BeginRound(Now);
+                // the arrival film waits for every copy too (MatchManager.StartGate.cs / Arrival.cs)
+                if (ArriveAt.Value < 0d) ArmGate(0f, sceneName == NetSession.SchoolScene ? Cinematics.ArrivalMap.School : Cinematics.ArrivalMap.Mall);
                 SceneBedRpc((byte)AmbientId.GarageBed);
             }
             else if (sceneName == NetSession.LobbyScene)

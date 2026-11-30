@@ -40,7 +40,12 @@ namespace HideAndSeek.Game
         /// <summary>Barriers stand this far inside the pad edge; the karts must stay inside them.</summary>
         public const float BarrierInset = 1.2f;
 
-        // ---- karts: a row north of the gate, noses west; the two-seaters (28.11) in a row south of the gate
+        // ---- the round-start minibus (30.11) stands where the single karts used to be, nose west, its driver's door
+        // facing the gate; the single karts moved further north past it.
+        public static readonly Vector3 VanSpot = new(PadEast - 4.9f, 0f, ArchZ + 7.3f);
+        public const float VanYaw = 270f;
+
+        // ---- karts: a row north of the minibus, noses west; the two-seaters (28.11) in a row south of the gate
         public const int KartCount = 8;
         /// <summary>Karts from this index on are two-seaters (driver left, passenger right).</summary>
         public const int DuoFrom = 5;
@@ -48,7 +53,7 @@ namespace HideAndSeek.Game
         public static bool IsDuo(int i) => i >= DuoFrom;
         public static Vector3 KartSlot(int i) => IsDuo(i)
             ? new(PadEast - 4.4f, 0f, ArchZ - 4.2f - (i - DuoFrom) * 3.0f)
-            : new(PadEast - 4.2f, 0f, ArchZ + 3.8f + i * 2.4f);
+            : new(PadEast - 4.2f, 0f, ArchZ + 12.4f + i * 2.4f);
         /// <summary>Parking box size across the kart (z, the karts stand noses west).</summary>
         public static float KartSlotWidth(int i) => IsDuo(i) ? 2.8f : 2.3f;
 

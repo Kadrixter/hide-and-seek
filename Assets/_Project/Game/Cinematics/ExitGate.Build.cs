@@ -142,16 +142,21 @@ namespace HideAndSeek.Game.Cinematics
             var t = CineKit.Node("Street", transform, Vector3.zero);
             // Short driveway between retaining walls, a pavement, the street and a dark building across it.
             CineKit.BoxMinMax("Drive", t, new Vector3(-HalfW - 0.4f, -0.2f, -12f), new Vector3(HalfW + 0.4f, 0.0f, -0.4f), _asphalt, 0.002f);
-            CineKit.BoxMinMax("Street", t, new Vector3(-24f, -0.2f, -24f), new Vector3(24f, -0.02f, -12f), _asphalt, 0.002f);
-            CineKit.BoxMinMax("CurbL", t, new Vector3(-24f, 0f, -12.4f), new Vector3(-HalfW - 0.4f, 0.14f, -12f), _curb, 0.02f);
-            CineKit.BoxMinMax("CurbR", t, new Vector3(HalfW + 0.4f, 0f, -12.4f), new Vector3(24f, 0.14f, -12f), _curb, 0.02f);
+            // 30.11: the street runs 60 m each way (the minibus comes down it in the arrival film)
+            CineKit.BoxMinMax("Street", t, new Vector3(-60f, -0.2f, -24f), new Vector3(60f, -0.02f, -12f), _asphalt, 0.002f);
+            CineKit.BoxMinMax("CurbL", t, new Vector3(-60f, 0f, -12.4f), new Vector3(-HalfW - 0.4f, 0.14f, -12f), _curb, 0.02f);
+            CineKit.BoxMinMax("CurbR", t, new Vector3(HalfW + 0.4f, 0f, -12.4f), new Vector3(60f, 0.14f, -12f), _curb, 0.02f);
+            CineKit.BoxMinMax("PavementFar", t, new Vector3(-60f, 0f, -24f), new Vector3(60f, 0.14f, -22.4f), _curb, 0.02f);
+            // dashed centre line, faded
+            for (float x = -58f; x < 58f; x += 6f)
+                CineKit.Quad("Dash", t, new Vector3(x, -0.015f, -18f), new Vector2(3f, 0.12f), _curb, Quaternion.Euler(-90f, 0f, 0f));
             for (int s = -1; s <= 1; s += 2)
                 CineKit.BoxMinMax("Retaining" + s, t, new Vector3(s * (HalfW + 0.4f), 0f, -12f), new Vector3(s * (HalfW + 0.7f), 3.2f, -0.4f), _concrete, 0.02f);
-            CineKit.BoxMinMax("Facade", t, new Vector3(-24f, -0.02f, -26f), new Vector3(24f, 14f, -24f), _facade, 0.01f);
+            CineKit.BoxMinMax("Facade", t, new Vector3(-60f, -0.02f, -26f), new Vector3(60f, 14f, -24f), _facade, 0.01f);
             // Lit windows on the building across the street (a few dark, a few warm).
             var rng = new System.Random(1123);
             for (int row = 0; row < 3; row++)
-            for (int col = -5; col <= 5; col++)
+            for (int col = -20; col <= 20; col++)
             {
                 if (rng.NextDouble() < 0.55) continue;
                 var q = CineKit.Quad("Window", t, new Vector3(col * 2.6f + 0.6f, 3.4f + row * 3.1f, -23.98f), new Vector2(1.1f, 1.3f), _window);
@@ -176,8 +181,19 @@ namespace HideAndSeek.Game.Cinematics
             fill.color = new Color(1f, 0.6f, 0.35f);
             fill.shadows = LightShadows.None;
             _streetFill = fill;
+            // a second lamp further up the street (the way the minibus comes in)
+            Vector3 pole2 = new Vector3(-17f, 0f, -13.2f);
+            CineKit.Cyl("LampPole2", t, pole2 + Vector3.up * 2.6f, 0.12f, 5.2f, 1, _dark);
+            CineKit.Box("LampArm2", t, pole2 + new Vector3(0f, 5.15f, 0.55f), new Vector3(0.08f, 0.08f, 1.2f), _dark, 0.01f);
+            CineKit.Box("LampHead2", t, pole2 + new Vector3(0f, 5.05f, 1.1f), new Vector3(0.36f, 0.12f, 0.5f), _lampHead, 0.03f);
+            _street2 = CineKit.Node("StreetLight2", t, pole2 + new Vector3(0f, 4.9f, 1.1f), Quaternion.Euler(70f, 0f, 0f)).gameObject.AddComponent<Light>();
+            _street2.type = LightType.Spot;
+            _street2.spotAngle = 110f;
+            _street2.range = 22f;
+            _street2.color = new Color(1f, 0.66f, 0.32f);
+            _street2.shadows = LightShadows.None;
         }
 
-        Light _streetFill;
+        Light _streetFill, _street2;
     }
 }

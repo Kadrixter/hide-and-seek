@@ -53,8 +53,11 @@ namespace HideAndSeek.Game.Net
             foreach (var p in NetPlayer.All) if (p != null && p.IsSeeker) seekers.Add(p);
             IntroKiller.Value = seekers.Count > 0 ? seekers[Random.Range(0, seekers.Count)].NetworkObjectId : ulong.MaxValue;
             IntroSeed.Value = Random.Range(0, 1 << 20);
-            IntroAt.Value = Now + IntroTimeline.Lead;
-            PhaseEnd.Value += IntroTimeline.Lead + IntroTimeline.Length;
+            // the minibus arrives first (MatchManager.Arrival.cs), the killer intro right after it
+            double film = Now + IntroTimeline.Lead;
+            float arrive = BeginArrival(film, ArrivalMap.Garage);
+            IntroAt.Value = film + arrive;
+            PhaseEnd.Value += IntroTimeline.Lead + arrive + IntroTimeline.Length;
             Debug.Log($"[Cine] server: intro at {IntroAt.Value:0.00}, killer {IntroKiller.Value}, hiding ends {PhaseEnd.Value:0.00}");
         }
 
@@ -118,6 +121,7 @@ namespace HideAndSeek.Game.Net
         void UpdateCinematics()
         {
             if (IsServer) RoundStats.Tick(this, Time.deltaTime);
+            UpdateArrival(); // MatchManager.Arrival.cs
             var ph = Phase.Value;
             if (ph == MatchPhase.Loading || ph == MatchPhase.Lobby)
             {
@@ -131,7 +135,7 @@ namespace HideAndSeek.Game.Net
             if (ph == MatchPhase.Hiding || ph == MatchPhase.Seeking || ph == MatchPhase.Ended) ExitGate.Ensure();
             if (ph != MatchPhase.Hiding) return;
 
-            if (IntroAt.Value > 0d && !_introStarted && IntroDirector.Current == null)
+            if (IntroAt.Value > 0d && !_introStarted && IntroDirector.Current == null && ArrivalDirector.Current == null)
             {
                 double t = Now - IntroAt.Value;
                 if (t > -IntroTimeline.Lead - 0.5 && t < IntroTimeline.Length - 0.6)

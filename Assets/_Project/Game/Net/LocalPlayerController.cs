@@ -248,6 +248,7 @@ namespace HideAndSeek.Game.Net
             bool blind = _p.IsSeeker && (phase == MatchPhase.Hiding || phase == MatchPhase.Loading);
             bool locked = MenuOpen || _p.Busy.Value || blind || dead || phase == MatchPhase.Loading || phase == MatchPhase.Race || KillCam.Active
                           || (phase == MatchPhase.Hiding && mm != null && mm.IntroHoldsStart) // round intro (Cinematics)
+                          || (mm != null && mm.VanFilmHolds) // the minibus films (MatchManager.Van.cs)
                           || HideAndSeek.Game.UI.LoadingScreen.Blocking; // loading screen up (UI/LoadingScreen.cs)
             if (_p.Life.Value != LifeState.Alive || phase != _lastPhase || _p.Seat.Value >= 0 || _p.Busy.Value) _p.InputReader.ResetStance();
             _lastPhase = phase;
@@ -900,12 +901,12 @@ namespace HideAndSeek.Game.Net
 
             if (phase == MatchPhase.Lobby && _p.Seat.Value < 0)
             {
-                var button = LobbyButton.Instance;
-                if (button != null && !button.Pulling)
+                var van = LobbyVan.Instance;
+                if (van != null && !Cinematics.VanLobbyDirector.Running)
                 {
-                    Vector3 bp = button.AimPoint;
+                    Vector3 bp = van.AimPoint;
                     float d = Vector3.Distance(eye, bp);
-                    if (d <= Tuning.ButtonRange && InView(eye, fwd, bp, 40f, button.transform))
+                    if (d <= Tuning.ButtonRange && InView(eye, fwd, bp, 45f, van.transform))
                     {
                         bool host = NetworkManager.Singleton.IsServer;
                         int ready = 0, need = 0;
@@ -915,10 +916,10 @@ namespace HideAndSeek.Game.Net
                             need++;
                             if (o.Ready.Value) ready++;
                         }
-                        string text = !host ? "E  (tylko właściciel pokoju)"
-                            : need == 0 ? "E  start (potrzeba 2 graczy)"
-                            : ready < need ? $"E  start (gotowi {ready}/{need})"
-                            : "E  START";
+                        string text = !host ? "E  (prowadzi właściciel pokoju)"
+                            : need == 0 ? "E  ruszamy (potrzeba 2 graczy)"
+                            : ready < need ? $"E  ruszamy (gotowi {ready}/{need})"
+                            : "E  RUSZAMY";
                         Offer(PromptKind.Button, bp + Vector3.up * 0.15f, text, d);
                     }
                 }
@@ -1110,7 +1111,7 @@ namespace HideAndSeek.Game.Net
                     if (KeyOrPad.Down(Key.E) && SecurityRooms.Instance != null) _p.RequestSecurityFloorRpc((byte)_secFloor);
                     break;
                 case PromptKind.Button:
-                    if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) LobbyButton.Instance.Press();
+                    if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) MatchManager.Instance?.RequestVanStartRpc();
                     break;
                 case PromptKind.ElevatorCall:
                 case PromptKind.ElevatorPanel:

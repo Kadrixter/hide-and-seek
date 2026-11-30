@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using HideAndSeek.Game.Cinematics;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -28,6 +29,8 @@ namespace HideAndSeek.Game.Net
         private readonly HashSet<ulong> _gateReady = new();
         private bool _gateArmed;
         private float _gateSince, _gateHide;
+        /// <summary>A walk-around map: the gate opens straight into the arrival film (no hiding clock, no intro).</summary>
+        private ArrivalMap? _gateShell;
 
         /// <summary>StartMatch: a new load begins.</summary>
         private void ResetGate()
@@ -39,12 +42,13 @@ namespace HideAndSeek.Game.Net
         }
 
         /// <summary>OnSceneLoaded (garage round): stop the hiding clock until everybody is ready.</summary>
-        private void ArmGate(float hideTime)
+        private void ArmGate(float hideTime, ArrivalMap? shell = null)
         {
             _gateArmed = true;
             _gateSince = Time.realtimeSinceStartup;
             _gateHide = hideTime;
-            PhaseEnd.Value = Now + 1e5; // frozen: set for real when the gate opens
+            _gateShell = shell;
+            if (shell == null) PhaseEnd.Value = Now + 1e5; // frozen: set for real when the gate opens
             GateOpen.Value = false;
             Debug.Log($"[Gate] server: waiting for every player to be ready (load {LoadGen.Value})");
             UpdateGate();
@@ -80,8 +84,12 @@ namespace HideAndSeek.Game.Net
             _gateArmed = false;
             if (ready < total) Debug.LogWarning($"[Gate] server: {waited:0.0} s and still loading: {ws} - starting without them");
             else Debug.Log($"[Gate] server: all {total} ready after {waited:0.0} s - intro / round starts");
-            PhaseEnd.Value = Now + _gateHide;
-            BeginIntro(); // MatchManager.Cinematics.cs: the intro gets its lead, the hiding time moves after it
+            if (_gateShell is ArrivalMap shellMap) BeginArrival(Now + IntroTimeline.Lead, shellMap); // MatchManager.Arrival.cs
+            else
+            {
+                PhaseEnd.Value = Now + _gateHide;
+                BeginIntro(); // MatchManager.Cinematics.cs: the arrival and the intro get their lead, the hiding time moves after them
+            }
             GateOpen.Value = true;
         }
     }

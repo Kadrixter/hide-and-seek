@@ -88,10 +88,33 @@ namespace HideAndSeek.Game.Cinematics
 
         public bool Arrived => !_walking;
 
+        bool _driven;
+
+        /// <summary>
+        /// Scripted placement for this frame: the root goes exactly here and the legs animate as if moving at
+        /// <paramref name="vel"/> (zero = standing / sitting). Call before <see cref="Tick"/>.
+        /// </summary>
+        public void Drive(Vector3 pos, float yaw, Vector3 vel)
+        {
+            transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+            _target = pos;
+            _yaw = yaw;
+            _walking = false;
+            _turnTo = float.NaN;
+            _vel = vel;
+            _driven = true;
+        }
+
         /// <summary>Advances movement and animation by <paramref name="dt"/> (call once per frame, in LateUpdate).</summary>
         public void Tick(float dt)
         {
             if (dt <= 0f || Body == null) return;
+            if (_driven)
+            {
+                _driven = false;
+                Animate(dt);
+                return;
+            }
             Vector3 pos = transform.position;
             Vector3 to = _target - pos;
             to.y = 0f;
@@ -113,7 +136,11 @@ namespace HideAndSeek.Game.Cinematics
             transform.position = pos + _vel * dt;
             if (!_walking && !float.IsNaN(_turnTo)) _yaw = Mathf.MoveTowardsAngle(_yaw, _turnTo, _turnSpeed * dt);
             transform.rotation = Quaternion.Euler(0f, _yaw, 0f);
+            Animate(dt);
+        }
 
+        void Animate(float dt)
+        {
             _anim.Tick(dt);
             if (Pose != null && PoseWeight > 0.001f)
             {

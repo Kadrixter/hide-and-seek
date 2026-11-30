@@ -55,8 +55,6 @@ namespace HideAndSeek.Game
                     float d = Vector3.Distance(eye, a);
                     if (d <= pr.range && InView(eye, fwd, a, 32f, pr.transform)) Offer(Kind.Prop, (int)pr.kind, a + Vector3.up * 0.12f, pr.PromptText(bits), d);
                 }
-                var lever = LobbyButton.Instance;
-                if (lever != null) Locked(lever.AimPoint, lever.transform, 2.6f, "E  dźwignia startu", "Runda trwa - poczekaj na koniec. Nowej rundy nie da się teraz zacząć.");
                 var board = LobbySettingsBoard.Instance;
                 if (board != null) Locked(board.transform.position, board.transform, 3f, "E  ustawienia rundy", "Runda trwa - ustawienia zmienisz po jej końcu.");
                 var door = LobbyExitDoor.Instance;

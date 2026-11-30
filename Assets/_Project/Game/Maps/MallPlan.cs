@@ -102,6 +102,9 @@ namespace HideAndSeek.Game
         };
 
         public static Vector3 ToWorld(float x, float y, float height) => new(x - W * 0.5f, height, D * 0.5f - y);
+
+        /// <summary>The street entrance in the south wall of the ground floor (plan x range, height).</summary>
+        public const float EntranceX0 = 81f, EntranceX1 = 87f, EntranceH = 3.2f;
         public static float FloorY(int floor) => floor * FloorH;
 
         /// <summary>Holes in the slab of <paramref name="floor"/> (1, 2): the atria and the stairwells; the roof (3): the skylights.</summary>
@@ -154,7 +157,9 @@ namespace HideAndSeek.Game
                 l.Add(Shop("JUBILER", 110f, 6f, 16f, 30f, 'S'));
                 l.Add(Shop("SPORT", 42f, 54f, 18f, 30f, 'N'));
                 l.Add(Shop("ZABAWKI", 60f, 54f, 14f, 30f, 'N'));
-                var hall = Room("Wejście główne", 74f, 54f, 20f, 30f).Door('N', 76f, 92f, 4f).Door('S', 83.4f, 84.6f);
+                var hall = Room("Wejście główne", 74f, 54f, 20f, 30f).Door('N', 76f, 92f, 4f).Door('S', 82f, 86f, 3.2f);
+                // 30.11: the street entrance in the south wall (glass doors built at runtime, the minibus parks by it)
+                l.Find(r => r.Name == "Zaplecze S").Door('S', EntranceX0, EntranceX1, EntranceH);
                 hall.Sign = "WYJŚCIE";
                 hall.Front = 'N';
                 l.Add(hall);

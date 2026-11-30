@@ -1,0 +1,199 @@
+using System;
+using System.IO;
+using HideAndSeek.Characters;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace HideAndSeek.Game.Editor
+{
+    /// <summary>
+    /// Renders the round-start minibus (<see cref="VanModel"/>) without play mode: outside views, close-ups of the
+    /// rust, lamps, wheels and mirrors, the doors open, the cabin from inside with eight blocky passengers seated.
+    /// Batch (no -nographics): set HNS_VAN_OUT=C:\out (default Logs/vanstudio);
+    /// -executeMethod HideAndSeek.Game.Editor.VanStudio.Shots [-vanonly name1,name2]
+    /// </summary>
+    public static class VanStudio
+    {
+        const int W = 1280, H = 720;
+
+        [MenuItem("Hide and Seek/Van studio shots")]
+        public static void Shots()
+        {
+            bool ok = false;
+            bool prevAsync = ShaderUtil.allowAsyncCompilation;
+            try
+            {
+                ShaderUtil.allowAsyncCompilation = false;
+                Run();
+                ok = true;
+            }
+            catch (Exception e) { Debug.LogException(e); }
+            finally { ShaderUtil.allowAsyncCompilation = prevAsync; }
+            if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        static void Run()
+        {
+            string outDir = Environment.GetEnvironmentVariable("HNS_VAN_OUT");
+            if (string.IsNullOrEmpty(outDir)) outDir = Path.Combine(Directory.GetCurrentDirectory(), "Logs", "vanstudio");
+            Directory.CreateDirectory(outDir);
+            string only = null;
+            var args = Environment.GetCommandLineArgs();
+            int oi = Array.IndexOf(args, "-vanonly");
+            if (oi >= 0 && oi + 1 < args.Length) only = "," + args[oi + 1] + ",";
+
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.36f, 0.38f, 0.42f);
+            RenderSettings.ambientEquatorColor = new Color(0.26f, 0.26f, 0.27f);
+            RenderSettings.ambientGroundColor = new Color(0.12f, 0.12f, 0.12f);
+            var sun = new GameObject("Key").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.intensity = 1.0f;
+            sun.color = new Color(1f, 0.95f, 0.88f);
+            sun.shadows = LightShadows.Soft;
+            sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+            var fill = new GameObject("Fill").AddComponent<Light>();
+            fill.type = LightType.Directional;
+            fill.intensity = 0.35f;
+            fill.color = new Color(0.8f, 0.86f, 1f);
+            fill.shadows = LightShadows.None;
+            fill.transform.rotation = Quaternion.Euler(25f, 150f, 0f);
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.transform.localScale = Vector3.one * 3f;
+            var fm = new Material(Shader.Find("Standard")) { color = new Color(0.3f, 0.3f, 0.3f) };
+            fm.SetFloat("_Glossiness", 0.15f);
+            floor.GetComponent<Renderer>().sharedMaterial = fm;
+
+            float t0 = Time.realtimeSinceStartup;
+            var parts = VanModel.Create(null, 0);
+            Debug.Log($"[VanStudio] van built in {(Time.realtimeSinceStartup - t0) * 1000f:0} ms");
+            var rig = parts.Root.GetComponent<VanRig>();
+
+            var cam = new GameObject("StudioCam").AddComponent<Camera>();
+            cam.nearClipPlane = 0.02f;
+            cam.farClipPlane = 60f;
+            cam.allowHDR = false;
+            cam.allowMSAA = true;
+            cam.enabled = false;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.07f, 0.075f, 0.085f);
+
+            Vector3 c = new Vector3(0f, 1.0f, 0f);
+            void View(string name, float yaw, float pitch, float dist, Vector3? focus = null, float fov = 34f)
+            {
+                if (only != null && !only.Contains("," + name + ",")) return;
+                Vector3 f = focus ?? c;
+                cam.fieldOfView = fov;
+                cam.transform.position = f + Quaternion.Euler(pitch, yaw, 0f) * new Vector3(0f, 0f, -dist);
+                cam.transform.LookAt(f);
+                Render(cam, Path.Combine(outDir, name + ".png"));
+            }
+            void Eye(string name, Vector3 pos, Vector3 look, float fov = 70f)
+            {
+                if (only != null && !only.Contains("," + name + ",")) return;
+                cam.fieldOfView = fov;
+                cam.transform.position = pos;
+                cam.transform.LookAt(look);
+                Render(cam, Path.Combine(outDir, name + ".png"));
+            }
+            void Pose()
+            {
+                rig.ApplyNow();
+            }
+
+            Pose();
+            // yaw 180 = camera in front of the van, 0 = behind, 90 = on its left (-X side looking +X)... (camera at -dist along the yaw direction)
+            View("01_front34", 145f, 12f, 8.5f);
+            View("02_rear34", -35f, 14f, 8.5f);
+            View("03_left", 90f, 3f, 9f);
+            View("04_right", -90f, 3f, 9f);
+            View("05_front", 180f, 5f, 7.5f);
+            View("06_rear", 0f, 6f, 7.5f);
+            View("07_top34", 130f, 40f, 9f);
+            View("08_sill_rust", 70f, 8f, 2.2f, new Vector3(-1f, 0.5f, -0.4f), 30f);
+            View("09_front_wheel", -70f, 5f, 2.2f, new Vector3(1f, 0.45f, 1.6f), 30f);
+            View("10_bare_wheel", 110f, 5f, 2f, new Vector3(-1f, 0.4f, -1.6f), 30f);
+            View("11_headlamp", 160f, 8f, 1.8f, new Vector3(0.6f, 0.7f, 2.5f), 30f);
+            View("12_tail_tape", 20f, 6f, 1.6f, new Vector3(-0.85f, 0.85f, -2.5f), 30f);
+            View("13_mirror_tape", 120f, 10f, 1.6f, new Vector3(-1.15f, 1.3f, 1.4f), 30f);
+            View("14_windscreen", 175f, 22f, 3.2f, new Vector3(0f, 1.5f, 1.2f), 34f);
+            View("15_rear_window", 0f, 8f, 3f, new Vector3(0f, 1.45f, -2.48f), 34f);
+
+            // doors open
+            rig.DoorL = 1f; rig.DoorR = 1f; rig.Slide = 1f; rig.Dome = 1f; rig.Dash = 1f; rig.Head = true; rig.Tail = true;
+            Pose();
+            View("20_doors_left", 120f, 8f, 7f);
+            View("21_doors_right", -60f, 8f, 7.5f);
+            View("22_driver_door", 125f, 6f, 3.2f, new Vector3(-1.1f, 1.0f, 0.9f), 40f);
+            View("23_slide_open", -75f, 6f, 3.6f, new Vector3(0.9f, 1.0f, -0.4f), 44f);
+
+            // passengers
+            var nicks = new[] { "Kierowca", "Ola", "Bartek", "Zosia", "Kuba", "Ewa", "Tomek", "Ania" };
+            for (int s = 0; s < VanModel.SeatCount; s++)
+            {
+                var go = new GameObject("P" + s);
+                var body = BlockyCharacterFactory.Create(go.transform, s % 6, nicks[s]);
+                body.SetFirstPersonMode(false);
+                var seat = parts.Seats[s];
+                go.transform.SetPositionAndRotation(seat.position, Quaternion.Euler(0f, seat.eulerAngles.y, 0f));
+                var look = new VanSeating.Look { Yaw = s == 3 ? 35f : s == 4 ? -20f : 0f, Pitch = s == 6 ? -8f : 0f };
+                var sp = VanSeating.SeatPose(s, seat, s == 0 ? parts.SteeringWheel : null, look);
+                VanSeating.ToRoot(sp, seat, go.transform).Apply(body);
+            }
+            // key shot candidates: the driver reaching the key (seat 0 again, the right hand on it)
+            {
+                var drv = GameObject.Find("P0");
+                var body = drv.GetComponentInChildren<BlockyCharacter>();
+                var seat = parts.Seats[0];
+                parts.Key.localRotation = VanModel.KeyRest * Quaternion.Euler(0f, 0f, -70f);
+                var look = new VanSeating.Look { ReachRW = 1f, ReachR = seat.InverseTransformPoint(parts.Key.TransformPoint(new Vector3(0.01f, 0f, -0.035f))), Lean = 9f, Yaw = 14f, Pitch = 16f };
+                VanSeating.ToRoot(VanSeating.SeatPose(0, seat, parts.SteeringWheel, look), seat, drv.transform).Apply(body);
+                Vector3 key = VanModel.KeyPoint;
+                Vector3[] cams =
+                {
+                    new(-0.19f, 1.35f, 1.40f), new(0.05f, 1.32f, 1.25f), new(0.1f, 1.45f, 1.1f), new(-0.02f, 1.18f, 1.18f),
+                    new(-1.25f, 1.3f, 1.15f), new(-0.6f, 1.55f, 1.25f), new(0.2f, 1.6f, 0.95f), new(-0.05f, 1.62f, 1.18f),
+                };
+                for (int i = 0; i < cams.Length; i++)
+                    Eye($"50_key_{i}", cams[i], key + new Vector3(-0.01f, 0f, -0.02f), 44f);
+            }
+            View("30_seated_left", 100f, 4f, 7f);
+            View("31_seated_right", -80f, 4f, 7f);
+            View("32_seated_slide", -75f, 4f, 3.8f, new Vector3(0.9f, 1.1f, -0.6f), 50f);
+            Eye("33_from_dash", new Vector3(0.2f, 1.62f, 1.25f), new Vector3(0f, 1.0f, -1.6f), 80f);
+            Eye("34_driver_pov", new Vector3(-0.44f, 1.62f, 0.86f), new Vector3(-0.44f, 1.3f, 2.4f), 75f);
+            Eye("35_rear_pov", new Vector3(0.44f, 1.6f, -1.9f), new Vector3(0f, 1.2f, 1.5f), 75f);
+            View("36_through_windscreen", 180f, 8f, 4.2f, new Vector3(0f, 1.45f, 0.6f), 40f);
+            var hidden = parts.Root.GetComponentsInChildren<Renderer>();
+            foreach (var r in hidden) r.enabled = false;
+            View("40_pose_left", 90f, 2f, 5.5f, new Vector3(0f, 1.0f, -0.6f), 40f);
+            View("41_pose_front", 180f, 4f, 6f, new Vector3(0f, 1.1f, -0.6f), 40f);
+            View("42_pose_driver", 60f, 4f, 2.6f, new Vector3(-0.44f, 1.05f, 0.95f), 40f);
+            foreach (var r in hidden) r.enabled = true;
+            rig.DoorL = 0f; rig.DoorR = 0f; rig.Slide = 0f; rig.Dome = 0.6f;
+            Pose();
+            View("37_closed_full", 140f, 10f, 8.5f);
+            View("38_night_side", 70f, 6f, 6f, null, 40f);
+            Debug.Log($"[VanStudio] shots in {outDir}");
+        }
+
+        static void Render(Camera cam, string path)
+        {
+            var rt = new RenderTexture(W, H, 24) { antiAliasing = 8 };
+            cam.targetTexture = rt;
+            cam.Render();
+            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            cam.targetTexture = null;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            rt.Release();
+            UnityEngine.Object.DestroyImmediate(rt);
+        }
+    }
+}

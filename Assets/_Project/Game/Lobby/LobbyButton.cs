@@ -37,8 +37,9 @@ namespace HideAndSeek.Game
             foreach (Transform c in transform)
                 if (c != body) c.gameObject.SetActive(false);
             if (body != null) body.GetComponent<Renderer>().enabled = false;
-            _m = StartLeverModel.Build(transform, template);
-            _hud = LeverCountdownHud.Create(transform);
+            // 30.11: the big lever is gone - the round starts at the minibus in the paddock (LobbyVan, MatchManager.Van.cs).
+            // The object stays (tests and old callers press it), invisible and without a collider.
+            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = false;
         }
 
         /// <summary>Countdown number shown right now (5..0), -1 when there is none (tests).</summary>
@@ -59,7 +60,7 @@ namespace HideAndSeek.Game
 
         public void Press()
         {
-            if (MatchManager.Instance != null) MatchManager.Instance.RequestLeverRpc();
+            if (MatchManager.Instance != null) MatchManager.Instance.RequestVanStartRpc();
         }
 
         /// <summary>Everybody: the lever starts going down (same clock as the puller's body).</summary>

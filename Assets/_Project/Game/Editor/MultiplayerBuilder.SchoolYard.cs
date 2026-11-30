@@ -103,17 +103,9 @@ namespace HideAndSeek.Game.Editor
             }
             Run(24f, 52f); Run(58f, 80f);
             foreach (float x in new[] { 51.7f, 58.3f }) SchoolBoxP(SM.WallBrick, x - 0.35f, y0 - 0.15f, x + 0.35f, y1 + 0.15f, 0f, 3.2f, FaceAll, true);
-            // the gate: two leaves of bars in a frame
-            for (int leaf = 0; leaf < 2; leaf++)
-            {
-                float a = 52.05f + leaf * 2.98f, b = a + 2.92f;
-                SchoolBoxP(SM.Rail, a, 76.17f, b, 76.23f, 0.12f, 0.2f); SchoolBoxP(SM.Rail, a, 76.17f, b, 76.23f, 2.5f, 2.58f);
-                SchoolBoxP(SM.Rail, a, 76.17f, a + 0.07f, 76.23f, 0.12f, 2.58f); SchoolBoxP(SM.Rail, b - 0.07f, 76.17f, b, 76.23f, 0.12f, 2.58f);
-                SBox(SM.Rail, SP((a + b) * 0.5f, 76.2f, 1.35f), new Vector3(3.6f, 0.05f, 0.04f), Quaternion.Euler(0f, 0f, leaf == 0 ? 38f : -38f));
-                for (float x = a + 0.2f; x < b - 0.1f; x += 0.15f) SCyl(SM.Rail, SP(x, 76.2f, 0.2f), SP(x, 76.2f, 2.5f), 0.012f, 5, false);
-            }
+            // the gate's two leaves of bars and its chain are built at runtime (Game/Cinematics/Van/SchoolStage.cs):
+            // the arrival film opens them (30.11)
             SchoolColP(52f, 76.1f, 58f, 76.3f, 0f, 3f);
-            SchoolChain(new Vector2(55f, 76.13f), 0f, 1.2f);
         }
 
         /// <summary>A basketball board on a post (yard) or on a wall arm (gym); origin under the post, +Z = towards the court.</summary>

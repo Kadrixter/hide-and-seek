@@ -33,6 +33,7 @@ namespace HideAndSeek.Game.Net
             {
                 DriftTrack.Ensure();
                 LobbyKart.EnsureAll();
+                LobbyVan.Ensure(); // the round-start minibus in the paddock (Game/Lobby/Van)
             }
             if (IsServer) ServerKartTick(Phase.Value == MatchPhase.Lobby && InLobbyScene);
         }
