@@ -131,35 +131,6 @@ namespace HideAndSeek.Game.Editor
             return c;
         });
 
-        /// <summary>Mantel bits (fireplace frame, mantel top at 1.06 m): a racing trophy, three spark plugs, a pump oil can.</summary>
-        private static void GarageMantelBits(Transform t)
-        {
-            var gold = Mat("LobbyBrass", new Color(0.78f, 0.6f, 0.3f), null, 0.72f, Vector2.one, 0.85f);
-            var black = Mat("LobbyFireBlack", new Color(0.04f, 0.04f, 0.045f), null, 0.45f, Vector2.one, 0.4f);
-            RBox(t, "TrophyBase", new Vector3(-0.68f, 1.1f, 0.2f), new Vector3(0.12f, 0.08f, 0.12f), black, 0.006f);
-            MeshObj("Trophy", t, LatheSaved("GarageTrophy", new[]
-            {
-                new Vector2(0.04f, 0f), new Vector2(0.035f, 0.01f), new Vector2(0.012f, 0.02f), new Vector2(0.01f, 0.08f), new Vector2(0.02f, 0.09f),
-                new Vector2(0.06f, 0.13f), new Vector2(0.07f, 0.2f), new Vector2(0.066f, 0.2f), new Vector2(0.055f, 0.14f), new Vector2(0f, 0.12f),
-            }, 24, true, false), gold, new Vector3(-0.68f, 1.14f, 0.2f));
-            foreach (float s in new[] { -1f, 1f })
-            {
-                var handle = MeshObj("TrophyHandle", t, LobbyMeshSaved("GarageTrophyHandle", () => LobbyMesh.Torus(0.035f, 0.006f, 16, 6)), gold, new Vector3(-0.68f + s * 0.07f, 1.31f, 0.2f), Quaternion.Euler(90f, 0f, 0f));
-                handle.transform.localScale = new Vector3(0.8f, 1f, 1f);
-            }
-            var ceramic = Mat("GarageSparkCeramic", new Color(0.92f, 0.9f, 0.86f), null, 0.75f, Vector2.one);
-            for (int i = 0; i < 3; i++)
-            {
-                var at = new Vector3(0.38f + i * 0.05f, 1.06f, 0.16f + (i % 2) * 0.05f);
-                MeshObj("PlugBody", t, LatheSaved("GarageSparkBody", new[] { new Vector2(0.004f, 0f), new Vector2(0.007f, 0.025f), new Vector2(0.011f, 0.026f), new Vector2(0.011f, 0.04f) }, 6, true, true), GarageSteel, at);
-                MeshObj("PlugCeramic", t, LatheSaved("GarageSparkTop", new[] { new Vector2(0.008f, 0f), new Vector2(0.007f, 0.045f), new Vector2(0.004f, 0.05f), new Vector2(0.003f, 0.06f), new Vector2(0f, 0.062f) }, 12, true, false), ceramic, at + new Vector3(0f, 0.04f, 0f));
-            }
-            var oiler = Mat("GarageOilerRed", new Color(0.62f, 0.1f, 0.06f), null, 0.6f, Vector2.one, 0.4f);
-            MeshObj("OilCan", t, LatheSaved("GarageOilCan", new[] { new Vector2(0.055f, 0f), new Vector2(0.058f, 0.01f), new Vector2(0.055f, 0.05f), new Vector2(0.02f, 0.09f), new Vector2(0.015f, 0.1f) }, 24, true, true), oiler, new Vector3(0.7f, 1.06f, 0.22f));
-            var spout = new ProcMesh().At(Vector3.zero).Tube(new List<Vector3> { new(0f, 0.095f, 0f), new(-0.03f, 0.14f, 0.02f), new(-0.1f, 0.2f, 0.06f) }, 0.004f, 6, true);
-            GMeshObj("Spout", t, spout, "GarageOilCanSpout", GarageSteel, new Vector3(0.7f, 1.06f, 0.22f));
-        }
-
         /// <summary>Small paint tin (lid rim, coloured label, a dried run of paint) standing at <paramref name="local"/>.</summary>
         private static void GaragePaintCan(Transform parent, Vector3 local, int seed)
         {

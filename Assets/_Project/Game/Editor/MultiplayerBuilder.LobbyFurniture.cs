@@ -159,16 +159,7 @@ namespace HideAndSeek.Game.Editor
             MeshObj("KnobRose", knobPiv, LatheSaved("FireKnobRose", new[] { new Vector2(0.035f, 0f), new Vector2(0.03f, 0.006f), new Vector2(0.0f, 0.008f) }, 24, false, false), knobMetal, Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
             MeshObj("KnobCap", knobPiv, LatheSaved("FireKnobCap", new[] { new Vector2(0.022f, 0f), new Vector2(0.022f, 0.022f), new Vector2(0.016f, 0.03f), new Vector2(0f, 0.03f) }, 20, false, true), knobMetal, Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
             LocalBox(knobPiv, "KnobMark", new Vector3(0f, 0.012f, 0.031f), new Vector3(0.004f, 0.014f, 0.002f), black);
-            // mantel decor: two candles in brass holders, a small vase
-            var wax = Emissive("LobbyCandle", new Color(0.95f, 0.92f, 0.84f), new Color(0.25f, 0.18f, 0.1f));
-            if (garage) GarageMantelBits(t); // trophy, spark plugs, oil can (LobbyGarageBits.cs)
-            else foreach (float sx in new[] { -0.7f, 0.7f })
-            {
-                MeshObj("CandleHolder", t, LatheSaved("CandleHolder", new[] { new Vector2(0.045f, 0f), new Vector2(0.04f, 0.01f), new Vector2(0.012f, 0.03f), new Vector2(0.01f, 0.1f), new Vector2(0.03f, 0.12f), new Vector2(0.03f, 0.13f) }, 20, true, true), Brass, new Vector3(sx, 1.06f, 0.2f));
-                MeshObj("Candle", t, LatheSaved("Candle", new[] { new Vector2(0.018f, 0f), new Vector2(0.018f, 0.16f), new Vector2(0.012f, 0.17f) }, 16, false, true), wax, new Vector3(sx, 1.19f, 0.2f));
-            }
-            if (!garage) MeshObj("Vase", t, LatheSaved("MantelVase", new[] { new Vector2(0.04f, 0f), new Vector2(0.06f, 0.05f), new Vector2(0.055f, 0.12f), new Vector2(0.025f, 0.18f), new Vector2(0.03f, 0.21f) }, 24, true, false),
-                Mat("LobbyVase", new Color(0.15f, 0.35f, 0.55f), null, 0.8f, Vector2.one), new Vector3(0.45f, 1.06f, 0.22f));
+            // the mantel shelf stays empty (2026-11-30: the TV hangs centred between it and the ceiling)
             BoxCollider(t, new Vector3(0f, 0.55f, 0.2f), new Vector3(1.9f, 1.1f, 0.42f));
             var glow = new GameObject("FireGlow").AddComponent<Light>();
             glow.transform.SetParent(t, false);

@@ -64,9 +64,37 @@ namespace HideAndSeek.Game.UI
                         yield return Shot("cand_lobby_" + v.name, v.eye, v.at, Mathf.Min(v.fov, 66f));
             }
 
+            if (only != null && only.Contains("lights")) // lobby lamps on the switch + the TV over the fireplace
+            {
+                Vector3 fe = new Vector3(-4f, 1.6f, 0.2f), fa = new Vector3(-4f, 2.1f, 6f);
+                yield return Shot("lights_fireplace_on", fe, fa, 72f);
+                yield return Shot("lights_overview_on", new Vector3(7.4f, 2.7f, -5.4f), new Vector3(-3f, 0.6f, 2.5f), 72f);
+                ToSwitch();
+                yield return new WaitForSeconds(0.6f);
+                mm.ServerUseProp(NetPlayer.Local, (byte)LobbyPropKind.LightSwitch);
+                Log("switch -> " + LobbyPropDriver.On(LobbyPropKind.LightSwitch));
+                yield return new WaitForSeconds(1.5f);
+                yield return Shot("lights_fireplace_off", fe, fa, 72f);
+                yield return Shot("lights_overview_off", new Vector3(7.4f, 2.7f, -5.4f), new Vector3(-3f, 0.6f, 2.5f), 72f);
+                yield return Shot("lights_mirror_off", new Vector3(1.6f, 1.6f, -2.2f), new Vector3(1.6f, 1.45f, -6f), 60f);
+                ToSwitch();
+                yield return new WaitForSeconds(0.6f);
+                mm.ServerUseProp(NetPlayer.Local, (byte)LobbyPropKind.LightSwitch);
+                Log("switch -> " + LobbyPropDriver.On(LobbyPropKind.LightSwitch));
+                yield return new WaitForSeconds(1.5f);
+            }
             if (only == null || only.Contains("parking")) yield return Map(mm, 1, NetSession.GameScene, "parking", onlyScreen);
             if (only == null || only.Contains("school")) yield return Map(mm, 3, NetSession.SchoolScene, "school", onlyScreen);
             Log("done");
+        }
+
+        /// <summary>Puts the local player in front of the light switch (the server checks the reach).</summary>
+        private static void ToSwitch()
+        {
+            var sw = LobbyProp.Of(LobbyPropKind.LightSwitch);
+            if (sw == null || NetPlayer.Local == null) return;
+            NetPlayer.Local.Motor.Teleport(new Vector3(sw.Aim.x, 0.02f, sw.Aim.z + 0.9f), 180f);
+            Physics.SyncTransforms();
         }
 
         private static IEnumerator WaitLobby()
