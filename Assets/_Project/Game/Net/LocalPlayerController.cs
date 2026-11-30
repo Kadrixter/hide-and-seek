@@ -64,6 +64,7 @@ namespace HideAndSeek.Game.Net
         CarBatteryTake, // E at an open bonnet: take the battery
         CamBattery,     // E at a security room's power tray: connect / take out the battery
         CamSwitch,      // E at a security room's camera power switch
+        LobbyPhone,     // E at the rotary phone by the lobby exit door (LocalPlayerController.LobbyPhone.cs)
     }
 
     /// <summary>
@@ -343,6 +344,7 @@ namespace HideAndSeek.Game.Net
 
             // ---- public-address microphone in the hand: E hangs it back, LMB is the talk bar; nothing else meanwhile
             if (PaTick(kb)) { CancelHold(); return; }
+            if (LobbyPhoneTick()) { CancelHold(); return; } // lobby phone handset at the ear: E hangs up
             if (MapRadioTick(kb)) { CancelHold(); return; } // radio on the shoulder: Q puts it down, R panel
 
             // ---- fire extinguisher in both hands (LMB spray, Q put down) / foamed seeker: nothing else meanwhile
@@ -858,6 +860,7 @@ namespace HideAndSeek.Game.Net
                     float d = Vector3.Distance(eye, tp);
                     if (d <= 2.4f && InView(eye, fwd, tp, 35f, LobbyBricks.Tub)) Offer(PromptKind.Bricks, tp + Vector3.up * 0.15f, "E  buduj z klocków", d);
                 }
+                if (TryLobbyPhonePrompt(eye, fwd, out var phPos2, out string phText2, out float phD2)) Offer(PromptKind.LobbyPhone, phPos2, phText2, phD2);
                 for (int cab = 0; cab < ArcadeCabs.Count; cab++)
                 {
                     if (mmL.ArcadePlayerOf(cab) != ulong.MaxValue) continue;
@@ -1154,6 +1157,9 @@ namespace HideAndSeek.Game.Net
                     break;
                 case PromptKind.ExitDoor:
                     if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) _p.RequestExitDoorRpc();
+                    break;
+                case PromptKind.LobbyPhone:
+                    if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) LobbyPhonePromptE();
                     break;
                 case PromptKind.Bricks:
                     if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame)

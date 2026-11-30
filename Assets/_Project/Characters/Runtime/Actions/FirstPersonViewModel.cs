@@ -101,6 +101,7 @@ namespace HideAndSeek.Characters
             if (ExtinguisherHands(ref show, out rightT, out propRot, ref leftT, ref wantLeft)) return true; // extinguisher / foam wiping
             if (LegThrowHands(ref show, out rightT, out propRot, ref leftT, ref wantLeft)) return true; // FirstPersonViewModel.LegThrow.cs
             if (PaMicHands(ref show, out rightT, out propRot, ref leftT, ref wantLeft)) return true;
+            if (HandsetHands(ref show, out rightT, out propRot, ref wantLeft)) return true; // lobby phone (FirstPersonViewModel.Handset.cs)
             if (ShoulderRadioHands(ref show, out rightT, out propRot, ref leftT, ref wantLeft)) return true;
             if (VendingHands(ref show, out rightT, out propRot, ref leftT, ref wantLeft)) return true;
             if (overrideOn && rig != null)
@@ -677,6 +678,7 @@ namespace HideAndSeek.Characters
             UpdateToyGunFp(dt);
             UpdateCarryFp();
             UpdateVmPaMic();
+            UpdateVmHandset();
             UpdateVmExtinguisher();
             var sawProp = props[(int)HeldItem.Chainsaw];
             if (sawProp != null && show == HeldItem.Chainsaw)

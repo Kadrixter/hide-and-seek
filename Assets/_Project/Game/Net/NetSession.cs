@@ -128,6 +128,7 @@ namespace HideAndSeek.Game.Net
             if (Has("-testrc")) StartCoroutine(RcTest());
             if (Has("-testrcwatch")) StartCoroutine(RcWatch());
             if (Has("-testbricks")) StartCoroutine(BricksTest());
+            if (Has("-testlobbyphone")) StartCoroutine(LobbyPhoneTest()); // NetSession.LobbyPhoneTests.cs
             if (Has("-testexit")) StartCoroutine(ExitTest());
             if (Has("-testpouf")) StartCoroutine(PoufTest());
             if (Has("-testradio")) StartCoroutine(RadioTest());

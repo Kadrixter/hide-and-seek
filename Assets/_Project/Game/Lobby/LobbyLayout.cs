@@ -86,6 +86,9 @@ namespace HideAndSeek.Game
         public static readonly Vector3 Aquarium = new(-2.75f, 0f, -HalfD + 0.3f);
         public static readonly Vector3 RecordPlayer = new(-4.7f, 0f, -HalfD + 0.28f);
         public static readonly Vector3 CoatRack = new(6.25f, 0f, -HalfD + 0.45f);
+        /// <summary>Phone table with the black rotary phone (LobbyPhone): floor under the table middle, between the mirror and the exit door; the dial faces the room.</summary>
+        public static readonly Vector3 PhoneTable = new(3.35f, 0f, -HalfD + 0.205f);
+        public const float PhoneTableYaw = 0f;
 
         // ---- south-west corner: crates with the boombox on the small one (no plant next to it)
         public static readonly Vector3 Crates = new(-7.35f, 0f, -5.35f);

@@ -1,0 +1,103 @@
+using System.Collections;
+using HideAndSeek.Characters;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace HideAndSeek.Game.Net
+{
+    /// <summary>
+    /// -testlobbyphone (host, optionally + a client): in the lobby the host rings the phone, walks up, answers it
+    /// (prompt, holder, hand), stays on the line, hangs up with the request, lifts it again without a ring (dial tone),
+    /// walks off until the cord pulls it out of the hand. A client logs what it sees of the host. -phoneshots &lt;dir&gt; = PNGs
+    /// (close-ups of the phone, the host from the side with the handset at the ear, first person).
+    /// </summary>
+    public partial class NetSession
+    {
+        private IEnumerator LobbyPhoneTest()
+        {
+            MatchManager mm = null;
+            while (mm == null || mm.Phase.Value != MatchPhase.Lobby || NetPlayer.Local == null || LobbyPhone.Instance == null) { mm = MatchManager.Instance; yield return null; }
+            yield return new WaitForSeconds(3f);
+            var me = NetPlayer.Local;
+            var phone = LobbyPhone.Instance;
+            string dir = ArgOr("-phoneshots", "");
+            string Line() => $"holder={(mm.LobbyPhoneHolderPlayer != null ? mm.LobbyPhoneHolderPlayer.Nick : "-")} ringing={mm.LobbyPhoneRinging.Value} clip={mm.LobbyPhoneClip.Value} t={(mm.Now - mm.LobbyPhoneCallAt.Value):0.0} recordings={LobbyPhoneAudio.ClipCount}";
+            if (!NetworkManager.Singleton.IsServer)
+            {
+                for (int i = 0; i < 16; i++)
+                {
+                    yield return new WaitForSeconds(1.5f);
+                    var h = mm.LobbyPhoneHolderPlayer;
+                    var bca = h != null ? h.Actions as BlockyCharacterActions : null;
+                    Debug.Log($"[PhoneWatch] {Line()} inHand={(bca != null && bca.HandsetInHand)}");
+                }
+                yield break;
+            }
+            Vector3 cradle = phone.CradleWorld;
+            Debug.Log($"[PhoneTest] built: cradle={cradle} gland={phone.GlandWorld} {Line()}");
+            CamShot(dir, "phone_close", cradle + new Vector3(0.25f, 0.25f, 0.55f), cradle + new Vector3(0f, -0.05f, 0f));
+            CamShot(dir, "phone_table", cradle + new Vector3(-0.6f, 0.55f, 1.6f), cradle + new Vector3(0f, -0.35f, 0f));
+            CamShot(dir, "phone_dial", cradle + new Vector3(0.02f, 0.12f, 0.28f), cradle + new Vector3(0f, -0.06f, 0.06f));
+
+            // Ring, walk up, look at it.
+            mm.ServerRingLobbyPhone();
+            Vector3 stand = new Vector3(cradle.x + 0.15f, 0f, cradle.z + 0.85f);
+            me.Motor.Teleport(stand, 180f);
+            yield return new WaitForSeconds(0.4f);
+            Vector3 to = phone.AimPoint - (me.transform.position + Vector3.up * 1.62f);
+            me.Motor.SetLook(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg);
+            yield return new WaitForSeconds(1.2f);
+            var lpc = LocalPlayerController.Instance;
+            Debug.Log($"[PhoneTest] ringing prompt={lpc.Prompt} '{lpc.PromptText}' {Line()}");
+            Shot(dir, "fp_ringing");
+            yield return new WaitForSeconds(0.3f);
+
+            // Answer.
+            me.RequestLobbyPhoneRpc(true);
+            yield return new WaitForSeconds(0.55f);
+            Shot(dir, "fp_lift");
+            yield return new WaitForSeconds(1.2f);
+            var mine = me.Actions as BlockyCharacterActions;
+            Debug.Log($"[PhoneTest] answered: {Line()} inHand={(mine != null && mine.HandsetInHand)} emoteFree={EmoteRules.Free(me, out _)}");
+            Shot(dir, "fp_call");
+            // Turn round (the cord lets him) so the cameras are not in the wall.
+            me.Motor.SetLook(0f, 0f);
+            yield return new WaitForSeconds(0.5f);
+            me.SetCinematicBody(true);
+            yield return null;
+            Vector3 c = me.transform.position;
+            Vector3 f = me.transform.forward, r = me.transform.right;
+            CamShot(dir, "tpp_call_right", c + r * 1.3f + f * 0.25f + Vector3.up * 1.75f, c + Vector3.up * 1.6f);
+            CamShot(dir, "tpp_call_front", c + f * 1.6f + r * 0.4f + Vector3.up * 1.7f, c + Vector3.up * 1.5f);
+            CamShot(dir, "tpp_call_close", c + r * 0.75f + f * 0.45f + Vector3.up * 1.8f, c + r * 0.25f + Vector3.up * 1.65f);
+            me.SetCinematicBody(false);
+            yield return new WaitForSeconds(3f);
+            Debug.Log($"[PhoneTest] on the line: {Line()}");
+
+            // Hang up.
+            me.RequestLobbyPhoneRpc(false);
+            yield return new WaitForSeconds(1.2f);
+            Debug.Log($"[PhoneTest] hung up: {Line()} inHand={(mine != null && mine.HandsetInHand)}");
+            CamShot(dir, "phone_after", cradle + new Vector3(0.25f, 0.25f, 0.55f), cradle + new Vector3(0f, -0.05f, 0f));
+
+            // Lift without a ring = dial tone; then walk off until the cord pulls it out of the hand.
+            me.RequestLobbyPhoneRpc(true);
+            yield return new WaitForSeconds(1.5f);
+            Debug.Log($"[PhoneTest] lifted (no ring): {Line()}");
+            for (int i = 1; i <= 8; i++)
+            {
+                me.Motor.Teleport(stand + new Vector3(0f, 0f, 0.35f * i), 0f);
+                yield return new WaitForSeconds(0.35f);
+                if (i == 4)
+                {
+                    me.SetCinematicBody(true);
+                    CamShot(dir, "tpp_cord_stretched", me.transform.position + new Vector3(2.2f, 1.6f, 0.2f), (me.transform.position + cradle) * 0.5f + Vector3.up * 0.6f);
+                    me.SetCinematicBody(false);
+                }
+                Debug.Log($"[PhoneTest] step {i}: dist={Vector3.Distance(me.transform.position + Vector3.up * 1.2f, phone.GlandWorld):0.00} {Line()}");
+            }
+            yield return new WaitForSeconds(1f);
+            Debug.Log($"[PhoneTest] done: {Line()}");
+        }
+    }
+}

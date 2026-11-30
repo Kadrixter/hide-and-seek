@@ -434,6 +434,7 @@ namespace HideAndSeek.Characters
             ApplyCarry(ref p, dt, lookPitch); // selected inventory item in the right hand
             ApplyLegThrow(ref p, dt, lookPitch); // cut-off leg: wind-up / throw (LegThrow.cs)
             ApplyPaMic(ref p, dt, standing);
+            ApplyHandset(ref p, dt); // lobby rotary phone handset at the ear (BlockyCharacterActions.Handset.cs)
             ApplyEmote(ref p, dt, standing); // K wheel emotes (full body, below every layer after this)
             ApplyShoulderRadio(ref p, dt, standing); // boombox on the shoulder (map radio)
             ApplyExtLayers(ref p, dt, standing, lookPitch); // fire extinguisher in the hands / foam wiped off the face
@@ -572,7 +573,7 @@ namespace HideAndSeek.Characters
             if (VendingShowsCan) return HeldItem.Can;
             if (PhoneSmashing) return HeldItem.None;
             if (RemoteThrowing) return RemoteShownItem();
-            if (PaMicBusy || RadioBusy) return HeldItem.None;
+            if (PaMicBusy || RadioBusy || HandsetBusy) return HeldItem.None;
             if (ExtHandsBusy) return HeldItem.None; // fire extinguisher in both hands
             if (vendingOn || ShockHidesItem || GunHidesItem || overdoseT >= 0f || stunT >= 0f) return HeldItem.None;
             var rc = RcShownItem();
@@ -755,6 +756,7 @@ namespace HideAndSeek.Characters
             UpdateToyGunProp();
             UpdateCarryProp();
             UpdatePaMicProp();
+            UpdateHandsetProp();
             UpdateExtinguisherProps();
             var saw = props[(int)HeldItem.Chainsaw];
             if (saw != null && show == HeldItem.Chainsaw)

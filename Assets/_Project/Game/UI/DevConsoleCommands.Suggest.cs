@@ -30,6 +30,7 @@ namespace HideAndSeek.Game.UI
                 case "postaw": return "spawn";
                 case "cam": case "freecam": return "cam0";
                 case "telewizor": return "tv";
+                case "phone": return "telefon";
                 case "players": case "gracze": return "list";
                 case "pomoc": case "?": return "help";
                 case "cls": return "clear";
@@ -87,6 +88,9 @@ namespace HideAndSeek.Game.UI
                     if (arg == 1) return TvSubs;
                     if (arg == 2) return TvArg(a1, out hint);
                     if (arg == 3 && (a1 == "move" || a1 == "przenies")) { hint = "[na które miejsce]"; return TvNumbers(); }
+                    return None;
+                case "telefon":
+                    if (arg == 1) return PhoneSubs;
                     return None;
                 case "fps":
                     if (arg == 1) { hint = "[limit klatek, 0 = bez limitu]"; return new[] { "30", "60", "120", "144", "165", "240", "0" }; }

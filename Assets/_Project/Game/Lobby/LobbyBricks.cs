@@ -11,7 +11,7 @@ namespace HideAndSeek.Game
     /// <summary>
     /// Toy bricks in the lobby corner by the floor lamp and the plant: a tub full of bricks (E = start building) and a
     /// green baseplate (18 x 16 studs). While building, the crosshair shows a ghost brick snapped to the grid (like Minecraft);
-    /// LMB puts it down, RMB / Z takes back the own last brick, 1-5 / wheel picks one of 5 colours, E stops.
+    /// LMB puts it down, RMB / Z takes back the own last brick, 1-9, 0 / wheel picks one of 10 colours, E stops.
     /// Everybody sees the bricks (network list on the match manager); they stay until the server shuts down.
     /// </summary>
     public class LobbyBricks : MonoBehaviour
@@ -34,8 +34,16 @@ namespace HideAndSeek.Game
             new Color(1f, 0.9f, 0.18f),     // yellow
             new Color(0.12f, 0.64f, 0.2f),  // green
             new Color(0.95f, 0.95f, 0.93f), // white
+            new Color(1f, 0.48f, 0.05f),    // orange
+            new Color(0.48f, 0.16f, 0.72f), // purple
+            new Color(0.09f, 0.09f, 0.1f),  // black
+            new Color(1f, 0.45f, 0.72f),    // pink
+            new Color(0.42f, 0.8f, 0.98f),  // light blue
         };
-        public static readonly string[] ColorNames = { "czerwony", "niebieski", "żółty", "zielony", "biały" };
+        public static readonly string[] ColorNames = { "czerwony", "niebieski", "żółty", "zielony", "biały", "pomarańczowy", "fioletowy", "czarny", "różowy", "błękitny" };
+
+        /// <summary>Number keys 1..9, 0 = colours 1..10.</summary>
+        private static readonly Key[] ColorKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0 };
 
         public static readonly Vector3Int[] Neighbours =
         {
@@ -145,7 +153,7 @@ namespace HideAndSeek.Game
             col.size = new Vector3(w, h, d);
             var rnd = new System.Random(5);
             var brickMesh = BlockyProps.GetBrickMesh();
-            for (int i = 0; i < 16; i++)
+            for (int i = 0; i < 20; i++)
             {
                 var b = new GameObject("TubBrick").transform;
                 b.SetParent(tub, false);
@@ -241,7 +249,7 @@ namespace HideAndSeek.Game
             Building = true;
             var me = NetPlayer.Local;
             me.BrickColor.Value = (byte)(SelectedColor + 1);
-            GameHud.Toast("Budujesz z klocków. LPM - postaw, PPM / Z - cofnij, 1-5 - kolor, E - koniec.", 4f);
+            GameHud.Toast("Budujesz z klocków. LPM - postaw, PPM / Z - cofnij, 1-0 - kolor, E - koniec.", 4f);
         }
 
         public static void StopBuilding()
@@ -276,13 +284,10 @@ namespace HideAndSeek.Game
             }
             if (KeyOrPad.Down(Key.E) && !ignoreE) { StopBuildingLocal(); return true; }
 
-            // Colour: 1-5 or the wheel.
+            // Colour: 1-9, 0 or the wheel.
             int sel = SelectedColor;
-            if (KeyOrPad.Down(Key.Digit1)) sel = 0;
-            if (KeyOrPad.Down(Key.Digit2)) sel = 1;
-            if (KeyOrPad.Down(Key.Digit3)) sel = 2;
-            if (KeyOrPad.Down(Key.Digit4)) sel = 3;
-            if (KeyOrPad.Down(Key.Digit5)) sel = 4;
+            for (int k = 0; k < ColorKeys.Length && k < Colors.Length; k++)
+                if (KeyOrPad.Down(ColorKeys[k])) sel = k;
             if (TestColor >= 0) { sel = TestColor; TestColor = -1; }
             float wheel = KeyOrPad.ScrollY;
             if (PadInput.Down(PadAction.SlotPrev)) wheel += 1f; // pad: D-pad left / right = colour
@@ -395,11 +400,11 @@ namespace HideAndSeek.Game
                 GUI.DrawTexture(new Rect(x - pad, y0 - pad, sw + pad * 2f, sw + pad * 2f), _white);
                 GUI.color = Colors[i];
                 GUI.DrawTexture(new Rect(x, y0, sw, sw), _white);
-                GUI.color = new Color(0f, 0f, 0f, 0.8f);
-                GUI.Label(new Rect(x, y0 + sw * 0.05f, sw, sw), (i + 1).ToString(), _hint);
+                GUI.color = Colors[i].grayscale < 0.35f ? new Color(1f, 1f, 1f, 0.85f) : new Color(0f, 0f, 0f, 0.8f);
+                GUI.Label(new Rect(x, y0 + sw * 0.05f, sw, sw), ((i + 1) % 10).ToString(), _hint);
             }
             GUI.color = Color.white;
-            GUI.Label(new Rect(0, y0 - h * 0.05f, w, h * 0.04f), $"Kolor: {ColorNames[SelectedColor]}     LPM - postaw    PPM / Z - cofnij    1-5 / kółko - kolor    E - koniec", _hint);
+            GUI.Label(new Rect(0, y0 - h * 0.05f, w, h * 0.04f), $"Kolor: {ColorNames[SelectedColor]}     LPM - postaw    PPM / Z - cofnij    1-0 / kółko - kolor    E - koniec", _hint);
         }
     }
 

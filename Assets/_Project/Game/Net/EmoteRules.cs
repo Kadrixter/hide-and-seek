@@ -64,7 +64,7 @@ namespace HideAndSeek.Game.Net
             if (ph == MatchPhase.Loading || ph == MatchPhase.Race || mm.RaceMode) { why = "Teraz nie można."; return false; }
             if (p.Life.Value != LifeState.Alive) { why = "Teraz nie można."; return false; }
             if (p.Seat.Value >= 0) { why = "Najpierw wstań."; return false; }
-            if (p.Busy.Value || p.RcAnimating || p.HoldsPaMic || p.OverdoseActive || p.Gasping || p.Reviving.Value || p.HoldAnimVar.Value != 0)
+            if (p.Busy.Value || p.RcAnimating || p.HoldsPaMic || p.HoldsLobbyPhone || p.OverdoseActive || p.Gasping || p.Reviving.Value || p.HoldAnimVar.Value != 0)
             { why = "Masz zajęte ręce."; return false; }
             if (mm.ArcadePlayer.Value == p.NetworkObjectId || p.BrickColor.Value != 0) { why = "Masz zajęte ręce."; return false; }
             if (p.SawRev.Value || p.GlockAiming.Value) { why = "Masz zajęte ręce."; return false; }
