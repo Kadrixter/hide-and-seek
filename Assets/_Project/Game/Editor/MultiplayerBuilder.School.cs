@@ -61,6 +61,7 @@ namespace HideAndSeek.Game.Editor
             RenderSettings.fogDensity = 0.016f;
             RenderSettings.reflectionIntensity = 0.15f;
             EditorSceneManager.SaveScene(scene, SchoolScenePath);
+            SchoolBakeOcclusion(scene, root); // MultiplayerBuilder.SchoolPerf.cs
             var stats = new System.Text.StringBuilder();
             foreach (var kv in _sGroupVerts) stats.Append(' ').Append(kv.Key).Append('=').Append(kv.Value);
             Debug.Log($"[MultiplayerBuilder] School scene built: {root.GetComponentsInChildren<Transform>().Length} objects, {_sProtoCount} placed prototypes of {_sProtos.Count} kinds, {_sVerts} vertices (batched:{stats})");

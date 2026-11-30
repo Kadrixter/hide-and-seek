@@ -230,6 +230,7 @@ namespace HideAndSeek.Game.Gfx
             Apply();
             GfxPostDriver.Ensure();
             GarageReflections.Ensure();
+            SchoolShadowRange.Ensure();
             Debug.Log($"[Gfx] profile {(CurrentPreset() is int p && p >= 0 ? Presets[p].Name : "własny")}: AA {AaName(Aa)}, aniso {Aniso}x, textures {TextureName(TextureLevel)}, " +
                       $"shadows {ShadowName(Shadows)} {ShadowDistance:0} m, bloom {Bloom}, vsync {VSync}, fps cap {FpsCap}, lights {PixelLights}, lod {LodBias}, reflections {Reflections}, mirror {MirrorSettings.Name(MirrorSettings.Quality)}, look {LookName(EffectiveLook)}");
         }
