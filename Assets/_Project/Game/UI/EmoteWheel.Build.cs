@@ -30,11 +30,11 @@ namespace HideAndSeek.Game.UI
         private RingSector _pointer;
         private Text _hint, _sub;
         private readonly List<Slice> _slices = new();
-        private readonly Image[] _tabBg = new Image[2];
-        private readonly Text[] _tabText = new Text[2];
-        private readonly Image[] _tabFill = new Image[2];
+        private readonly Image[] _tabBg = new Image[Pages];
+        private readonly Text[] _tabText = new Text[Pages];
+        private readonly Image[] _tabFill = new Image[Pages];
         private Image _dot;
-        private static readonly float[] TabX = { -78f, 78f };
+        private static readonly float[] TabX = { -152f, 0f, 152f };
         private const float TabY = OuterR + 30f, TabW = 140f, TabH = 38f;
         private EmotePreviewStage _stage, _thumbStage;
         private readonly Dictionary<EmoteId, RenderTexture> _pics = new();
@@ -91,8 +91,8 @@ namespace HideAndSeek.Game.UI
             _dot.AddDrop(1.5f, 0.6f);
 
             // Tabs above the ring.
-            string[] names = { "SOLO", "WSPÓLNE" };
-            for (int i = 0; i < 2; i++)
+            string[] names = { "SOLO", "WSPÓLNE", "GRUPOWE" };
+            for (int i = 0; i < Pages; i++)
             {
                 var bg = UiKit.Image("Tab" + i, _root, Color.white).Rounded(true);
                 bg.raycastTarget = false;
@@ -123,7 +123,7 @@ namespace HideAndSeek.Game.UI
             foreach (var s in _slices) if (s.Rt != null) Destroy(s.Rt.gameObject);
             _slices.Clear();
             _builtPage = page;
-            var ids = page == 0 ? Emotes.Solo : Emotes.Pair;
+            var ids = page == 0 ? Emotes.Solo : page == 1 ? Emotes.Pair : Emotes.Group;
             int n = ids.Length;
             float step = 360f / n;
             float mid = (SliceIn + OuterR) * 0.5f;
@@ -239,9 +239,9 @@ namespace HideAndSeek.Game.UI
             float pg = 1f - (1f - _pageAnim) * (1f - _pageAnim);
             _group.alpha = Mathf.Clamp01(anim * 1.4f);
             _ring.localScale = Vector3.one * Mathf.LerpUnclamped(0.84f, 1f, e) * Mathf.Lerp(0.94f, 1f, pg);
-            _ring.localRotation = Quaternion.Euler(0f, 0f, (1f - pg) * (_page == 1 ? 14f : -14f));
+            _ring.localRotation = Quaternion.Euler(0f, 0f, (1f - pg) * (_page >= 1 ? 14f : -14f));
             _dim.color = new Color(0f, 0f, 0f, 0.28f * anim);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < Pages; i++)
             {
                 bool on = i == _page;
                 _tabBg[i].color = on ? new Color(UiKit.ButtonHover.r, UiKit.ButtonHover.g, UiKit.ButtonHover.b, 0.92f) : new Color(0.06f, 0.065f, 0.075f, 0.8f);
@@ -256,7 +256,7 @@ namespace HideAndSeek.Game.UI
         private static int TabUnder(Vector2 px)
         {
             if (px.y < TabY - 22f || px.y > TabY + TabH + 30f) return -1;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < Pages; i++)
                 if (Mathf.Abs(px.x - TabX[i]) <= TabW * 0.5f + 6f) return i;
             return -1;
         }
@@ -268,7 +268,7 @@ namespace HideAndSeek.Game.UI
             float out01 = Mathf.InverseLerp(1.08f, 1.22f, _cursor.magnitude);
             _dot.rectTransform.anchoredPosition = px * _ring.localScale.x;
             _dot.color = new Color(1f, 1f, 1f, 0.9f * out01);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < Pages; i++)
             {
                 float k = i == _tabHover && i != _page ? Mathf.Clamp01(_tabHoverT / TabDwell) : 0f;
                 _tabFill[i].rectTransform.sizeDelta = new Vector2((TabW - 12f) * k, 3f);
@@ -289,10 +289,15 @@ namespace HideAndSeek.Game.UI
                 _sub.text = _hasTarget && _target != null ? $"z: {_target.Nick}" : "Spójrz na gracza obok (do 2.5 m)";
                 _sub.color = _hasTarget ? UiKit.ButtonHover : new Color(1f, 0.72f, 0.35f);
             }
+            else if (_page == 2)
+            {
+                _sub.text = "Zaczynasz od razu - inni dołączają klawiszem E";
+                _sub.color = UiKit.ButtonHover;
+            }
             else _sub.text = "";
             _hint.text = _toggle
-                ? "mysz - wskaż   |   najedź na SOLO / WSPÓLNE (lub kółko)   |   LPM / K - wybierz   |   PPM / Esc - anuluj"
-                : "mysz - wskaż   |   najedź na SOLO / WSPÓLNE (lub kółko)   |   puść K / LPM - wybierz   |   PPM / Esc - anuluj";
+                ? "mysz - wskaż   |   najedź na zakładkę (lub kółko)   |   LPM / K - wybierz   |   PPM / Esc - anuluj"
+                : "mysz - wskaż   |   najedź na zakładkę (lub kółko)   |   puść K / LPM - wybierz   |   PPM / Esc - anuluj";
         }
 
         private void AnimateSlices(NetPlayer me)

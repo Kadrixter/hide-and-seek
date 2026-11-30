@@ -230,6 +230,11 @@ namespace HideAndSeek.Characters
                 case EmoteId.SecretShake: return SecretShakePose(basePose, t);
                 case EmoteId.Piggyback: return PiggybackPose(basePose, t, stopT);
                 case EmoteId.PattyCake: return PattyCakePose(basePose, t);
+                case EmoteId.Conga: return CongaPose(basePose, t);
+                case EmoteId.Cancan: return CancanPose(basePose, t);
+                case EmoteId.Circle: return CirclePose(basePose, t);
+                case EmoteId.StadiumWave: return StadiumWavePose(basePose, t);
+                case EmoteId.Toss: return TossPose(basePose, t);
                 default: return basePose;
             }
         }

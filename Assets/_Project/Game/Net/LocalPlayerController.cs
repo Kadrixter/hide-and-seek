@@ -64,6 +64,7 @@ namespace HideAndSeek.Game.Net
         CarBatteryTake, // E at an open bonnet: take the battery
         CamBattery,     // E at a security room's power tray: connect / take out the battery
         CamSwitch,      // E at a security room's camera power switch
+        JoinDance,      // E near a player doing a group emote: join it (LocalPlayerController.GroupDance.cs)
     }
 
     /// <summary>
@@ -801,6 +802,8 @@ namespace HideAndSeek.Game.Net
                 Offer(PromptKind.DropPickup, dropPos + Vector3.up * 0.15f, dropText, dropD - 0.05f);
             }
 
+            GroupDancePrompt(eye, Offer);
+
             var mmL = MatchManager.Instance;
             if (phase == MatchPhase.Lobby && _p.Seat.Value < 0 && mmL != null && !_p.Busy.Value && mmL.ArcadeCabOf(_p.NetworkObjectId) < 0)
             {
@@ -1144,6 +1147,13 @@ namespace HideAndSeek.Game.Net
                     break;
                 case PromptKind.LobbyTv:
                     if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) LobbyTvVideo.OpenPanel();
+                    break;
+                case PromptKind.JoinDance:
+                    if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame)
+                    {
+                        _p.JoinGroupEmote(_danceTarget);
+                        _ignoreEThisFrame = true;
+                    }
                     break;
                 case PromptKind.Claude:
                     if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame)
