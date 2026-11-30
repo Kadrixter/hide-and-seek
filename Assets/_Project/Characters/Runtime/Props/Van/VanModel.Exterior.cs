@@ -16,8 +16,6 @@ namespace HideAndSeek.Characters
         static void AddExterior(VanLoft L, VanMesh m)
         {
             Bumpers(m);
-            FrontEnd(m);
-            TailLamps(m);
             HoodSeam(L, m);
             RoofKit(L, m);
             SideBits(L, m);
@@ -36,10 +34,9 @@ namespace HideAndSeek.Characters
                 m.RoundSlab(new Vector3(s * 0.94f, 0.43f, 2.38f), new Vector3(0.3f, 0.28f, 0.12f), rot, 0.05f, MGrey, 3);
             }
             m.Box(new Vector3(0f, 0.47f, 2.585f), new Vector3(1.7f, 0.05f, 0.012f), Quaternion.identity, MTrim, 0.5f);
-            m.Box(new Vector3(0f, 0.36f, 2.584f), new Vector3(0.53f, 0.12f, 0.006f), Quaternion.identity, MDark, 0.2f);
-            m.DecalQuad(new Vector3(0.26f, 0.307f, 2.589f), new Vector3(-0.26f, 0.307f, 2.589f), new Vector3(-0.26f, 0.413f, 2.589f), new Vector3(0.26f, 0.413f, 2.589f), Vector3.forward, MPlate, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f));
+            Plate(m, new Vector3(0f, 0.385f, 2.594f), true);
             // scrape marks: a darker scuff on the front right corner
-            m.Box(new Vector3(0.78f, 0.35f, 2.58f), new Vector3(0.22f, 0.06f, 0.008f), Quaternion.Euler(0f, 0f, 6f), MDark, 0.2f);
+            m.Box(new Vector3(0.86f, 0.36f, 2.578f), new Vector3(0.12f, 0.05f, 0.008f), Quaternion.Euler(0f, 0f, 6f), MDark, 0.2f);
 
             // rear: sagging on the left (the bracket rusted through), a black step on top, the plate on the tailgate
             var sag = Quaternion.Euler(0f, 0f, -1.6f);
@@ -51,53 +48,24 @@ namespace HideAndSeek.Characters
             m.Box(new Vector3(0f, 0.132f, 0.01f), new Vector3(1.5f, 0.012f, 0.12f), Quaternion.identity, MTrim, 0.3f);
             for (float x = -0.7f; x <= 0.71f; x += 0.1f) m.Box(new Vector3(x, 0.14f, 0.01f), new Vector3(0.04f, 0.006f, 0.11f), Quaternion.identity, MDark, 0.4f);
             m.ClearFrame();
-            m.DecalQuad(new Vector3(-0.26f, 0.62f, ZR - 0.006f), new Vector3(0.26f, 0.62f, ZR - 0.006f), new Vector3(0.26f, 0.726f, ZR - 0.006f), new Vector3(-0.26f, 0.726f, ZR - 0.006f), Vector3.back, MPlate, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f));
-            m.Box(new Vector3(0f, 0.74f, ZR - 0.02f), new Vector3(0.14f, 0.03f, 0.04f), Quaternion.identity, MTrim, 0.4f); // plate lamp
-            for (int s = -1; s <= 1; s += 2) m.Cyl(new Vector3(s * 0.24f, 0.673f, ZR - 0.003f), new Vector3(s * 0.24f, 0.673f, ZR - 0.012f), 0.008f, MRust, 6);
+            Plate(m, new Vector3(0f, 0.69f, ZR - 0.0015f), false);
         }
 
-        static void FrontEnd(VanMesh m)
+        /// <summary>A fake number plate (VanArt.Plate) on a dark backing with two rusty screws; <paramref name="c"/> = back face centre.</summary>
+        static void Plate(VanMesh m, Vector3 c, bool front)
         {
-            float z = ZF;
-            // grille: frame, five slats, a blank round badge
-            m.Box(new Vector3(0f, 0.74f, z + 0.012f), new Vector3(0.86f, 0.26f, 0.025f), Quaternion.identity, MTrim, 0.3f);
-            for (int k = 0; k < 5; k++)
-                m.Box(new Vector3(0f, 0.645f + k * 0.047f, z + 0.03f), new Vector3(0.8f, 0.018f, 0.02f), Quaternion.Euler(-12f, 0f, 0f), MTrim, 0.5f);
-            m.Cyl(new Vector3(0f, 0.74f, z + 0.035f), new Vector3(0f, 0.74f, z + 0.05f), 0.055f, MChrome, 16);
-            m.Cyl(new Vector3(0f, 0.74f, z + 0.05f), new Vector3(0f, 0.74f, z + 0.054f), 0.043f, MInk, 16);
-            // headlamps: housing, reflector bowl, lens; amber indicator round the corner
+            const float hw = 0.18f, hh = 0.09f;
+            float dir = front ? 1f : -1f;
+            m.Box(c + new Vector3(0f, 0f, dir * 0.0015f), new Vector3(hw * 2f + 0.012f, hh * 2f + 0.012f, 0.003f), Quaternion.identity, MDark, 0.3f);
+            float z = c.z + dir * 0.0034f;
+            if (front)
+                m.DecalQuad(new Vector3(hw, c.y - hh, z), new Vector3(-hw, c.y - hh, z), new Vector3(-hw, c.y + hh, z), new Vector3(hw, c.y + hh, z), Vector3.forward, MPlate, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f));
+            else
+                m.DecalQuad(new Vector3(-hw, c.y - hh, z), new Vector3(hw, c.y - hh, z), new Vector3(hw, c.y + hh, z), new Vector3(-hw, c.y + hh, z), Vector3.back, MPlate, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f));
             for (int s = -1; s <= 1; s += 2)
             {
-                Vector3 c = new Vector3(s * 0.67f, 0.74f, z + 0.01f);
-                m.Box(c, new Vector3(0.4f, 0.24f, 0.03f), Quaternion.identity, MTrim, 0.3f);
-                m.Box(c + new Vector3(0f, 0f, 0.012f), new Vector3(0.36f, 0.2f, 0.012f), Quaternion.identity, MReflector, 0.2f);
-                m.Cyl(c + new Vector3(-s * 0.02f, 0f, 0.016f), c + new Vector3(-s * 0.02f, 0f, 0.03f), 0.05f, MChrome, 14);
-                m.Box(c + new Vector3(0f, 0f, 0.034f), new Vector3(0.37f, 0.21f, 0.008f), Quaternion.identity, MLens, 0.5f);
-                // lens ribs
-                for (int k = -3; k <= 3; k++) m.Box(c + new Vector3(k * 0.045f, 0f, 0.039f), new Vector3(0.004f, 0.19f, 0.003f), Quaternion.identity, MLens, 0.2f);
-                Vector3 ind = new Vector3(s * 0.905f, 0.74f, z - 0.02f);
-                m.Box(ind, new Vector3(0.09f, 0.22f, 0.07f), Quaternion.Euler(0f, s * 30f, 0f), MAmber, 0.5f);
-            }
-            // front plate bracket bolts, a dent in the grille frame (one slat pushed in)
-            m.Box(new Vector3(0.22f, 0.692f, z + 0.024f), new Vector3(0.18f, 0.02f, 0.02f), Quaternion.Euler(-30f, 0f, 4f), MTrim, 0.4f);
-        }
-
-        static void TailLamps(VanMesh m)
-        {
-            for (int s = -1; s <= 1; s += 2)
-            {
-                float x = s * 0.885f, z = ZR - 0.012f;
-                m.Box(new Vector3(x, 0.86f, z + 0.006f), new Vector3(0.13f, 0.5f, 0.03f), Quaternion.identity, MTrim, 0.3f);
-                m.Box(new Vector3(x, 1.03f, z - 0.004f), new Vector3(0.11f, 0.13f, 0.012f), Quaternion.identity, MAmber, 0.4f);
-                m.Box(new Vector3(x, 0.84f, z - 0.004f), new Vector3(0.11f, 0.24f, 0.012f), Quaternion.identity, MTail, 0.4f);
-                m.Box(new Vector3(x, 0.675f, z - 0.004f), new Vector3(0.11f, 0.08f, 0.012f), Quaternion.identity, MLens, 0.4f);
-                if (s < 0)
-                {
-                    // the cracked lens patched with red tape (and the crack showing as a dark line)
-                    m.Box(new Vector3(x + 0.005f, 0.86f, z - 0.0115f), new Vector3(0.12f, 0.035f, 0.002f), Quaternion.Euler(0f, 0f, 24f), MRedTape, 0.1f);
-                    m.Box(new Vector3(x - 0.01f, 0.8f, z - 0.0118f), new Vector3(0.11f, 0.03f, 0.002f), Quaternion.Euler(0f, 0f, -14f), MRedTape, 0.1f);
-                    m.Box(new Vector3(x + 0.02f, 0.93f, z - 0.011f), new Vector3(0.002f, 0.06f, 0.002f), Quaternion.Euler(0f, 0f, 30f), MInk, 0.1f);
-                }
+                Vector3 b = new Vector3(s * 0.13f, c.y + hh * 0.7f, z);
+                m.Cyl(b, b + new Vector3(0f, 0f, dir * 0.004f), 0.0075f, MRust, 8);
             }
         }
 
@@ -110,13 +78,30 @@ namespace HideAndSeek.Characters
             float u = RGB + 0.55f;
             for (int k = 0; k < n; k++)
             {
-                float z0 = Mathf.Lerp(ZCowlF + 0.005f, ZF - 0.03f, k / (float)n), z1 = Mathf.Lerp(ZCowlF + 0.005f, ZF - 0.03f, (k + 1) / (float)n);
+                float z0 = Mathf.Lerp(ZCowlF + 0.005f, ZF - 0.012f, k / (float)n), z1 = Mathf.Lerp(ZCowlF + 0.005f, ZF - 0.012f, (k + 1) / (float)n);
                 L.Sample(z0, u, out var p0, out var n0);
                 L.Sample(z1, u, out var p1, out var n1);
                 for (int s = -1; s <= 1; s += 2)
                 {
                     Vector3 a = new Vector3(p0.x * s, p0.y, p0.z), b = new Vector3(p1.x * s, p1.y, p1.z), na = new Vector3(n0.x * s, n0.y, n0.z);
                     Band(m, a, b, new Vector3(-s, 0f, 0f), na, 0.006f, 0.0008f, MSeam);
+                }
+            }
+            // the hood's front edge rolled over the nose, and the shut line under it on the front panel
+            {
+                var lip = new System.Collections.Generic.List<Vector3>();
+                const int nl = 12;
+                for (int k = -nl; k <= nl; k++)
+                {
+                    float uu = Mathf.Lerp(RC, RGB + 0.2f, Mathf.Abs(k) / (float)nl);
+                    L.Sample(ZF - 0.008f, uu, out var p, out _);
+                    lip.Add(new Vector3(k < 0 ? -p.x : p.x, p.y - 0.006f, ZF - 0.004f));
+                }
+                m.Tube(lip, 0.0105f, MPaint, 8);
+                for (int k = 0; k < lip.Count - 1; k++)
+                {
+                    Vector3 a0 = lip[k] + new Vector3(0f, -0.016f, 0.0045f), a1 = lip[k + 1] + new Vector3(0f, -0.016f, 0.0045f);
+                    m.FlatQuadAuto(a0, a1, a1 + Vector3.down * 0.004f, a0 + Vector3.down * 0.004f, Vector3.forward, MSeam);
                 }
             }
             for (int k = 0; k < 10; k++)
@@ -193,6 +178,21 @@ namespace HideAndSeek.Characters
             // front door sills (seen with a door open)
             for (int s = -1; s <= 1; s += 2)
                 m.BoxMinMax(new Vector3(s * 0.74f, 0.3f, ZDoorR + 0.01f), new Vector3(s * 0.985f, YFloor + 0.02f, AxleF - ArchR - 0.03f), MPaint, 0.3f);
+
+            // rolled lips round the wheel arches (painted, rusting with the arch)
+            foreach (float ax in new[] { AxleF, AxleR })
+            for (int sd = -1; sd <= 1; sd += 2)
+            {
+                var pts = new System.Collections.Generic.List<Vector3>();
+                for (int k = 0; k <= 28; k++)
+                {
+                    float a = Mathf.Lerp(-12f, 192f, k / 28f) * Mathf.Deg2Rad;
+                    float z = ax + Mathf.Cos(a) * (ArchR + 0.003f), y = WheelR + Mathf.Sin(a) * (ArchR + 0.003f);
+                    if (y < YBot(z) + 0.012f) continue;
+                    pts.Add(new Vector3(sd * (W(z) + 0.002f), y, z));
+                }
+                if (pts.Count > 1) m.Tube(pts, 0.011f, MPaint, 8);
+            }
 
             // fuel flap on the left behind the rear arch
             var fp = L.OnSide(-2.12f, 0.98f, RRk, RSh, out var fnn);
@@ -296,6 +296,18 @@ namespace HideAndSeek.Characters
                 Vector3 knob = new Vector3((kp.x - 0.06f) * s, kp.y + 0.03f, kp.z);
                 m.Cyl(knob - new Vector3(0f, 0.04f, 0f), knob, 0.007f, MDash, 6);
                 m.Sphere(knob, 0.012f, MDash);
+                // a round speaker low at the front of the door card, a bottle in the pocket
+                Vector3 spk = new Vector3(inner.x + s * 0.012f, 0.69f, z1 - 0.13f);
+                m.Cyl(spk, spk + iv * 0.008f, 0.062f, MDash, 20);
+                m.Cyl(spk + iv * 0.008f, spk + iv * 0.009f, 0.052f, MInk, 20);
+                for (int k = -3; k <= 3; k++) m.Box(spk + iv * 0.0095f + new Vector3(0f, k * 0.013f, 0f), new Vector3(0.001f, 0.004f, 0.095f * Mathf.Sqrt(1f - k * k / 12.5f)), Quaternion.identity, MDash, 0.1f);
+                if (s < 0f)
+                {
+                    Vector3 bt = inner + new Vector3(s * 0.005f, -0.24f, -0.22f);
+                    m.Cyl(bt, bt + new Vector3(0f, 0.2f, 0f), 0.032f, MLens, 12);
+                    m.Cyl(bt + new Vector3(0f, 0.2f, 0f), bt + new Vector3(0f, 0.25f, 0f), 0.032f, MLens, 12, true, 0.014f);
+                    m.Cyl(bt + new Vector3(0f, 0.25f, 0f), bt + new Vector3(0f, 0.265f, 0f), 0.0145f, MRed, 10);
+                }
             }
         }
     }

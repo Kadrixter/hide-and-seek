@@ -13,6 +13,8 @@ namespace HideAndSeek.Characters
         public readonly List<Vector3> V = new List<Vector3>();
         public readonly List<Vector3> N = new List<Vector3>();
         public readonly List<Vector2> U = new List<Vector2>();
+        /// <summary>Tangents straight from the box projection (the paint's bump map; never degenerate, unlike RecalculateTangents on clamped UVs).</summary>
+        public readonly List<Vector4> T = new List<Vector4>();
         private readonly List<int>[] _t;
 
         /// <summary>Car-space transform applied to every vertex added (parts built in their own frame).</summary>
@@ -51,7 +53,9 @@ namespace HideAndSeek.Characters
             n = Nr(n).normalized;
             V.Add(p);
             N.Add(n);
-            U.Add(VanAtlas.Uv(p, Nr(face)));
+            Vector3 fw = Nr(face);
+            U.Add(VanAtlas.Uv(p, fw));
+            T.Add(VanAtlas.Tangent(fw, n));
         }
 
         public void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, int slot)
@@ -107,6 +111,11 @@ namespace HideAndSeek.Characters
             V.Add(P(a)); V.Add(P(b)); V.Add(P(c)); V.Add(P(d));
             for (int k = 0; k < 4; k++) N.Add(Nr(n).normalized);
             U.Add(ua); U.Add(ub); U.Add(uc); U.Add(ud);
+            Vector3 ta = P(b) - P(a);
+            Vector3 tn = Nr(n).normalized;
+            ta = (ta - tn * Vector3.Dot(tn, ta)).normalized;
+            if (ta.sqrMagnitude < 0.5f) ta = Vector3.Cross(tn, Vector3.up).sqrMagnitude > 0.01f ? Vector3.Cross(tn, Vector3.up).normalized : Vector3.right;
+            for (int k = 0; k < 4; k++) T.Add(new Vector4(ta.x, ta.y, ta.z, 1f));
             var t = _t[slot];
             t.Add(i); t.Add(i + 1); t.Add(i + 2);
             t.Add(i); t.Add(i + 2); t.Add(i + 3);
@@ -255,6 +264,7 @@ namespace HideAndSeek.Characters
             m.SetUVs(0, U);
             m.subMeshCount = _t.Length;
             for (int i = 0; i < _t.Length; i++) m.SetTriangles(_t[i], i, false);
+            m.SetTangents(T);
             m.RecalculateBounds();
             HideAndSeek.Core.MeshNormalFix.Repair(m);
             m.UploadMeshData(false);

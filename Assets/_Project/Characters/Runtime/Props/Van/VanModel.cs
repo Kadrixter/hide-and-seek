@@ -22,11 +22,11 @@ namespace HideAndSeek.Characters
         internal const int MPaint = 0, MGlass = 1, MTrim = 2, MUnder = 3, MChrome = 4, MLens = 5, MTail = 6, MAmber = 7, MGrey = 8,
             MPlate = 9, MTyre = 10, MSteel = 11, MHubcap = 12, MFabric = 13, MDash = 14, MFloor = 15, MHeadliner = 16, MPanel = 17,
             MFoam = 18, MRust = 19, MGauge = 20, MTape = 21, MRedTape = 22, MMirror = 23, MSeam = 24, MReflector = 25, MDark = 26,
-            MInk = 27, MCarpet = 28, Slots = 29;
+            MInk = 27, MCarpet = 28, MAlloy = 29, MPolish = 30, MLug = 31, MWood = 32, MPaper = 33, MRed = 34, MCeramic = 35, MGreen = 36, Slots = 37;
 
         /// <summary>Seats: 0 driver, 1 front passenger, then rows 2..4 left / right.</summary>
         public const int SeatCount = 8;
-        public const float SeatX = 0.44f, SeatTop = 0.66f;
+        public const float SeatX = 0.44f, SeatTop = 0.66f - SeatDrop;
         static readonly float[] RowZ = { 0.82f, -0.25f, -1.12f, -1.98f };
 
         /// <summary>Seat pan point (centre of the cushion top under the pelvis) in car space; +Z forward.</summary>
@@ -34,14 +34,14 @@ namespace HideAndSeek.Characters
         {
             int row = seat / 2;
             float x = seat % 2 == 0 ? -SeatX : SeatX;
-            return new Vector3(x, SeatTop + (row == 0 ? 0.02f : 0f), RowZ[row]);
+            return new Vector3(x, SeatTop, RowZ[row]);
         }
 
         /// <summary>Hinge line of a front door (car space, closed): left = driver.</summary>
         public static Vector3 HingePoint(bool left) => new Vector3(left ? -0.985f : 0.985f, 0.8f, ZDoorF - 0.03f);
 
         /// <summary>Car-space key / ignition point and the steering wheel hub.</summary>
-        public static readonly Vector3 WheelHub = new Vector3(-SeatX, 1.25f, 1.2f);
+        public static readonly Vector3 WheelHub = new Vector3(-SeatX, 1.19f, 1.21f);
         public const float WheelRim = 0.195f;
         /// <summary>Tilt of the steering wheel plane from vertical (its top leans forward; the column runs forward and down).</summary>
         public const float WheelTilt = 38f;
@@ -59,12 +59,12 @@ namespace HideAndSeek.Characters
             /// <summary>Front steering pivots (R, L).</summary>
             public readonly Transform[] Steer = new Transform[2];
             public readonly Transform[] Seats = new Transform[SeatCount];
-            public Transform WiperL, WiperR, FoldSeat;
+            public Transform WiperL, WiperR, FoldSeat, CatPaw;
             public Material HeadGlow, TailGlow, BrakeGlow, DomeGlow, DashGlow;
             public Light Dome;
         }
 
-        static Mesh _body, _doorFL, _doorFR, _slide, _wheelR, _wheelL, _wheelBareL, _steer, _key, _wiper;
+        static Mesh _body, _doorFL, _doorFR, _slide, _wheelR, _wheelL, _wheelBareL, _steer, _key, _wiper, _catPaw;
         static Mesh _glowHead, _glowTail, _glowBrake, _glowDome, _glowDash;
         static Material[] _mats;
         static VanLoft _loft;
@@ -126,6 +126,10 @@ namespace HideAndSeek.Characters
             p.WiperR.localPosition = WiperPivot(false);
             Renderer("Arm", p.WiperR, _wiper, layer).localRotation = WiperRest;
 
+            p.CatPaw = Node("CatPaw", p.Body, layer);
+            p.CatPaw.localPosition = CatAt + CatPawPivot;
+            Renderer("Paw", p.CatPaw, _catPaw, layer).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+
             for (int s = 0; s < SeatCount; s++)
             {
                 var t = Node("Seat" + s, p.Body, layer);
@@ -145,7 +149,7 @@ namespace HideAndSeek.Characters
             GlowRenderer("DashGlow", p.Body, _glowDash, p.DashGlow, layer);
 
             var dome = Node("DomeLight", p.Body, layer);
-            dome.localPosition = new Vector3(0f, 1.9f, -0.45f);
+            dome.localPosition = new Vector3(0f, YRoof(-0.45f) - 0.14f, -0.45f);
             p.Dome = dome.gameObject.AddComponent<Light>();
             p.Dome.type = LightType.Point;
             p.Dome.range = 3.4f;
@@ -170,8 +174,10 @@ namespace HideAndSeek.Characters
             var sl = new VanMesh(Slots);
             EmitShell(_loft, body, dfl, dfr, sl);   // VanModel.Body.cs
             AddExterior(_loft, body);               // VanModel.Exterior.cs
+            AddLamps(body);                         // VanModel.Lamps.cs
             AddDoorDetails(_loft, dfl, dfr, sl);    // VanModel.Exterior.cs
             AddInterior(_loft, body);               // VanModel.Interior.cs
+            AddCabinClutter(body);                  // VanModel.Cabin.cs
             _body = body.ToMesh("Van_Body");
             _doorFL = dfl.ToMesh("Van_DoorFL");
             _doorFR = dfr.ToMesh("Van_DoorFR");
@@ -181,7 +187,8 @@ namespace HideAndSeek.Characters
             _wheelBareL = BuildWheel(-1f, false);
             _steer = BuildSteeringWheel();           // VanModel.Interior.cs
             _key = BuildKey();
-            _wiper = BuildWiper();                   // VanModel.Exterior.cs
+            _wiper = BuildWiper();                   // VanModel.Wheels.cs
+            _catPaw = BuildCatPaw();                 // VanModel.Cabin.cs
             BuildGlows(_loft, out _glowHead, out _glowTail, out _glowBrake, out _glowDome, out _glowDash);
         }
 
@@ -231,7 +238,7 @@ namespace HideAndSeek.Characters
             {
                 if (_mats != null && _mats[0] != null) return _mats;
                 _mats = new Material[Slots];
-                _mats[MPaint] = Mat("VanPaint", Color.white, 0.32f, 0.08f, VanAtlas.Paint);
+                _mats[MPaint] = PaintMat();
                 _mats[MGlass] = GlassMat();
                 _mats[MTrim] = Mat("VanTrim", new Color(0.045f, 0.045f, 0.048f), 0.25f, 0f);
                 _mats[MUnder] = Mat("VanUnder", new Color(0.05f, 0.04f, 0.035f), 0.08f, 0f);
@@ -244,7 +251,7 @@ namespace HideAndSeek.Characters
                 _mats[MTyre] = Mat("VanTyre", new Color(0.05f, 0.05f, 0.052f), 0.15f, 0f);
                 _mats[MSteel] = Mat("VanSteelRim", new Color(0.12f, 0.115f, 0.11f), 0.3f, 0.5f);
                 _mats[MHubcap] = Mat("VanHubcap", new Color(0.55f, 0.56f, 0.57f), 0.5f, 0.6f);
-                _mats[MFabric] = Mat("VanFabric", Color.white, 0.05f, 0f, VanArt.Fabric, 70f);
+                _mats[MFabric] = Mat("VanFabric", Color.white, 0.05f, 0f, VanArt.Fabric, 21f);
                 _mats[MDash] = Mat("VanDash", new Color(0.085f, 0.085f, 0.09f), 0.28f, 0f);
                 _mats[MFloor] = Mat("VanFloor", new Color(0.06f, 0.06f, 0.062f), 0.22f, 0f, VanArt.Ribs, 30f);
                 _mats[MHeadliner] = Mat("VanHeadliner", new Color(0.52f, 0.5f, 0.46f), 0.05f, 0f, VanArt.Stains, 1f);
@@ -260,6 +267,14 @@ namespace HideAndSeek.Characters
                 _mats[MDark] = Mat("VanDarkMetal", new Color(0.09f, 0.085f, 0.08f), 0.25f, 0.4f);
                 _mats[MInk] = Mat("VanInk", new Color(0.02f, 0.02f, 0.025f), 0.2f, 0f);
                 _mats[MCarpet] = Mat("VanCarpet", new Color(0.16f, 0.16f, 0.17f), 0.02f, 0f);
+                _mats[MAlloy] = Mat("VanRimBronze", new Color(0.5f, 0.38f, 0.2f), 0.58f, 0.85f);
+                _mats[MPolish] = Mat("VanRimLip", new Color(0.74f, 0.74f, 0.72f), 0.78f, 1f);
+                _mats[MLug] = Mat("VanLugNut", new Color(0.62f, 0.04f, 0.03f), 0.65f, 0.7f);
+                _mats[MWood] = Mat("VanWood", new Color(0.36f, 0.2f, 0.09f), 0.55f, 0f);
+                _mats[MPaper] = Mat("VanPaper", new Color(0.8f, 0.78f, 0.72f), 0.08f, 0f);
+                _mats[MRed] = Mat("VanRedPlastic", new Color(0.62f, 0.05f, 0.04f), 0.5f, 0f);
+                _mats[MCeramic] = Mat("VanCeramic", new Color(0.92f, 0.9f, 0.86f), 0.82f, 0f);
+                _mats[MGreen] = Mat("VanGreen", new Color(0.12f, 0.42f, 0.16f), 0.35f, 0f);
                 return _mats;
             }
         }
@@ -274,6 +289,27 @@ namespace HideAndSeek.Characters
             {
                 m.mainTexture = tex;
                 m.mainTextureScale = new Vector2(tile, tile);
+            }
+            return m;
+        }
+
+        /// <summary>The paint atlas with its bump (rust pitting, blisters, dents, scratches) and gloss (rust and grime matte).</summary>
+        static Material PaintMat()
+        {
+            var m = Mat("VanPaint", Color.white, 0.5f, 0f, VanAtlas.Paint);
+            if (m.HasProperty("_BumpMap"))
+            {
+                m.SetTexture("_BumpMap", VanAtlas.Normal);
+                m.SetFloat("_BumpScale", 1f);
+                m.EnableKeyword("_NORMALMAP");
+            }
+            if (m.HasProperty("_MetallicGlossMap"))
+            {
+                m.SetTexture("_MetallicGlossMap", VanAtlas.Gloss);
+                m.SetFloat("_GlossMapScale", 1f);
+                m.EnableKeyword("_METALLICGLOSSMAP");
+                // the same keyword set as the lobby asphalt, so the player build keeps this Standard variant
+                m.EnableKeyword("_DETAIL_MULX2");
             }
             return m;
         }

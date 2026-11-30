@@ -59,8 +59,8 @@ namespace HideAndSeek.Game.Cinematics
                     var head = mate.P.Body.Head;
                     pos = head.position + head.rotation * new Vector3(0f, 0.26f, 0.1f);
                 }
-                else pos = C(new Vector3(0.42f, 1.62f, 0.82f));
-                look = C(Vector3.Lerp(key + new Vector3(0.0f, 0.06f, -0.06f), new Vector3(-0.44f, 1.45f, 0.95f), 0.32f));
+                else pos = C(new Vector3(0.42f, 1.62f - VanModel.SeatDrop, 0.82f));
+                look = C(Vector3.Lerp(key + new Vector3(0.0f, 0.06f, -0.06f), new Vector3(-0.44f, 1.45f - VanModel.SeatDrop, 0.95f), 0.32f));
                 fov = 56f;
                 shake = _rig.Crank * 0.25f;
             }
@@ -69,7 +69,7 @@ namespace HideAndSeek.Game.Cinematics
                 // E: from the dash, looking back at everybody while the starter grinds; the lights pulse.
                 float k = CineKit.S(t, VanLobbyTimeline.ShotE, VanLobbyTimeline.ShotF(crank));
                 // high up at the windscreen's top edge (beside the mirror), down the van over the heads
-                pos = C(Vector3.Lerp(new Vector3(0.0f, 1.945f, 0.74f), new Vector3(0.0f, 1.94f, 0.7f), k));
+                pos = C(Vector3.Lerp(new Vector3(0.0f, 1.945f - VanModel.RoofDrop, 0.74f), new Vector3(0.0f, 1.94f - VanModel.RoofDrop, 0.7f), k));
                 look = C(new Vector3(0.0f, 1.0f, -2.0f));
                 fov = 80f;
                 shake = _rig.Crank * 0.35f;
@@ -151,7 +151,7 @@ namespace HideAndSeek.Game.Cinematics
         {
             bool inside = t >= VanLobbyTimeline.ShotD && t < VanLobbyTimeline.ShotF(_pack.Crank);
             bool keyShot = t >= VanLobbyTimeline.ShotD && t < VanLobbyTimeline.ShotE;
-            _fill.transform.position = keyShot ? C(new Vector3(-0.12f, 1.42f, 0.95f)) : C(new Vector3(0.05f, 1.75f, -0.6f));
+            _fill.transform.position = keyShot ? C(new Vector3(-0.12f, 1.42f, 0.95f)) : C(new Vector3(0.05f, 1.75f - VanModel.RoofDrop, -0.6f));
             float pulse = VanLobbyTimeline.Cranking(_pack.Crank, t) ? 0.45f + 0.55f * Pulse(t) : 1f;
             _fill.intensity = (inside ? 1.1f : 0.25f) * pulse;
             Vector3 rimFrom = C(new Vector3(3.5f, 4.2f, -3.5f));

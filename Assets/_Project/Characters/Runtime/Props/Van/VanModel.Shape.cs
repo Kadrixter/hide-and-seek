@@ -28,7 +28,9 @@ namespace HideAndSeek.Characters
         public const float HalfW = 1.0f;
 
         // ---- inside
-        public const float YFloor = 0.5f, ZDash = 1.5f, ZInR = -2.42f;
+        /// <summary>The floor and the seats came down with the roof so the blocky heads still clear the headliner.</summary>
+        public const float SeatDrop = 0.1f;
+        public const float YFloor = 0.5f - SeatDrop, ZDash = 1.5f, ZInR = -2.42f;
 
         // ---- ring indices of a half section
         internal const int RBC = 0, RWI = 1, RWT = 2, RLip = 3, RRk = 4, RLow = 5, RMax = 6, RSh = 7, RGB = 8, RGM = 9, RGT = 10, RRE = 11, RRM = 12, RC = 13;
@@ -65,8 +67,12 @@ namespace HideAndSeek.Characters
         internal static float W(float z) => Smooth(KW, z);
         internal static float YBot(float z) => Smooth(KBot, z);
         internal static float YBelt(float z) => Smooth(KBelt, z);
-        internal static float YRoof(float z) => Mathf.Max(Smooth(KRoof, z), YBelt(z) + 0.004f);
+        /// <summary>How much the roof was brought down from the first cut (the van looked too tall); fades out down the windscreen.</summary>
+        public const float RoofDrop = 0.08f;
+        internal static float YRoof(float z) => Mathf.Max(Smooth(KRoof, z) - RoofDrop * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(ZRoofF, 1.32f, z))), YBelt(z) + 0.004f);
         internal static float RoofW(float z) => Smooth(KRoofW, z);
+        /// <summary>Height of the headliner over the centre line at z (inside the cabin).</summary>
+        public static float RoofInside(float z) => YRoof(z) - 0.06f;
 
         /// <summary>Top of the wheel opening at z (-inf outside the arches).</summary>
         internal static float ArchTop(float z)

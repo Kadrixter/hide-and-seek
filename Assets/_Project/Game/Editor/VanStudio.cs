@@ -70,6 +70,7 @@ namespace HideAndSeek.Game.Editor
             var parts = VanModel.Create(null, 0);
             Debug.Log($"[VanStudio] van built in {(Time.realtimeSinceStartup - t0) * 1000f:0} ms");
             var rig = parts.Root.GetComponent<VanRig>();
+            if (Array.IndexOf(args, "-vandebug") >= 0) DebugNose(parts);
 
             var cam = new GameObject("StudioCam").AddComponent<Camera>();
             cam.nearClipPlane = 0.02f;
@@ -120,6 +121,20 @@ namespace HideAndSeek.Game.Editor
             View("13_mirror_tape", 120f, 10f, 1.6f, new Vector3(-1.15f, 1.3f, 1.4f), 30f);
             View("14_windscreen", 175f, 22f, 3.2f, new Vector3(0f, 1.5f, 1.2f), 34f);
             View("15_rear_window", 0f, 8f, 3f, new Vector3(0f, 1.45f, -2.48f), 34f);
+            View("16_hood_low", 175f, -2f, 2.4f, new Vector3(0f, 0.95f, 2.4f), 34f);
+            View("17_hood_top", 170f, 35f, 2.2f, new Vector3(0f, 1.05f, 2.0f), 40f);
+            View("16b_hood_lip", 155f, 4f, 0.75f, new Vector3(0.3f, 0.9f, 2.48f), 34f);
+            View("16c_hood_side", 95f, 2f, 0.9f, new Vector3(-0.5f, 0.92f, 2.42f), 34f);
+            View("18_arch_front", 95f, 4f, 1.6f, new Vector3(-1f, 0.5f, 1.6f), 40f);
+            View("19_arch_rear_low", 60f, -4f, 1.7f, new Vector3(-1f, 0.45f, -1.6f), 40f);
+            View("24_rim_close", -95f, 0f, 1.0f, new Vector3(1.0f, 0.34f, 1.6f), 34f);
+            View("25_rim_curbed", 92f, 2f, 1.0f, new Vector3(-1.0f, 0.34f, -1.6f), 34f);
+            View("26_headlamp3d", 150f, 10f, 1.0f, new Vector3(0.67f, 0.74f, 2.5f), 34f);
+            View("27_fog_bumper", 165f, 5f, 1.4f, new Vector3(0.3f, 0.4f, 2.6f), 34f);
+            View("28_tail3d", 25f, 8f, 0.9f, new Vector3(-0.88f, 0.86f, -2.5f), 34f);
+            View("29_plate_rear", 0f, 5f, 1.2f, new Vector3(0f, 0.7f, -2.5f), 30f);
+            View("39_plate_front", 180f, 5f, 1.2f, new Vector3(0f, 0.4f, 2.6f), 30f);
+            View("51_wheels_side", -90f, 2f, 3.2f, new Vector3(1f, 0.4f, 0f), 50f);
 
             // doors open
             rig.DoorL = 1f; rig.DoorR = 1f; rig.Slide = 1f; rig.Dome = 1f; rig.Dash = 1f; rig.Head = true; rig.Tail = true;
@@ -128,6 +143,14 @@ namespace HideAndSeek.Game.Editor
             View("21_doors_right", -60f, 8f, 7.5f);
             View("22_driver_door", 125f, 6f, 3.2f, new Vector3(-1.1f, 1.0f, 0.9f), 40f);
             View("23_slide_open", -75f, 6f, 3.6f, new Vector3(0.9f, 1.0f, -0.4f), 44f);
+            Eye("43_dash_cat", new Vector3(0.0f, 1.45f, 0.95f), new Vector3(0.1f, 1.15f, 1.45f), 50f);
+            Eye("44_visor", new Vector3(-0.2f, 1.45f, 0.4f), new Vector3(-0.42f, 1.72f, 0.8f), 55f);
+            Eye("45_door_card", new Vector3(-1.75f, 1.25f, -0.25f), new Vector3(-1.45f, 0.85f, 0.95f), 50f);
+            Eye("46_seats_row", new Vector3(0.0f, 1.5f, 1.1f), new Vector3(0f, 0.9f, -1.5f), 70f);
+            Eye("47_cargo", new Vector3(0.0f, 1.4f, -1.3f), new Vector3(0f, 0.6f, -2.4f), 70f);
+            Eye("48_cb_radio", new Vector3(0.35f, 1.05f, 0.9f), new Vector3(0.15f, 0.82f, 1.38f), 50f);
+            Eye("49_ceiling", new Vector3(0f, 1.1f, 0.3f), new Vector3(0f, 1.9f, -0.6f), 70f);
+            Eye("52_seat_rails", new Vector3(0.9f, 1.3f, 0.5f), new Vector3(0.2f, 0.9f, -1.0f), 60f);
 
             // passengers
             var nicks = new[] { "Kierowca", "Ola", "Bartek", "Zosia", "Kuba", "Ewa", "Tomek", "Ania" };
@@ -141,6 +164,9 @@ namespace HideAndSeek.Game.Editor
                 var look = new VanSeating.Look { Yaw = s == 3 ? 35f : s == 4 ? -20f : 0f, Pitch = s == 6 ? -8f : 0f };
                 var sp = VanSeating.SeatPose(s, seat, s == 0 ? parts.SteeringWheel : null, look);
                 VanSeating.ToRoot(sp, seat, go.transform).Apply(body);
+                float top = float.NegativeInfinity;
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) top = Mathf.Max(top, r.bounds.max.y);
+                Debug.Log($"[VanStudio] seat {s} head top {top:0.000}, roof inside {VanModel.RoofInside(seat.localPosition.z):0.000}, clearance {VanModel.RoofInside(seat.localPosition.z) - top:0.000}");
             }
             // key shot candidates: the driver reaching the key (seat 0 again, the right hand on it)
             {
@@ -176,7 +202,33 @@ namespace HideAndSeek.Game.Editor
             Pose();
             View("37_closed_full", 140f, 10f, 8.5f);
             View("38_night_side", 70f, 6f, 6f, null, 40f);
+            rig.Brake = true;
+            Pose();
+            View("53_lamps_front", 160f, 6f, 5f, null, 40f);
+            View("54_lamps_rear", -20f, 6f, 5f, null, 40f);
             Debug.Log($"[VanStudio] shots in {outDir}");
+        }
+
+        /// <summary>Lists the body triangles just under the hood's front edge (slot, centre, normal) - finding stray strips.</summary>
+        static void DebugNose(VanModel.Parts parts)
+        {
+            var mesh = parts.Body.Find("Shell").GetComponent<MeshFilter>().sharedMesh;
+            var v = mesh.vertices;
+            var n = mesh.normals;
+            var hist = new System.Collections.Generic.Dictionary<string, int>();
+            for (int sm = 0; sm < mesh.subMeshCount; sm++)
+            {
+                var tri = mesh.GetTriangles(sm);
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    Vector3 c = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f;
+                    if (c.z < 2.44f || c.y < 0.865f || c.y > 0.95f || Mathf.Abs(c.x) > 0.8f) continue;
+                    Vector3 nn = (n[tri[i]] + n[tri[i + 1]] + n[tri[i + 2]]).normalized;
+                    string key = $"slot {sm} z {c.z:0.000} y {c.y:0.00} n ({nn.x:0.0},{nn.y:0.0},{nn.z:0.0})";
+                    hist[key] = hist.TryGetValue(key, out int k) ? k + 1 : 1;
+                }
+            }
+            foreach (var kv in hist) Debug.Log("[VanNose] " + kv.Key + " x" + kv.Value);
         }
 
         static void Render(Camera cam, string path)

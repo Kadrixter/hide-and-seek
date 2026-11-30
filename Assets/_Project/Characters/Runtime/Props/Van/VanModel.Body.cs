@@ -150,7 +150,7 @@ namespace HideAndSeek.Characters
         // ================================================================ tailgate face
 
         /// <summary>The rear window opening on the tailgate face (half width, bottom, top).</summary>
-        const float RearWinX = 0.78f, RearWinB = 1.13f, RearWinT = 1.8f;
+        const float RearWinX = 0.78f, RearWinB = 1.13f, RearWinT = 1.8f - RoofDrop;
 
         static void RearFace(VanLoft L, VanMesh m)
         {
@@ -223,19 +223,32 @@ namespace HideAndSeek.Characters
                 m.Box(new Vector3(s * 0.55f, tgT + 0.015f, z - 0.012f), new Vector3(0.1f, 0.035f, 0.025f), Quaternion.identity, MDark, 0.4f);
         }
 
+        /// <summary>The flat nose under the hood lip, with the grille and headlamp openings left open (VanModel.Lamps.cs fills them).</summary>
         static void FrontFace(VanLoft L, VanMesh m)
         {
             int j = L.Stations - 1;
             float yb = L.S[j][RBC].y, yTop = L.S[j][RC].y;
             var ys = new List<float> { yb, yTop };
+            foreach (var o in FrontOpenings) { ys.Add(o.z); ys.Add(o.w); }
             for (float y = yb; y < yTop; y += 0.05f) ys.Add(y);
             ys.Sort();
+            var cuts = new List<Vector2>();
             for (int k = 0; k < ys.Count - 1; k++)
             {
                 float y0 = ys[k], y1 = ys[k + 1];
                 if (y1 - y0 < 0.002f) continue;
-                float x0 = L.XAt(j, y0, RWI, RC), x1 = L.XAt(j, y1, RWI, RC);
-                m.FlatQuadAuto(new Vector3(-x0, y0, ZF), new Vector3(x0, y0, ZF), new Vector3(x1, y1, ZF), new Vector3(-x1, y1, ZF), Vector3.forward, MPaint);
+                float x0 = L.XAt(j, y0, RWI, RC), x1 = L.XAt(j, y1, RWI, RC), ym = (y0 + y1) * 0.5f;
+                cuts.Clear();
+                foreach (var o in FrontOpenings) if (ym > o.z && ym < o.w) cuts.Add(new Vector2(o.x, o.y));
+                cuts.Sort((p, q) => p.x.CompareTo(q.x));
+                // runs of paint between the openings; the outer ends follow the body's outline
+                float la0 = -x0, la1 = -x1;
+                foreach (var c in cuts)
+                {
+                    m.FlatQuadAuto(new Vector3(la0, y0, ZF), new Vector3(c.x, y0, ZF), new Vector3(c.x, y1, ZF), new Vector3(la1, y1, ZF), Vector3.forward, MPaint);
+                    la0 = la1 = c.y;
+                }
+                m.FlatQuadAuto(new Vector3(la0, y0, ZF), new Vector3(x0, y0, ZF), new Vector3(x1, y1, ZF), new Vector3(la1, y1, ZF), Vector3.forward, MPaint);
             }
         }
     }

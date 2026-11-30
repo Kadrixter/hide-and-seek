@@ -291,7 +291,7 @@ namespace HideAndSeek.Game.Cinematics
             if (climb > 0f)
             {
                 var q = p;
-                q.SolveArm(1, root.InverseTransformPoint(V(new Vector3(-0.86f, 1.82f, 0.98f))), new Vector3(-1f, -0.3f, -0.4f));
+                q.SolveArm(1, root.InverseTransformPoint(V(new Vector3(-0.86f, 1.82f - VanModel.RoofDrop, 0.98f))), new Vector3(-1f, -0.3f, -0.4f));
                 CharacterPose.LerpArm(ref p, q, 1, climb);
                 float k = Mathf.InverseLerp(VanLobbyTimeline.StepIn, VanLobbyTimeline.Seated, t);
                 if (k < 0.5f)

@@ -147,8 +147,8 @@ namespace HideAndSeek.Characters
             // ---- lamps
             float hp = Mathf.Clamp01(HeadPower);
             p.HeadGlow.color = Head ? new Color(1f, 0.93f, 0.78f) * (0.35f + 0.65f * hp) : new Color(0f, 0f, 0f, 0f);
-            p.TailGlow.color = Tail ? new Color(0.75f, 0.05f, 0.04f, 0.9f) : new Color(0f, 0f, 0f, 0f);
-            p.BrakeGlow.color = Brake ? new Color(1f, 0.12f, 0.08f, 1f) : new Color(0f, 0f, 0f, 0f);
+            p.TailGlow.color = Tail ? new Color(0.8f, 0.06f, 0.04f, 0.72f) : new Color(0f, 0f, 0f, 0f);
+            p.BrakeGlow.color = Brake ? new Color(1f, 0.14f, 0.09f, 0.88f) : new Color(0f, 0f, 0f, 0f);
             p.DomeGlow.color = Dome > 0.01f ? new Color(1f, 0.86f, 0.6f, Dome) : new Color(0f, 0f, 0f, 0f);
             p.DashGlow.color = Dash > 0.01f ? new Color(0.45f, 1f, 0.55f, 0.22f * Dash) : new Color(0f, 0f, 0f, 0f);
             foreach (var l in new[] { _spotL, _spotR })
@@ -160,6 +160,9 @@ namespace HideAndSeek.Characters
             _tailLight.intensity = Brake ? 1.2f : 0.45f;
             p.Dome.enabled = Dome > 0.01f;
             p.Dome.intensity = Dome * 0.9f;
+
+            // ---- the lucky cat on the dash waves forever (battery)
+            if (p.CatPaw != null) p.CatPaw.localRotation = Quaternion.Euler(-10f + 28f * Mathf.Sin(_t * 7.2f), 0f, 0f);
 
             // ---- air freshener: a pendulum driven by the body's motion
             if (_tree != null && dt > 0f)

@@ -158,7 +158,7 @@ namespace HideAndSeek.Game.Cinematics
         void UpdateLights(float t)
         {
             bool inside = t >= ArrivalTimeline.ShotC && t < ArrivalTimeline.ShotC2;
-            _fill.transform.position = W(new Vector3(0.05f, 1.75f, 0.2f));
+            _fill.transform.position = W(new Vector3(0.05f, 1.75f - VanModel.RoofDrop, 0.2f));
             _fill.intensity = inside ? 0.8f : 0.0f;
             _fill.enabled = inside;
             _gateFill.intensity = t >= ArrivalTimeline.ShotC2 ? 0.7f : 0f;

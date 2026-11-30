@@ -164,7 +164,7 @@ namespace HideAndSeek.Game.Cinematics
                 p.Head = Quaternion.Slerp(p.Head, Quaternion.Euler(18f, 0f, 0f), duck);
                 p.PelvisPos += new Vector3(0f, -0.12f * duck, 0f);
                 var q = p;
-                q.SolveArm(r.Seat == 0 ? 1 : 0, root.InverseTransformPoint(W(new Vector3(r.Seat == 0 ? -0.95f : 0.95f, 1.75f, r.Seat >= 2 ? 0.25f : 0.5f))), new Vector3(r.Seat == 0 ? -1f : 1f, -0.3f, 0f));
+                q.SolveArm(r.Seat == 0 ? 1 : 0, root.InverseTransformPoint(W(new Vector3(r.Seat == 0 ? -0.95f : 0.95f, 1.75f - VanModel.RoofDrop, r.Seat >= 2 ? 0.25f : 0.5f))), new Vector3(r.Seat == 0 ? -1f : 1f, -0.3f, 0f));
                 CharacterPose.LerpArm(ref p, q, r.Seat == 0 ? 1 : 0, duck);
                 return p;
             }

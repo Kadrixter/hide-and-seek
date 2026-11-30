@@ -17,17 +17,17 @@ namespace HideAndSeek.Characters
             // floor (rubber), the front step up into the footwell, the toe board and the firewall
             m.BoxMinMax(new Vector3(-0.93f, YFloor - 0.03f, ZInR), new Vector3(0.93f, YFloor, ZDash), MFloor, 0.1f);
             m.BoxMinMax(new Vector3(-0.92f, YFloor, 1.42f), new Vector3(0.92f, YFloor + 0.06f, ZDash + 0.05f), MCarpet, 0.2f);
-            m.Box(new Vector3(0f, 0.68f, 1.5f), new Vector3(1.84f, 0.38f, 0.04f), Quaternion.Euler(-35f, 0f, 0f), MCarpet, 0.2f);
+            m.Box(new Vector3(0f, YFloor + 0.2f, 1.5f), new Vector3(1.84f, 0.5f, 0.04f), Quaternion.Euler(-35f, 0f, 0f), MCarpet, 0.2f);
             Dashboard(m);
             for (int s = 0; s < SeatCount; s++) Seat(m, s);
             // wheel tubs over the rear wheels, carpeted
             for (int s = -1; s <= 1; s += 2)
-                m.RoundSlab(new Vector3(s * 0.83f, YFloor + 0.13f, AxleR), new Vector3(0.24f, 0.26f, 0.86f), Quaternion.Euler(0f, 0f, 0f), 0.08f, MCarpet, 3);
+                m.RoundSlab(new Vector3(s * 0.83f, (YFloor + 0.78f) * 0.5f, AxleR), new Vector3(0.24f, 0.78f - YFloor, 0.86f), Quaternion.identity, 0.08f, MCarpet, 3);
             Headliner(L, m);
             Mirror(m);
             Rubbish(m);
             // grab handles over the front doors and the sliding door
-            foreach (var g in new[] { new Vector3(-0.86f, 1.83f, 0.95f), new Vector3(0.86f, 1.83f, 0.95f), new Vector3(0.86f, 1.8f, -0.3f) })
+            foreach (var g in new[] { new Vector3(-0.86f, 1.83f - RoofDrop, 0.95f), new Vector3(0.86f, 1.83f - RoofDrop, 0.95f), new Vector3(0.86f, 1.8f - RoofDrop, -0.3f) })
             {
                 float s = Mathf.Sign(g.x);
                 m.Tube(new[] { g + new Vector3(0f, 0.04f, -0.11f), g + new Vector3(-s * 0.035f, -0.01f, -0.09f), g + new Vector3(-s * 0.04f, -0.02f, 0f),
@@ -66,14 +66,14 @@ namespace HideAndSeek.Characters
             Vector3 gb = new Vector3(-0.14f, 0.85f, 1.36f);
             m.Cyl(gb, gb + new Vector3(0.02f, 0.05f, -0.03f), 0.04f, MDark, 10, true, 0.03f);
             m.Cyl(gb + new Vector3(0.02f, 0.05f, -0.03f), gb + new Vector3(0.05f, 0.12f, -0.26f), 0.009f, MChrome, 6);
-            m.Sphere(gb + new Vector3(0.05f, 0.13f, -0.27f), 0.028f, MInk);
+            m.Sphere(gb + new Vector3(0.05f, 0.13f, -0.27f), 0.028f, MWood, 14, 8);
             Vector3 col0 = WheelHub + new Vector3(0f, -0.07f, 0.11f), col1 = new Vector3(-SeatX, 0.99f, 1.45f);
             m.Cyl(col0, col1, 0.045f, MDash, 10, true, 0.06f);
             float[] px = { -0.58f, -0.44f, -0.32f };
             for (int k = 0; k < 3; k++)
             {
-                Vector3 pd = new Vector3(px[k], 0.6f, 1.38f);
-                m.Cyl(pd + new Vector3(0f, 0.3f, 0.05f), pd, 0.009f, MDark, 6);
+                Vector3 pd = new Vector3(px[k], YFloor + 0.12f, 1.38f);
+                m.Cyl(pd + new Vector3(0f, 0.36f, 0.05f), pd, 0.009f, MDark, 6);
                 m.Box(pd, new Vector3(k == 2 ? 0.05f : 0.07f, k == 2 ? 0.14f : 0.06f, 0.015f), Quaternion.Euler(-28f, 0f, 0f), MTrim, 0.4f);
             }
             Vector3 hb = new Vector3(-0.02f, YFloor + 0.2f, 0.72f);
@@ -81,7 +81,7 @@ namespace HideAndSeek.Characters
             m.Box(hb + new Vector3(0f, 0.02f, 0.08f), new Vector3(0.035f, 0.03f, 0.26f), Quaternion.Euler(-24f, 0f, 0f), MTrim, 0.5f);
             // a sticker of the patron of drivers on the dash, an old parking ticket under the wiper side
             m.Box(new Vector3(0.36f, 1.2f, 1.46f), new Vector3(0.06f, 0.003f, 0.08f), Quaternion.Euler(-8f, 15f, 0f), MAmber, 0.1f);
-            m.Box(new Vector3(0.62f, 1.2f, 1.52f), new Vector3(0.12f, 0.003f, 0.09f), Quaternion.Euler(-8f, -10f, 0f), MPlate, 0.1f);
+            m.Box(new Vector3(0.62f, 1.2f, 1.52f), new Vector3(0.12f, 0.003f, 0.09f), Quaternion.Euler(-8f, -10f, 0f), MPaper, 0.1f);
         }
 
         // ---------------------------------------------------------------- seats
@@ -95,7 +95,13 @@ namespace HideAndSeek.Characters
             float xc = row == 0 ? sp.x : (left ? -0.465f : 0.465f);
             float top = sp.y;
             // cushion and frame
-            m.RoundSlab(new Vector3(xc, top - 0.065f, sp.z + 0.06f), new Vector3(w, 0.13f, 0.5f), Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 0f), 0.04f, MFabric, 3);
+            m.RoundSlab(new Vector3(xc, top - 0.065f, sp.z + 0.06f), new Vector3(0.5f, 0.13f, w), Quaternion.Euler(0f, 90f, 0f), 0.04f, MFabric, 3);
+            // pleats down the cushion and a seat belt buckle at its inner side
+            for (int k = -1; k <= 1; k += 2)
+                m.Box(new Vector3(xc + k * w * 0.27f, top + 0.0012f, sp.z + 0.06f), new Vector3(0.006f, 0.002f, 0.42f), Quaternion.identity, MSeam, 0.1f);
+            float bx = xc + (left ? w * 0.5f - 0.035f : -w * 0.5f + 0.035f);
+            m.Box(new Vector3(bx, top + 0.02f, sp.z - 0.16f), new Vector3(0.022f, 0.05f, 0.03f), Quaternion.Euler(-20f, 0f, 0f), MInk, 0.4f);
+            m.Box(new Vector3(bx, top + 0.046f, sp.z - 0.17f), new Vector3(0.012f, 0.006f, 0.016f), Quaternion.Euler(-20f, 0f, 0f), MRed, 0.3f);
             m.BoxMinMax(new Vector3(xc - w * 0.42f, YFloor, sp.z - 0.12f), new Vector3(xc + w * 0.42f, top - 0.13f, sp.z + 0.24f), MDark, 0.3f);
             // backrest, reclined, with its plastic back; head rest on two stems
             var rec = Quaternion.Euler(-12f, 0f, 0f);
@@ -108,6 +114,18 @@ namespace HideAndSeek.Characters
                 float hx = row == 0 ? 0f : (h == 0 ? -0.2f : 0.2f);
                 for (int st = -1; st <= 1; st += 2) m.Cyl(new Vector3(hx + st * 0.07f, 0.3f, -0.02f), new Vector3(hx + st * 0.07f, 0.4f, -0.02f), 0.006f, MChrome, 6);
                 m.RoundSlab(new Vector3(hx, 0.47f, -0.015f), new Vector3(0.28f, 0.17f, 0.09f), Quaternion.identity, 0.04f, MFabric, 3);
+            }
+            // pleats across the backrest, piping down the bolsters
+            foreach (float py in new[] { -0.14f, 0.0f, 0.14f })
+                m.Box(new Vector3(0f, py, 0.0612f), new Vector3(w - 0.14f, 0.005f, 0.002f), Quaternion.identity, MSeam, 0.1f);
+            for (int k = -1; k <= 1; k += 2)
+                m.Box(new Vector3(k * (w * 0.5f - 0.065f), 0f, 0.0612f), new Vector3(0.005f, 0.52f, 0.002f), Quaternion.identity, MSeam, 0.1f);
+            if (row == 1 || row == 2)
+            {
+                // a chrome grab rail along the top of the bench back for the row behind
+                float rx = w * 0.5f - 0.07f;
+                m.Tube(new[] { new Vector3(-rx, 0.17f, -0.07f), new Vector3(-rx, 0.27f, -0.085f), new Vector3(-rx + 0.03f, 0.295f, -0.088f),
+                    new Vector3(rx - 0.03f, 0.295f, -0.088f), new Vector3(rx, 0.27f, -0.085f), new Vector3(rx, 0.17f, -0.07f) }, 0.011f, MChrome, 8);
             }
             // belt from the shoulder down across the backrest
             m.Box(new Vector3(left ? -w * 0.4f : w * 0.4f, 0.12f, 0.064f), new Vector3(0.05f, 0.62f, 0.004f), Quaternion.Euler(0f, 0f, left ? -16f : 16f), MDark, 0.2f);
@@ -174,9 +192,11 @@ namespace HideAndSeek.Characters
         {
             // a crushed can by the front passenger's feet, a plastic bottle rolling at the back, a folded map
             m.Cyl(new Vector3(0.55f, YFloor + 0.035f, 1.15f), new Vector3(0.62f, YFloor + 0.03f, 1.2f), 0.033f, MChrome, 10, true, 0.025f);
+            m.Box(new Vector3(-0.2f, YFloor + 0.012f, 0.3f), new Vector3(0.12f, 0.02f, 0.16f), Quaternion.Euler(4f, 30f, 8f), MAmber, 0.8f);   // a crushed crisp packet
             m.Cyl(new Vector3(-0.3f, YFloor + 0.04f, -2.25f), new Vector3(-0.05f, YFloor + 0.04f, -2.3f), 0.04f, MLens, 10);
             m.Cyl(new Vector3(-0.05f, YFloor + 0.04f, -2.3f), new Vector3(0.0f, YFloor + 0.04f, -2.31f), 0.014f, MAmber, 8);
-            m.Box(new Vector3(0.62f, 1.215f, 1.4f), new Vector3(0.22f, 0.012f, 0.15f), Quaternion.Euler(-8f, 20f, 0f), MPlate, 0.2f);
+            m.Box(new Vector3(0.62f, 1.215f, 1.4f), new Vector3(0.22f, 0.012f, 0.15f), Quaternion.Euler(-8f, 20f, 0f), MPaper, 0.2f);
+            for (int k = 0; k < 3; k++) m.Box(new Vector3(0.62f, 1.222f, 1.4f) + Quaternion.Euler(-8f, 20f, 0f) * new Vector3(-0.07f + k * 0.07f, 0f, 0f), new Vector3(0.002f, 0.001f, 0.15f), Quaternion.Euler(-8f, 20f, 0f), MSeam, 0.1f);
         }
 
         /// <summary>The pine-tree air freshener on its string under the mirror (a separate node that swings).</summary>
@@ -231,6 +251,13 @@ namespace HideAndSeek.Characters
             {
                 float a = ang * Mathf.Deg2Rad;
                 m.Cyl(new Vector3(Mathf.Cos(a - 0.12f) * R, Mathf.Sin(a - 0.12f) * R, 0f), new Vector3(Mathf.Cos(a + 0.12f) * R, Mathf.Sin(a + 0.12f) * R, 0f), 0.0175f, MDash, 8, false);
+            }
+            // a spinner knob on the rim (lower right): chrome stem, red ball
+            {
+                float a = -40f * Mathf.Deg2Rad;
+                Vector3 rp = new Vector3(Mathf.Cos(a) * R, Mathf.Sin(a) * R, 0f);
+                m.Cyl(rp, rp + new Vector3(0f, 0f, -0.035f), 0.006f, MChrome, 8);
+                m.Sphere(rp + new Vector3(0f, 0f, -0.045f), 0.016f, MRed, 12, 7);
             }
             return m.ToMesh("Van_SteeringWheel");
         }
