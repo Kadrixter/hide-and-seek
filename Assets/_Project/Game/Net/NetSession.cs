@@ -131,6 +131,7 @@ namespace HideAndSeek.Game.Net
             if (Has("-testlobbyphone")) StartCoroutine(LobbyPhoneTest()); // NetSession.LobbyPhoneTests.cs
             if (Has("-testschoolfps")) StartCoroutine(SchoolFpsTest()); // NetSession.SchoolFpsTests.cs
             if (Has("-testschoolfly")) StartCoroutine(SchoolFlyTest()); // NetSession.SchoolFlyTests.cs
+            if (Has("-testmapfly")) StartCoroutine(MapFlyTest()); // NetSession.MapFlyTests.cs
             if (Has("-testexit")) StartCoroutine(ExitTest());
             if (Has("-testpouf")) StartCoroutine(PoufTest());
             if (Has("-testradio")) StartCoroutine(RadioTest());
