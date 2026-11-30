@@ -51,7 +51,7 @@ namespace HideAndSeek.Game.UI
                 DriftTrack.ForceVisible = true;
                 yield return null;
                 Vector3 gate = new Vector3(DriftTrackLayout.PadEast - 9f, 1.7f, DriftTrackLayout.ArchZ);
-                Vector3 m = DriftTrackSky.MoonDir;
+                Vector3 m = (DriftTrackLayout.PadCenter + DriftTrackMoon.Dir * 420f - gate) / 42f; // 10 m towards the moon
                 yield return Shot("sky_moon_wide", gate, gate + m * 10f - Vector3.up * 2.5f, 75f);
                 yield return Shot("sky_moon_close", gate, gate + m * 10f, 9f);
                 yield return Shot("sky_moon_mid", gate, gate + m * 10f + Vector3.up * 0.6f, 32f);

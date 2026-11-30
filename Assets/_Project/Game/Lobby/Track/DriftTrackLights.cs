@@ -6,7 +6,7 @@ namespace HideAndSeek.Game
     /// Night lighting of the drift track: twenty 26 m floodlight towers round the pad edge and in the infield, aimed at
     /// the nearest bit of the circuit, lamps under the viaducts (27.11); (lattice-ish pole, a lamp bank of
     /// glowing panels aimed at the course, one wide spot light each; two of them cast soft shadows), a warm lamp over
-    /// the gate and the kart row, and the sky (<see cref="DriftTrackSky"/>: moon, stars, Milky Way, thin clouds).
+    /// the gate and the kart row, and the sky: a dark blue dome with stars and a faint glow on the horizon (unlit), with the moon (<see cref="DriftTrackMoon"/>).
     /// </summary>
     public static class DriftTrackLights
     {
@@ -85,7 +85,8 @@ namespace HideAndSeek.Game
             TrackMats.Piece(root, "GateLamp", lamp.ToMesh("TrackGateLamp"), TrackMats.Glow("TrackGateLampGlow", new Color(1f, 0.85f, 0.6f), new Color(1.4f, 1.0f, 0.6f)), false);
 
             UnderDeck(root);
-            DriftTrackSky.Build(root);
+            Sky(root);
+            DriftTrackMoon.Build(root);
         }
 
         /// <summary>
@@ -133,6 +134,66 @@ namespace HideAndSeek.Game
             }
             TrackMats.Piece(root, "UnderDeckLamps", strips.ToMesh("TrackUnderDeckLamps"), TrackMats.Glow("TrackUnderDeckGlow", new Color(1f, 0.9f, 0.7f), new Color(1.5f, 1.2f, 0.8f)), false);
             Debug.Log($"[Track] under-deck lamps: {lights} lights");
+        }
+
+        /// <summary>Unlit dome (radius 450 m) round the pad: night blue, stars, a glow on the horizon.</summary>
+        private static void Sky(Transform root)
+        {
+            const int segs = 48, rings = 16;
+            const float R = 450f;
+            var c = DriftTrackLayout.PadCenter;
+            var v = new System.Collections.Generic.List<Vector3>();
+            var uv = new System.Collections.Generic.List<Vector2>();
+            var t = new System.Collections.Generic.List<int>();
+            for (int j = 0; j <= rings; j++)
+            {
+                float el = Mathf.Lerp(-0.08f, Mathf.PI * 0.5f, j / (float)rings);
+                for (int i = 0; i <= segs; i++)
+                {
+                    float az = i / (float)segs * Mathf.PI * 2f;
+                    v.Add(c + new Vector3(Mathf.Cos(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Sin(az) * Mathf.Cos(el)) * R);
+                    uv.Add(new Vector2(i / (float)segs * 2f, j / (float)rings));
+                }
+            }
+            for (int j = 0; j < rings; j++)
+            for (int i = 0; i < segs; i++)
+            {
+                int a = j * (segs + 1) + i, b = a + 1, d = a + segs + 1, e = d + 1;
+                t.AddRange(new[] { a, b, e, a, e, d }); // faces inwards
+            }
+            var mesh = new Mesh { name = "TrackSky" };
+            mesh.SetVertices(v);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(t, 0);
+            mesh.RecalculateBounds();
+            var mat = new Material(Shader.Find("Sprites/Default")) { name = "TrackSky", mainTexture = SkyTexture(), renderQueue = 1990 };
+            TrackMats.Piece(root, "Sky", mesh, mat, false).GetComponent<MeshRenderer>().receiveShadows = false;
+        }
+
+        private static Texture2D SkyTexture()
+        {
+            const int W = 1024, H = 512;
+            var px = new Color32[W * H];
+            var rng = new System.Random(4401);
+            for (int y = 0; y < H; y++)
+            {
+                float k = y / (float)(H - 1);
+                Color sky = Color.Lerp(new Color(0.11f, 0.1f, 0.14f), new Color(0.012f, 0.018f, 0.045f), Mathf.Pow(k, 0.45f));
+                for (int x = 0; x < W; x++) px[y * W + x] = sky;
+            }
+            for (int s = 0; s < 1100; s++)
+            {
+                int x = rng.Next(W), y = 50 + rng.Next(H - 50);
+                float b = (float)rng.NextDouble();
+                b = 0.25f + 0.6f * b * b * b;
+                var col = new Color(b, b * 0.97f, b * (0.9f + 0.2f * (float)rng.NextDouble()));
+                px[y * W + x] = col;
+                if (b > 0.85f && x + 1 < W) px[y * W + x + 1] = col * 0.6f;
+            }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = "TrackSkyTex", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
         }
     }
 }

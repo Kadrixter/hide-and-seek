@@ -6,10 +6,9 @@ namespace HideAndSeek.Game.UI
     /// <summary>
     /// Look of the <see cref="LoadingScreen"/>: a picture from the game under a slow push-in with dust motes
     /// (<see cref="LoadingScreen"/>.Backdrop.cs), dark gradients at the top and the bottom + a vignette, the game title
-    /// in the middle-top like the main menu, bottom left the orange rotating beacon (<see cref="LoadingBeacon"/>) + the
-    /// status line + a detail line + a thin progress bar (real load progress, a sliding segment while connecting), a
+    /// in the middle-top like the main menu, bottom left the status line + a detail line + a thin progress bar (real load progress, a sliding segment while connecting), a
     /// rotating tip and bottom right "Anuluj". Everything animates on unscaled time; a frame frozen by a scene build
-    /// still looks finished (beacon lit, bar filled so far).
+    /// still looks finished (bar filled so far).
     /// </summary>
     public sealed partial class LoadingScreen
     {
@@ -36,7 +35,6 @@ namespace HideAndSeek.Game.UI
         private Canvas _canvas;
         private CanvasGroup _group;
         private Image _bg;
-        private LoadingBeacon _beacon;
         private RectTransform _barFill, _barSeg, _tipBox;
         private CanvasGroup _tipGroup;
         private Text _statusLabel, _detailLabel, _tipLabel, _cancelHint;
@@ -83,15 +81,13 @@ namespace HideAndSeek.Game.UI
             var sub = Label("Sub", root, "chowany w ciemnościach", 22, UiFonts.Medium, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.45f));
             sub.rectTransform.Place(new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -262f), new Vector2(900f, 34f));
 
-            // Rotating beacon (its glow and beams spill over the picture), left of the status line.
             float x = MenuChrome.ColumnX;
-            _beacon = LoadingBeacon.Build(root, new Vector2(x + 22f, 160f));
 
             _statusLabel = Label("Status", root, "", 34, UiFonts.SemiBold, TextAnchor.MiddleLeft, UiKit.Text);
-            _statusLabel.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f), new Vector2(x + 66f, 192f), new Vector2(1300f, 50f));
+            _statusLabel.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f), new Vector2(x, 192f), new Vector2(1300f, 50f));
             _statusLabel.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.6f);
             _detailLabel = Label("Detail", root, "", 20, UiFonts.Medium, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.5f));
-            _detailLabel.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f), new Vector2(x + 66f, 156f), new Vector2(1300f, 30f));
+            _detailLabel.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(0f, 0.5f), new Vector2(x, 156f), new Vector2(1300f, 30f));
 
             var barBg = UiKit.Image("Bar", root, new Color(1f, 1f, 1f, 0.1f));
             barBg.raycastTarget = false;
@@ -158,7 +154,6 @@ namespace HideAndSeek.Game.UI
 
             TickBackdrop(t, _freshShow);
             _freshShow = false;
-            _beacon.Tick(t);
 
             string status = _status ?? "";
             if (_statusLabel.text != status) _statusLabel.text = status;
