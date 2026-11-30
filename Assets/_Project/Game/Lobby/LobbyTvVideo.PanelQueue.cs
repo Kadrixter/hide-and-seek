@@ -166,16 +166,8 @@ namespace HideAndSeek.Game
             if (cur) RadioUi.Fill(new Rect(row.x, row.y + 10 * s, 4 * s, row.height - 20 * s), RadioUi.Accent, 2 * s);
 
             var numR = new Rect(row.x + 6 * s, row.y, 38 * s, row.height);
-            if (cur)
-            {
-                float iw = 20 * s;
-                RadioUi.Draw(new Rect(numR.center.x - iw * 0.5f, numR.center.y - iw * 0.5f, iw, iw), RadioUi.Icon(r.Playing ? "play" : "pause"), RadioUi.Accent);
-            }
-            else
-            {
-                _num.normal.textColor = past ? new Color(1f, 1f, 1f, 0.35f) : RadioUi.Dim;
-                GUI.Label(numR, (slot + 1).ToString(CultureInfo.InvariantCulture), _num);
-            }
+            _num.normal.textColor = cur ? RadioUi.Accent : past ? new Color(1f, 1f, 1f, 0.35f) : RadioUi.Dim;
+            GUI.Label(numR, (slot + 1).ToString(CultureInfo.InvariantCulture), _num);
 
             string u = ch.At(i);
             var th = new Rect(numR.xMax + 6 * s, row.y + 6 * s, (row.height - 12 * s) * 16f / 9f, row.height - 12 * s);
@@ -199,9 +191,9 @@ namespace HideAndSeek.Game
             if (!hover || held) return;
             var x = new Rect(row.xMax - 42 * s, row.center.y - 17 * s, 34 * s, 34 * s);
             bool xh = x.Contains(ev.mousePosition);
-            if (xh) RadioUi.Fill(x, new Color(1f, 1f, 1f, 0.08f), x.width * 0.5f);
-            float cw = x.width * 0.5f;
-            RadioUi.Draw(new Rect(x.center.x - cw * 0.5f, x.center.y - cw * 0.5f, cw, cw), RadioUi.Icon("close"), xh ? Color.white : RadioUi.Dim);
+            if (xh) RadioUi.Fill(x, new Color(1f, 1f, 1f, 0.08f), 8 * s);
+            _num.normal.textColor = xh ? Color.white : RadioUi.Dim;
+            GUI.Label(x, "x", _num);
         }
     }
 }

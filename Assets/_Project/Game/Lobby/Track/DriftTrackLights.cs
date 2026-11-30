@@ -178,7 +178,7 @@ namespace HideAndSeek.Game
             for (int y = 0; y < H; y++)
             {
                 float k = y / (float)(H - 1);
-                Color sky = Color.Lerp(new Color(0.11f, 0.1f, 0.14f), new Color(0.012f, 0.018f, 0.045f), Mathf.Pow(k, 0.45f));
+                Color sky = Color.Lerp(new Color(0.03f, 0.028f, 0.03f), new Color(0.002f, 0.002f, 0.003f), Mathf.Pow(k, 0.35f)); // 2026-11-30: black night, a faint grey haze low
                 for (int x = 0; x < W; x++) px[y * W + x] = sky;
             }
             for (int s = 0; s < 1100; s++)

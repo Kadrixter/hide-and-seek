@@ -83,6 +83,22 @@ namespace HideAndSeek.Game.UI
                 Log("switch -> " + LobbyPropDriver.On(LobbyPropKind.LightSwitch));
                 yield return new WaitForSeconds(1.5f);
             }
+            if (only != null && only.Contains("fire")) // the fireplace close up, a few moments apart
+                for (int f = 0; f < 4; f++)
+                {
+                    yield return Shot($"fire_close_{f}", new Vector3(-4f, 0.75f, 4.5f), new Vector3(-4f, 0.45f, 6f), 45f);
+                    yield return Shot($"fire_room_{f}", new Vector3(-4f, 1.5f, 2.2f), new Vector3(-4f, 1.4f, 6f), 70f);
+                    yield return new WaitForSeconds(0.37f);
+                }
+            if (only != null && only.Contains("tvpanel")) // the TV panel (E at the TV) as the player sees it
+            {
+                LobbyTvVideo.OpenPanel();
+                yield return new WaitForSeconds(1.2f);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_dir, "tvpanel.png"));
+                yield return new WaitForSeconds(0.5f);
+                LobbyTvVideo.ClosePanel();
+            }
+            if (only != null && only.Contains("gate")) yield return GateWalk(); // walk out through the track gate and back
             if (only == null || only.Contains("parking")) yield return Map(mm, 1, NetSession.GameScene, "parking", onlyScreen);
             if (only == null || only.Contains("school")) yield return Map(mm, 3, NetSession.SchoolScene, "school", onlyScreen);
             Log("done");
@@ -95,6 +111,44 @@ namespace HideAndSeek.Game.UI
             if (sw == null || NetPlayer.Local == null) return;
             NetPlayer.Local.Motor.Teleport(new Vector3(sw.Aim.x, 0.02f, sw.Aim.z + 0.9f), 180f);
             Physics.SyncTransforms();
+        }
+
+        /// <summary>
+        /// Walks the local player in 0.1 m steps from the lobby through the track gate onto the pad (facing west) and back
+        /// (facing east), a screen capture per step (gate_out_NNN / gate_in_NNN) and a log line with the track state.
+        /// </summary>
+        private IEnumerator GateWalk()
+        {
+            var me = NetPlayer.Local;
+            float z = DriftTrackLayout.ArchZ, from = -LobbyLayout.HalfW + 4f, to = DriftTrackLayout.PadEast - 4f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                int n = Mathf.RoundToInt((from - to) / 0.1f);
+                for (int i = 0; i <= n; i++)
+                {
+                    float x = pass == 0 ? Mathf.Lerp(from, to, i / (float)n) : Mathf.Lerp(to, from, i / (float)n);
+                    me.Motor.Teleport(new Vector3(x, 0.02f, z), pass == 0 ? 270f : 90f);
+                    yield return null;
+                    yield return null;
+                    yield return new WaitForEndOfFrame();
+                    var tr = DriftTrack.Instance;
+                    var cam = me.Camera;
+                    Log($"gate {(pass == 0 ? "out" : "in")} {i:000} x {x:0.00} cam {(cam != null ? cam.transform.position.x : 0f):0.00} far {(cam != null ? cam.farClipPlane : 0f):0} shown {(tr != null && tr.Shown)}");
+                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_dir, $"gate_{(pass == 0 ? "out" : "in")}_{i:000}.png"));
+                }
+            }
+            // head bob at the wall line: 0.1 m back and forth every frame for 2 s, facing the room - count track switches
+            int flips = 0;
+            bool was = DriftTrack.Instance != null && DriftTrack.Instance.Shown;
+            for (int f = 0; f < 120; f++)
+            {
+                me.Motor.Teleport(new Vector3(-LobbyLayout.HalfW + ((f & 1) == 0 ? -0.06f : 0.06f), 0.02f, z), 90f);
+                yield return null;
+                bool now = DriftTrack.Instance != null && DriftTrack.Instance.Shown;
+                if (now != was) flips++;
+                was = now;
+            }
+            Log($"gate bob: {flips} track switches in 120 frames");
         }
 
         private static IEnumerator WaitLobby()

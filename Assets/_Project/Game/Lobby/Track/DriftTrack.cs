@@ -90,21 +90,29 @@ namespace HideAndSeek.Game
             AsphaltMaps.Tick();
             FarClip();
             var cam = Camera.main;
-            bool show = ForceVisible || cam == null || SeenFrom(cam);
+            // 2026-11-30: hysteresis - with the head bob the camera crossed the wall line / the arch edge several times a
+            // second at the gate and the 37 track lights blinked on and off (a disco); it now stays shown 0.75 s after
+            // it was last needed, and the track side starts a little inside the room
+            bool want = ForceVisible || cam == null || SeenFrom(cam);
+            if (want) _wantedAt = Time.unscaledTime;
+            bool show = want || Time.unscaledTime - _wantedAt < 0.75f;
             if (show == Shown) return;
             Shown = show;
             foreach (var r in _renderers) if (r != null) r.enabled = show;
             foreach (var l in _lights) if (l != null) l.enabled = show;
         }
 
-        private float _farWas = -1f;
+        private float _farWas = -1f, _wantedAt = -10f;
+        private bool _farOn;
 
         /// <summary>The player's eyes see the whole 300 m pad and the sky from the track side (back to normal in the lobby).</summary>
         private void FarClip()
         {
             var me = Net.NetPlayer.Local;
             if (me == null || me.Camera == null) return;
-            bool far = DriftTrackLayout.OnTrackSide(me.transform.position);
+            float x = me.transform.position.x, wall = -LobbyLayout.HalfW;
+            _farOn = _farOn ? x < wall + 1.0f : x < wall + 0.05f; // back to the room clip only well inside the room
+            bool far = _farOn;
             if (far && _farWas < 0f) { _farWas = me.Camera.farClipPlane; me.Camera.farClipPlane = Mathf.Max(_farWas, 1000f); }
             else if (!far && _farWas > 0f) { me.Camera.farClipPlane = _farWas; _farWas = -1f; }
         }
@@ -120,9 +128,11 @@ namespace HideAndSeek.Game
         private bool SeenFrom(Camera cam)
         {
             Vector3 p = cam.transform.position;
-            if (DriftTrackLayout.OnTrackSide(p)) return true;
+            if (p.x < -LobbyLayout.HalfW + 0.6f) return true; // in the gate or beyond (a margin for the head bob)
             GeometryUtility.CalculateFrustumPlanes(cam, _planes);
-            return GeometryUtility.TestPlanesAABB(_planes, DriftTrackLayout.ArchBounds);
+            var b = DriftTrackLayout.ArchBounds;
+            b.Expand(0.6f);
+            return GeometryUtility.TestPlanesAABB(_planes, b);
         }
     }
 

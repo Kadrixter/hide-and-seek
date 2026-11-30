@@ -7,8 +7,10 @@ namespace HideAndSeek.Game
 {
     /// <summary>
     /// Lobby TV panel (E at the TV), drawn like the boombox panel with <see cref="RadioUi"/>: a live preview of the
-    /// screen, the title and state, a seek bar (on release everybody jumps there), previous / play / pause / next, stop
-    /// (back to the CCTV picture), volume (slider or the mouse wheel), the player's own picture quality and the link row
+    /// screen, the title and state, a seek bar (hover shows the time there; on release everybody jumps there), text
+    /// buttons instead of icons (2026-11-30): previous / play-pause / next / stop and -10 s / +10 s / +30 s / from the
+    /// start, volume (slider, the mouse wheel, click "Głośność" = mute), keyboard shortcuts
+    /// (<c>LobbyTvVideo.PanelKeys.cs</c>), the player's own picture quality and the link row
     /// (<c>LobbyTvVideo.PanelLink.cs</c>), and on the right the queue (<c>LobbyTvVideo.PanelQueue.cs</c>).
     /// </summary>
     public partial class LobbyTvVideo
@@ -92,19 +94,16 @@ namespace HideAndSeek.Game
             RadioUi.Fill(new Rect(x + 24 * s, y + 1, w - 48 * s, 3 * s), new Color(RadioUi.Accent.r, RadioUi.Accent.g, RadioUi.Accent.b, 0.55f), 2 * s);
 
             // ---- header
-            var badge = new Rect(x + p, y + p - 2 * s, 44 * s, 44 * s);
-            RadioUi.Fill(badge, RadioUi.Accent, 10 * s);
-            RadioUi.Draw(new Rect(badge.x + 11 * s, badge.y + 11 * s, 22 * s, 22 * s), RadioUi.Icon("play"), new Color(0.04f, 0.08f, 0.05f));
-            GUI.Label(new Rect(x + p + 58 * s, y + p - 6 * s, 700 * s, 38 * s), "TELEWIZOR", _title);
+            RadioUi.Fill(new Rect(x + p, y + p - 2 * s, 5 * s, 42 * s), RadioUi.Accent, 2 * s);
+            GUI.Label(new Rect(x + p + 58 * s - 40 * s, y + p - 6 * s, 700 * s, 38 * s), "TELEWIZOR", _title);
             string sub = "YouTube na ekranie w lobby - oglądają wszyscy razem";
             Color subC = RadioUi.Dim;
             if (RadioTools.YtDlp == null || RadioTools.Ffmpeg == null) { sub = "Brak yt-dlp / ffmpeg (folder Tools obok gry) - film nie zagra"; subC = RadioUi.Bad; }
             else if (Time.unscaledTime < _noteUntil && !string.IsNullOrEmpty(_note)) { sub = _note; subC = RadioUi.Warn; }
             _sub.normal.textColor = subC;
-            GUI.Label(new Rect(x + p + 58 * s, y + p + 30 * s, 760 * s, 22 * s), sub, _sub);
+            GUI.Label(new Rect(x + p + 18 * s, y + p + 30 * s, 800 * s, 22 * s), sub, _sub);
             _sub.normal.textColor = RadioUi.Dim;
-            GUI.Label(new Rect(x + w - p - 300 * s, y + p + 4 * s, 244 * s, 30 * s), "Esc - zamknij", _tinyRight);
-            if (IconButton(new Rect(x + w - p - 40 * s, y + p - 2 * s, 40 * s, 40 * s), "close", RadioUi.Dim)) { ClosePanel(); return; }
+            if (TextButton(new Rect(x + w - p - 190 * s, y + p - 4 * s, 190 * s, 44 * s), "Zamknij  (Esc)", false, s)) { ClosePanel(); return; }
             RadioUi.Draw(new Rect(x + p, y + 92 * s, w - 2 * p, Mathf.Max(1f, s)), RadioUi.White, new Color(1f, 1f, 1f, 0.06f));
 
             // ---- preview + controls
@@ -122,7 +121,7 @@ namespace HideAndSeek.Game
                 _small.alignment = TextAnchor.MiddleLeft;
             }
             Controls(me, ch, r, url, state, new Rect(prev.xMax + 30 * s, top, x + p + lw - prev.xMax - 30 * s, prev.height), s);
-            GUI.Label(new Rect(prev.x, prev.yMax + 8 * s, prev.width, 22 * s), "Kółko myszy poza kolejką - głośność", _tiny);
+            GUI.Label(new Rect(x + p, y + h - p - 56 * s - 34 * s, lw, 22 * s), KeysHint, _tiny);
 
             // ---- own quality, link, queue
             QualityRow(url, new Rect(x + p, y + 440 * s, lw, 84 * s), s);
@@ -130,6 +129,7 @@ namespace HideAndSeek.Game
             RadioUi.Draw(new Rect(x + p + lw + 15 * s, top, Mathf.Max(1f, s), h - 116 * s - p), RadioUi.White, new Color(1f, 1f, 1f, 0.06f));
             QueueList(me, ch, new Rect(x + p + lw + 30 * s, top, w - 2 * p - lw - 30 * s, h - 116 * s - p), s);
             Wheel(me, ch, r);
+            Keys(me, ch, r, url);
         }
 
         private string StateLine(in RadioState r, string url)
@@ -176,28 +176,40 @@ namespace HideAndSeek.Game
             RadioUi.Fill(track, new Color(1f, 1f, 1f, 0.12f), th * 0.5f);
             if (frac > 0f) RadioUi.Fill(new Rect(track.x, track.y, Mathf.Max(th, track.width * frac), th), RadioUi.Accent, th * 0.5f);
             cy += 18 * s;
+            if (hover && !_dragSeek)
+            {
+                float hx = Mathf.Clamp(ev.mousePosition.x, col.x + 30 * s, col.xMax - 30 * s);
+                var tip = new Rect(hx - 32 * s, track.y - 34 * s, 64 * s, 26 * s);
+                RadioUi.Fill(tip, RadioUi.Card, 8 * s);
+                GUI.Label(tip, RadioUi.Time(FracAt(hit, ev) * dur), _btnText);
+            }
             GUI.Label(new Rect(col.x, cy, 120 * s, 24 * s), url != null ? RadioUi.Time(_dragSeek ? _dragValue * dur : pos) : "--:--", _tiny);
             GUI.Label(new Rect(col.xMax - 120 * s, cy, 120 * s, 24 * s), dur > 0f ? RadioUi.Time(dur) : "--:--", _tinyRight);
             cy += 44 * s;
 
-            // ---- play / pause, stop
-            float big = 74 * s, sm = 56 * s;
-            var back = new Rect(col.x, cy + (big - sm) * 0.5f, sm, sm);
+            // ---- transport: text buttons (prev / play-pause / next / stop), then skips (a smaller font: they fit)
+            int btnFont = _btnText.fontSize, darkFont = _btnDark.fontSize;
+            _btnText.fontSize = _btnDark.fontSize = Mathf.Max(8, Mathf.RoundToInt(16 * s));
+            float gap = 8 * s, bh = 50 * s, unit = (col.width - 3 * gap) / 4.25f;
             bool hasPrev = url != null && r.Index > 0, hasNext = r.Index >= 0 && r.Index < ch.Count - 1;
-            if (IconButton(back, "prev", hasPrev ? RadioUi.Text : RadioUi.Dim) && hasPrev) ch.Request(me, RadioOp.Prev, default);
-            var play = new Rect(back.xMax + 14 * s, cy, big, big);
-            bool ph = play.Contains(ev.mousePosition);
-            RadioUi.Fill(play, url == null ? RadioUi.Card : ph ? Color.Lerp(RadioUi.Accent, Color.white, 0.2f) : RadioUi.Accent, big * 0.5f);
-            float iw = big * 0.5f;
-            RadioUi.Draw(new Rect(play.center.x - iw * 0.5f + (r.Playing ? 0f : 2f * s), play.center.y - iw * 0.5f, iw, iw), RadioUi.Icon(r.Playing ? "pause" : "play"),
-                url == null ? RadioUi.Dim : new Color(0.04f, 0.08f, 0.05f));
-            if (GUI.Button(play, GUIContent.none, GUIStyle.none) && url != null) ch.Request(me, RadioOp.Toggle, default);
-            var fwd = new Rect(play.xMax + 14 * s, cy + (big - sm) * 0.5f, sm, sm);
-            if (IconButton(fwd, "next", hasNext ? RadioUi.Text : RadioUi.Dim) && hasNext) ch.Request(me, RadioOp.Next, default);
-            var stop = new Rect(fwd.xMax + 14 * s, cy + (big - sm) * 0.5f, sm, sm);
-            if (IconButton(stop, "stop", url != null ? RadioUi.Text : RadioUi.Dim) && url != null) ch.Request(me, RadioOp.Clear, default);
-            if (stop.Contains(ev.mousePosition)) GUI.Label(new Rect(stop.xMax + 10 * s, stop.y, 200 * s, sm), "Stop - czyści kolejkę", _tiny);
-            cy += big + 30 * s;
+            var bPrev = new Rect(col.x, cy, unit, bh);
+            var bPlay = new Rect(bPrev.xMax + gap, cy, unit * 1.25f, bh);
+            var bNext = new Rect(bPlay.xMax + gap, cy, unit, bh);
+            var bStop = new Rect(bNext.xMax + gap, cy, unit, bh);
+            if (TextButton(bPrev, "Poprzedni", false, s, hasPrev)) ch.Request(me, RadioOp.Prev, default);
+            if (TextButton(bPlay, r.Playing ? "Pauza" : "Odtwórz", url != null, s, url != null)) ch.Request(me, RadioOp.Toggle, default);
+            if (TextButton(bNext, "Następny", false, s, hasNext)) ch.Request(me, RadioOp.Next, default);
+            if (TextButton(bStop, "Stop", false, s, url != null)) ch.Request(me, RadioOp.Clear, default);
+            if (bStop.Contains(ev.mousePosition) && url != null) GUI.Label(new Rect(bStop.x - 60 * s, bStop.yMax + 2 * s, bStop.width + 60 * s, 20 * s), "czyści kolejkę", _tinyRight);
+            cy += bh + 12 * s;
+            float sh = 36 * s, sw = (col.width - 3 * gap) / 4f;
+            string[] skips = { "-10 s", "+10 s", "+30 s", "Od początku" };
+            float[] by = { -10f, 10f, 30f, float.NegativeInfinity };
+            for (int i = 0; i < 4; i++)
+                if (TextButton(new Rect(col.x + i * (sw + gap), cy, sw, sh), skips[i], false, s, canSeek)) SeekBy(me, ch, by[i]);
+            _btnText.fontSize = btnFont;
+            _btnDark.fontSize = darkFont;
+            cy += sh + 22 * s;
 
             // ---- volume
             VolumeSlider(me, ch, r, new Rect(col.x, cy, col.width, 30 * s), s);
@@ -207,7 +219,12 @@ namespace HideAndSeek.Game
         {
             var ev = Event.current;
             float lw = 118 * s, vw = 62 * s;
-            GUI.Label(new Rect(rr.x, rr.y, lw, rr.height), "Głośność", _small);
+            var lr = new Rect(rr.x, rr.y, lw, rr.height);
+            bool muted = (Time.unscaledTime < _volHoldUntil ? _volValue : r.Volume) < 0.5f;
+            _small.normal.textColor = lr.Contains(ev.mousePosition) ? RadioUi.Text : RadioUi.Dim;
+            GUI.Label(lr, muted ? "Wyciszone" : "Głośność", _small);
+            _small.normal.textColor = RadioUi.Dim;
+            if (GUI.Button(lr, GUIContent.none, GUIStyle.none)) ToggleMute(me, ch, r);
             var hit = new Rect(rr.x + lw, rr.y, rr.width - lw - vw, rr.height);
             bool hover = hit.Contains(ev.mousePosition);
             if (hover && ev.type == EventType.MouseDown && ev.button == 0) { _dragVol = true; ev.Use(); }
@@ -249,22 +266,17 @@ namespace HideAndSeek.Game
 
         private static float FracAt(Rect r, Event ev) => Mathf.Clamp01((ev.mousePosition.x - r.x) / Mathf.Max(1f, r.width));
 
-        private static bool IconButton(Rect r, string icon, Color tint)
+        private bool TextButton(Rect r, string text, bool accent, float s, bool enabled = true)
         {
-            bool hover = r.Contains(Event.current.mousePosition);
-            if (hover) RadioUi.Fill(r, new Color(1f, 1f, 1f, 0.08f), r.width * 0.5f);
-            float iw = r.width * 0.62f;
-            RadioUi.Draw(new Rect(r.center.x - iw * 0.5f, r.center.y - iw * 0.5f, iw, iw), RadioUi.Icon(icon), hover ? Color.Lerp(tint, Color.white, 0.35f) : tint);
-            return GUI.Button(r, GUIContent.none, GUIStyle.none);
-        }
-
-        private bool TextButton(Rect r, string text, bool accent, float s)
-        {
-            bool hover = r.Contains(Event.current.mousePosition);
+            bool hover = enabled && r.Contains(Event.current.mousePosition);
             Color bg = accent ? (hover ? Color.Lerp(RadioUi.Accent, Color.white, 0.18f) : RadioUi.Accent) : hover ? RadioUi.CardHover : RadioUi.Card;
             RadioUi.Fill(r, bg, 14 * s);
-            GUI.Label(r, text, accent ? _btnDark : _btnText);
-            return GUI.Button(r, GUIContent.none, GUIStyle.none);
+            var st = accent ? _btnDark : _btnText;
+            Color keep = st.normal.textColor;
+            if (!enabled) st.normal.textColor = new Color(1f, 1f, 1f, 0.25f);
+            GUI.Label(r, text, st);
+            st.normal.textColor = keep;
+            return GUI.Button(r, GUIContent.none, GUIStyle.none) && enabled;
         }
     }
 }
