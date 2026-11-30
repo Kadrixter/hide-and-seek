@@ -316,6 +316,7 @@ namespace HideAndSeek.Game.Net
             ResetRcCars();
             RollYarisEgg(); // easter egg: RC cars as blue Yarises this round (MatchManager.Yaris.cs)
             PrepareIntro();
+            ResetGate(); // everybody reports ready before the intro (MatchManager.StartGate.cs)
             if (freeRoam) IntroAt.Value = 0d; // no intro film
             Phase.Value = MatchPhase.Loading;
             LoadGameSceneOrStay(freeRoam ? "console walk-around" : "round start", freeRoam ? scene : null);
@@ -368,8 +369,8 @@ namespace HideAndSeek.Game.Net
                     foreach (var e in ElevatorSystem.Instance.InitialStates()) Elevators.Add(e);
                 Phase.Value = MatchPhase.Hiding;
                 // Walk-around: a short hiding phase only so the map items get dealt (they spawn in Hiding), then Seeking for good.
-                PhaseEnd.Value = Now + (FreeRoam.Value ? FreeRoamHide : Settings.Value.HideTime);
-                BeginIntro(); // round intro: the hiding time starts after it (MatchManager.Cinematics.cs)
+                // The hiding clock and the intro wait until every copy reports its map ready (MatchManager.StartGate.cs).
+                ArmGate(FreeRoam.Value ? FreeRoamHide : Settings.Value.HideTime);
                 SceneBedRpc((byte)AmbientId.GarageBed);
             }
             else if (NetSession.IsShellMap(sceneName) && Phase.Value == MatchPhase.Loading)
@@ -537,6 +538,7 @@ namespace HideAndSeek.Game.Net
             MarkReadyFrames(); // the lobby / map parts above ran in the current scene (MatchManager.Readiness.cs)
             if (!IsServer) return;
             Step(_stepServerProps ??= UpdateServerProps, "server props");
+            UpdateGate(); // MatchManager.StartGate.cs
             UpdateServerTimeline();
         }
 

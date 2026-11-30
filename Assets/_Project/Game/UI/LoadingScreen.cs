@@ -369,7 +369,7 @@ namespace HideAndSeek.Game.UI
                 built = mmUp && mm.Phase.Value == MatchPhase.Lobby && me != null && me.IsSpawned && MatchManager.LobbyReadyFrame >= since;
             if (!built)
             {
-                _status = map ? "Budowanie parkingu…" : "Przygotowywanie lobby…";
+                _status = map ? "Budowanie mapy…" : "Przygotowywanie lobby…";
                 _progress = 0.7f;
                 _readySince = -1f;
                 return false;
@@ -380,6 +380,27 @@ namespace HideAndSeek.Game.UI
             float shownFor = now - _shownAt;
             bool minDone = shownFor >= MinShow;
             float minBar = 0.75f + 0.25f * Mathf.Clamp01(shownFor / MinShow); // the bar never fills before MinShow
+
+            // Step by step: graphics warm-up on this copy, then everybody else (MapReadyReporter / MatchManager.StartGate.cs).
+            if (map && !mm.GateOpen.Value)
+            {
+                var step = MapReadyReporter.Step;
+                if (step == MapReadyReporter.Stage.Building || step == MapReadyReporter.Stage.Graphics || step == MapReadyReporter.Stage.Settling)
+                {
+                    _status = "Przygotowanie grafiki…";
+                    _progress = Mathf.Min(0.85f, minBar);
+                }
+                else
+                {
+                    int total = Mathf.Max(1, mm.GateTotal.Value), ready = mm.GateReady.Value;
+                    _status = $"Czekam na graczy… ({ready}/{total})";
+                    string w = mm.GateWaiting.Value.ToString();
+                    _detail = string.IsNullOrEmpty(w) ? null : "Jeszcze się ładują: " + w;
+                    _progress = Mathf.Min(0.85f + 0.1f * ready / total, minBar);
+                }
+                return false;
+            }
+            if (map) _detail = null;
 
             if (map && !mm.RaceMode && mm.IntroAt.Value != 0d)
             {

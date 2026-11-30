@@ -41,6 +41,7 @@ namespace HideAndSeek.Game.Net
         private void UpdateLobbyFun()
         {
             UpdatePings(); // MatchManager.Ping.cs
+            MapReadyReporter.Ensure(); // ready report after a map load (MatchManager.StartGate.cs)
             bool lobby = Phase.Value == MatchPhase.Lobby && InLobbyScene;
             if (lobby) { LobbyBricks.Ensure(); Boombox.Ensure(); }
             // Fork lying on the table while nobody holds it.
