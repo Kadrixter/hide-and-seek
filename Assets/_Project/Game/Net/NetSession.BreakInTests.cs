@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Text;
+using HideAndSeek.Core;
 using HideAndSeek.Game.Cinematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,6 +13,10 @@ namespace HideAndSeek.Game.Net
     ///  -testgatemap (host alone): the round loads on the garage; an ASCII map of what blocks a walking body around
     ///      the east gate (gate space: x across the gate, z into the garage; '#' blocked, '.' free, '~' other floor
     ///      height), and the colliders found there.
+    ///  -testfullintro dir (host; a client with -testready): everything a player sees from the lobby to the hiding
+    ///      countdown in real time (the films keep to the server clock): the host walks to the van and starts the round,
+    ///      the lobby film, the load, the arrival, the break-in, 4 s of the countdown. JPG frames with their times
+    ///      (times.txt, for ffmpeg's concat) + full.wav with the films' sounds.
     ///  -testbreakin (any copy; host -autostart, -breakinfill N for a bigger group): -breakinshots dir = screenshots at
     ///      the key moments of the break-in, -breakinframes dir = every frame at 30 fps + breakin.wav.
     /// </summary>
@@ -21,6 +26,50 @@ namespace HideAndSeek.Game.Net
         {
             if (has("-testgatemap")) StartCoroutine(GateMapTest());
             if (has("-testbreakin")) StartCoroutine(BreakInTest());
+            if (has("-testfullintro")) StartCoroutine(FullIntroTest());
+        }
+
+        private IEnumerator FullIntroTest()
+        {
+            string dir = ArgOr("-testfullintro", "");
+            MatchManager mm = null;
+            while ((mm = MatchManager.Instance) == null || NetPlayer.Local == null || LobbyVan.Instance == null || NetPlayer.All.Count < 2)
+                yield return new WaitForSeconds(0.3f);
+            float wait = 0f;
+            while (!LobbyButton.EveryoneReady(out _, out _) && wait < 30f) { wait += 0.3f; yield return new WaitForSeconds(0.3f); }
+            yield return new WaitForSeconds(1f);
+            var van = LobbyVan.Instance;
+            var me = NetPlayer.Local;
+            me.TeleportLocal(van.ToWorld(new Vector3(-2.2f, 0.02f, -0.6f)), van.Yaw + 70f);
+            yield return new WaitForSeconds(1.5f);
+            System.IO.Directory.CreateDirectory(dir);
+            float start = Time.realtimeSinceStartup;
+            CineRecorder.Clock = () => Time.realtimeSinceStartup - start;
+            CineRecorder.Begin();
+            var times = new StringBuilder();
+            int f = 0;
+            bool asked = false, sawIntro = false;
+            float endAt = -1f;
+            while (true)
+            {
+                yield return new WaitForEndOfFrame();
+                float now = Time.realtimeSinceStartup - start;
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, $"f_{f:00000}.jpg"), tex.EncodeToJPG(88));
+                Destroy(tex);
+                times.Append(now.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
+                f++;
+                if (!asked && now > 1.2f) { asked = true; Debug.Log("[BreakInTest] full: pressing E at the van"); mm.RequestVanStartRpc(); }
+                if (mm.IntroAt.Value > 0d) sawIntro = true;
+                if (endAt < 0f && sawIntro && mm.Phase.Value == MatchPhase.Hiding && !mm.IntroHoldsStart) endAt = now + 4f;
+                if ((endAt > 0f && now >= endAt) || now > 240f) break;
+            }
+            float len = Time.realtimeSinceStartup - start;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "times.txt"), times.ToString());
+            CineRecorder.WriteWav(System.IO.Path.Combine(dir, "full.wav"), len + 1f, 0f);
+            CineRecorder.Clock = null;
+            Debug.Log($"[BreakInTest] full: {f} frames, {len:0.0} s ({f / Mathf.Max(1f, len):0.0} fps) into {dir}");
+            Debug.Log("[BreakInTest] full done");
         }
 
         private IEnumerator BreakInTest()

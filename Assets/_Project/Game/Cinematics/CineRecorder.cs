@@ -14,10 +14,12 @@ namespace HideAndSeek.Game.Cinematics
     {
         static readonly List<(AudioClip clip, float vol, float at)> _sounds = new();
         public static bool Logging;
+        /// <summary>A recording across several films (real time): the sounds are placed by this clock, not by each film's own.</summary>
+        public static System.Func<float> Clock;
 
         public static void LogSound(AudioClip c, float vol, float at)
         {
-            if (Logging && c != null) _sounds.Add((c, vol, at));
+            if (Logging && c != null) _sounds.Add((c, vol, Clock != null ? Clock() : at));
         }
 
         public static void Begin()
