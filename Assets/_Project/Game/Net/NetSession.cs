@@ -160,6 +160,7 @@ namespace HideAndSeek.Game.Net
             StartCinematicTests(Has);
             StartVanTests(Has); // NetSession.VanTests.cs
             StartBreakInTests(Has); // NetSession.BreakInTests.cs
+            StartGetawayTests(Has); // NetSession.GetawayTests.cs
             StartSeekerTests(Has);
             StartEscapeTests(Has); // escape run: gate, boundary, win (NetSession.EscapeTests.cs)
             StartLobbyReturnTests(Arg);

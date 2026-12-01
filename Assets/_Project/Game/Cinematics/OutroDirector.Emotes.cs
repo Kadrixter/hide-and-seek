@@ -40,7 +40,7 @@ namespace HideAndSeek.Game.Cinematics
                     id = (EmoteId)sv.Id;
                     start = sv.StartAt;
                 }
-                if (!pv.Active && _inPair.Remove(i)) p.WalkTo(_gate.Local(Slot(i, _puppets.Count)), 0.9f, RowYaw(i, _puppets.Count));
+                if (!pv.Active && _inPair.Remove(i)) p.WalkTo(_gate.TransformPoint(Slot(i, _puppets.Count)), 0.9f, RowYaw(i, _puppets.Count));
             }
             // A cheer of its own, once, for the figures whose player does nothing (and the dead winners).
             if (id == EmoteId.None && !_ownEmote.Contains(i) && p.Arrived)
@@ -71,8 +71,8 @@ namespace HideAndSeek.Game.Cinematics
             Vector3 a = Slot(i, n), b = Slot(j, n);
             Vector3 mid = (a + b) * 0.5f + new Vector3(0f, 0f, 0.25f);
             Vector3 axis = (b - a).normalized;
-            Vector3 spot = _gate.Local(mid - axis * half);
-            Vector3 face = _gate.LocalDir(axis);
+            Vector3 spot = _gate.TransformPoint(mid - axis * half);
+            Vector3 face = _gate.TransformDirection(axis);
             p.WalkTo(spot, 1.1f, Mathf.Atan2(face.x, face.z) * Mathf.Rad2Deg);
         }
 

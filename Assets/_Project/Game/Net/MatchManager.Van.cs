@@ -22,12 +22,12 @@ namespace HideAndSeek.Game.Net
         bool _vanBusy;
 
         /// <summary>A minibus film is on (lobby start or the arrival): nobody moves.</summary>
-        public bool VanFilmHolds => VanLobbyDirector.Running || ArrivalHolds;
+        public bool VanFilmHolds => VanLobbyDirector.Running || ArrivalHolds || LobbyOutroHolds;
 
         [Rpc(SendTo.Server)]
         public void RequestVanStartRpc(RpcParams p = default)
         {
-            if (Phase.Value != MatchPhase.Lobby || _vanBusy || !InLobbyScene) return;
+            if (Phase.Value != MatchPhase.Lobby || _vanBusy || !InLobbyScene || LobbyOutroBusy) return;
             ulong sender = p.Receive.SenderClientId;
             var owner = NetPlayer.FindByClient(sender);
             if (owner == null || owner.Busy.Value || owner.Life.Value != LifeState.Alive || owner.Seat.Value >= 0) return;

@@ -13,6 +13,8 @@ namespace HideAndSeek.Game.Cinematics
     public static class CineRecorder
     {
         static readonly List<(AudioClip clip, float vol, float at)> _sounds = new();
+        /// <summary>Pieces of looping sounds played at a changing pitch (an engine): from <c>offset</c> s into the clip, <c>len</c> s of output.</summary>
+        static readonly List<(AudioClip clip, float vol, float at, float pitch, float offset, float len)> _slices = new();
         public static bool Logging;
         /// <summary>A recording across several films (real time): the sounds are placed by this clock, not by each film's own.</summary>
         public static System.Func<float> Clock;
@@ -22,9 +24,16 @@ namespace HideAndSeek.Game.Cinematics
             if (Logging && c != null) _sounds.Add((c, vol, Clock != null ? Clock() : at));
         }
 
+        /// <summary>A piece of a loop at a pitch (see <see cref="_slices"/>).</summary>
+        public static void LogSlice(AudioClip c, float vol, float at, float pitch, float offset, float len)
+        {
+            if (Logging && c != null && len > 0f && vol > 0.001f) _slices.Add((c, vol, Clock != null ? Clock() : at, pitch, offset, len));
+        }
+
         public static void Begin()
         {
             _sounds.Clear();
+            _slices.Clear();
             Logging = true;
         }
 
@@ -46,6 +55,25 @@ namespace HideAndSeek.Game.Cinematics
                     int src = (int)(i * step) * ch;
                     if (src >= d.Length) break;
                     if (o + i >= 0) mix[o + i] += d[src] * vol;
+                }
+            }
+            var cache = new Dictionary<AudioClip, float[]>();
+            foreach (var (clip, vol, at, pitch, offset, len) in _slices)
+            {
+                if (!cache.TryGetValue(clip, out var d))
+                {
+                    d = new float[clip.samples * clip.channels];
+                    if (!clip.GetData(d, 0)) continue;
+                    cache[clip] = d;
+                }
+                int ch = clip.channels, frames = d.Length / ch;
+                double step = clip.frequency / (double)rate * pitch;
+                double src = offset * clip.frequency;
+                int o = (int)((at + lead) * rate), n = (int)(len * rate);
+                for (int i = 0; i < n && o + i < mix.Length; i++, src += step)
+                {
+                    int s0 = (int)(src % frames);
+                    if (o + i >= 0) mix[o + i] += d[s0 * ch] * vol;
                 }
             }
             float peak = 0.001f;

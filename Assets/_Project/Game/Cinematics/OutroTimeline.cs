@@ -26,6 +26,10 @@ namespace HideAndSeek.Game.Cinematics
         public ulong[] Row;     // NetworkObjectIds of the winners, left to right
         public AwardPack[] Awards;
         public byte Survivors, Hiders;
+        /// <summary>Hiders who got out (the escape; their flags are reset by the time the lobby outro plays).</summary>
+        public byte Escaped;
+        /// <summary>Played in the lobby in front of the minibus (after the getaway film).</summary>
+        public bool Lobby;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
@@ -33,6 +37,8 @@ namespace HideAndSeek.Game.Cinematics
             s.SerializeValue(ref StartAt);
             s.SerializeValue(ref Survivors);
             s.SerializeValue(ref Hiders);
+            s.SerializeValue(ref Escaped);
+            s.SerializeValue(ref Lobby);
             int n = Row?.Length ?? 0;
             s.SerializeValue(ref n);
             if (s.IsReader) Row = new ulong[n];

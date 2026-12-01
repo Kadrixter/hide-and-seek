@@ -26,7 +26,9 @@ namespace HideAndSeek.Game.Cinematics
         OutroPack _pack;
         System.Func<double> _clock;
         float _t, _prevT = -10f;
-        ExitGate _gate;
+        /// <summary>The stage's frame (gate-local space in the garage: +Z into the garage; in the lobby the frame by the van, <see cref="BuildLobbyFrame"/>).</summary>
+        Transform _gate;
+        ExitGate _exit;
         CineCamera _cam;
         readonly List<CinePuppet> _puppets = new();
         readonly List<float> _autoAt = new();
@@ -34,6 +36,9 @@ namespace HideAndSeek.Game.Cinematics
         bool _localWinner;
 
         public float T => _t;
+        /// <summary>Played in the lobby in front of the minibus (after the getaway film), not in the garage.</summary>
+        public bool InLobby => _pack.Lobby;
+        public bool Done => _t >= OutroTimeline.End;
 
         public static OutroDirector Play(OutroPack pack, System.Func<double> clock)
         {
@@ -57,15 +62,24 @@ namespace HideAndSeek.Game.Cinematics
 
         void Begin()
         {
-            _gate = ExitGate.Ensure();
-            _gate.SetOpen(0f);
-            _gate.SetLever(1f);
             var me = NetPlayer.Local;
             _localWinner = me != null && Row.Contains(me.NetworkObjectId);
-            BuildStage();
+            if (InLobby)
+            {
+                _gate = BuildLobbyFrame();
+                BuildLobbyStage();
+            }
+            else
+            {
+                _exit = ExitGate.Ensure();
+                _exit.SetOpen(0f);
+                _exit.SetLever(1f);
+                _gate = _exit.transform;
+                BuildStage();
+            }
             BuildRow();
             BuildOverlay();
-            Debug.Log($"[Cine] outro start t={_t:0.00} winner={(_pack.SeekersWon ? "seekers" : "hiders")} row={Row.Count} awards={_pack.Awards?.Length ?? 0}");
+            Debug.Log($"[Cine] outro start{(InLobby ? " (lobby, by the van)" : "")} t={_t:0.00} winner={(_pack.SeekersWon ? "seekers" : "hiders")} row={Row.Count} awards={_pack.Awards?.Length ?? 0}");
         }
 
         void BuildRow()
@@ -83,9 +97,9 @@ namespace HideAndSeek.Game.Cinematics
             for (int i = 0; i < n; i++)
             {
                 var pl = src[i % src.Count];
-                Vector3 slot = _gate.Local(Slot(i, n));
+                Vector3 slot = _gate.TransformPoint(Slot(i, n));
                 // The group enters from the side together, keeping its shape.
-                Vector3 from = _gate.Local(WalkFrom(i, n));
+                Vector3 from = _gate.TransformPoint(WalkFrom(i, n));
                 float walkYaw = Mathf.Atan2((slot - from).x, (slot - from).z) * Mathf.Rad2Deg;
                 var p = TestWinners > 0 && i >= src.Count
                     ? CinePuppet.Create("Puppet_copy" + i, transform, from, walkYaw, pl.SkinVar.Value + i * 3, pl.Nick + " " + (i + 1), null, layer)
@@ -113,10 +127,11 @@ namespace HideAndSeek.Game.Cinematics
             Events(_prevT, t);
             _prevT = t;
             UpdateRow(t, dt);
-            UpdateStage(t);
+            if (InLobby) UpdateLobbyStage(t);
+            else UpdateStage(t);
             UpdateCamera(t);
             UpdateOverlay(t);
-            if (t >= OutroTimeline.End + 2f) Destroy(gameObject); // the lobby normally loads before
+            if (InLobby ? t >= OutroTimeline.End + 0.05f : t >= OutroTimeline.End + 2f) Destroy(gameObject); // the garage: the lobby normally loads before
         }
 
         void UpdateRow(float t, float dt)
@@ -131,7 +146,7 @@ namespace HideAndSeek.Game.Cinematics
                 if (t >= go && !_walked.Contains(i))
                 {
                     _walked.Add(i);
-                    p.WalkTo(_gate.Local(Slot(i, n)), 1.55f, RowYaw(i, n));
+                    p.WalkTo(_gate.TransformPoint(Slot(i, n)), 1.55f, RowYaw(i, n));
                 }
                 MirrorEmote(p, i, t);
                 p.Tick(dt);
@@ -149,6 +164,7 @@ namespace HideAndSeek.Game.Cinematics
             }
             if (_cam != null) _cam.Release();
             HudHider.KeepEmotes = false;
+            if (InLobby) EndLobby();
         }
     }
 }

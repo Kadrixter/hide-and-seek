@@ -22,7 +22,7 @@ namespace HideAndSeek.Game.Cinematics
         {
             var housing = CineKit.Mat("OutroLampHousing", new Color(0.16f, 0.17f, 0.18f), 0.6f, 0.4f);
             var root = CineKit.Node("Stage", transform, Vector3.zero);
-            root.SetPositionAndRotation(_gate.transform.position, _gate.transform.rotation);
+            root.SetPositionAndRotation(_gate.position, _gate.rotation);
             int k = 0;
             foreach (float z in new[] { 1.0f, 4.4f, 7.6f })
             foreach (float x in new[] { -3.4f, 0f, 3.4f })
@@ -86,7 +86,8 @@ namespace HideAndSeek.Game.Cinematics
         {
             bool At(float x) => from < x && to >= x && to - x < 0.6f;
             if (At(OutroTimeline.StageIn) || (_cam == null && to >= OutroTimeline.StageIn)) StartCamera();
-            if (At(OutroTimeline.Lights - 0.18f)) Snd(CineSounds.Breaker, 0.85f, OutroTimeline.Lights - 0.18f); // the thunk is 0.15 s into the clip
+            if (InLobby) LobbyEvents(from, to);
+            else if (At(OutroTimeline.Lights - 0.18f)) Snd(CineSounds.Breaker, 0.85f, OutroTimeline.Lights - 0.18f); // the thunk is 0.15 s into the clip
             foreach (var f in _fixtures)
                 if (At(f.OnAt)) Snd(CineSounds.Tick, 0.18f, f.OnAt);
             if (At(OutroTimeline.TitleIn)) Snd(CineSounds.Whoosh, 0.5f, OutroTimeline.TitleIn);

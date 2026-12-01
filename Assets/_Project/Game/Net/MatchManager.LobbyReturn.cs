@@ -165,6 +165,7 @@ namespace HideAndSeek.Game.Net
                     LastLobbyAllLoadedSeconds = _lobbyLoadIssuedAt >= 0f ? RealNow - _lobbyLoadIssuedAt : 0f;
                     LastLobbyTimedOut = timedOut;
                     LobbyReturnsCompleted++;
+                    SendLobbyOutro("every copy has the lobby"); // after a getaway (MatchManager.Getaway.cs)
                     if (timedOut > 0)
                         LRWarn($"server: lobby load event done after {LastLobbyAllLoadedSeconds:0.00} s, TIMED OUT: {ClientList(e.ClientsThatTimedOut)}; done: {ClientList(e.ClientsThatCompleted)}");
                     else

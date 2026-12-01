@@ -27,6 +27,7 @@ namespace HideAndSeek.Game.Cinematics
             int escaped = 0;
             foreach (var p in HideAndSeek.Game.Net.NetPlayer.All)
                 if (p != null && p.IsHider && p.Escaped.Value && p.Life.Value != HideAndSeek.Core.LifeState.Dead) escaped++;
+            if (_pack.Escaped > 0) escaped = _pack.Escaped;
             if (escaped == 0) return null;
             int stayed = Mathf.Max(0, _pack.Survivors - escaped);
             return stayed > 0 ? $"Chowający uciekli! Uciekło: {escaped} z {_pack.Hiders}, przetrwało na parkingu: {stayed}"
@@ -71,7 +72,7 @@ namespace HideAndSeek.Game.Cinematics
         {
             if (_preFade != null)
             {
-                _preFade.color = new Color(0f, 0f, 0f, CineKit.S(t, 0f, OutroTimeline.FadeOut));
+                _preFade.color = new Color(0f, 0f, 0f, InLobby ? 1f : CineKit.S(t, 0f, OutroTimeline.FadeOut)); // the lobby: black from the getaway film on
                 if (_cam != null && t > OutroTimeline.StageIn + 0.05f) { Destroy(_preFade.canvas.gameObject); _preFade = null; }
             }
             if (_cam == null) return;

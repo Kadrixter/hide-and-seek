@@ -45,6 +45,7 @@ namespace HideAndSeek.Game.Net
             IntroAt.Value = NoIntro || RaceMode ? 0d : -1d;
             IntroKiller.Value = ulong.MaxValue;
             RoundStats.Clear();
+            ResetGetaway();
         }
 
         /// <summary>The map is loaded and everybody placed: intro timing, the hiding clock starts after it.</summary>
@@ -88,6 +89,9 @@ namespace HideAndSeek.Game.Net
                 if (i % 2 == 0) ordered.Add(row[i].NetworkObjectId);
                 else ordered.Insert(0, row[i].NetworkObjectId);
             }
+            int escaped = 0;
+            foreach (var p in NetPlayer.All)
+                if (p != null && p.IsHider && p.Escaped.Value && p.Life.Value != HideAndSeek.Core.LifeState.Dead) escaped++;
             var pack = new OutroPack
             {
                 Winner = (byte)w,
@@ -96,7 +100,10 @@ namespace HideAndSeek.Game.Net
                 Awards = awards.ToArray(),
                 Survivors = (byte)alive,
                 Hiders = (byte)hiders,
+                Escaped = (byte)escaped,
             };
+            // escaped: the getaway film now, this outro later in the lobby by the van (MatchManager.Getaway.cs)
+            if (!seekersWon && TryGetaway(pack, out float getaway)) return getaway;
             OutroRpc(pack);
             Debug.Log($"[Cine] server: outro {(seekersWon ? "seekers" : "hiders")} row={ordered.Count} awards={awards.Count}");
             return OutroTimeline.Phase + 0.15f;
@@ -112,7 +119,7 @@ namespace HideAndSeek.Game.Net
         [Rpc(SendTo.Everyone)]
         void OutroRpc(OutroPack pack)
         {
-            if (SceneManager.GetActiveScene().name != NetSession.GameScene) return;
+            if (SceneManager.GetActiveScene().name != (pack.Lobby ? NetSession.LobbyScene : NetSession.GameScene)) return;
             OutroDirector.Play(pack, () => Now);
         }
 
@@ -123,7 +130,7 @@ namespace HideAndSeek.Game.Net
 
         void UpdateCinematics()
         {
-            if (IsServer) RoundStats.Tick(this, Time.deltaTime);
+            if (IsServer) { RoundStats.Tick(this, Time.deltaTime); UpdateLobbyOutro(); }
             UpdateArrival(); // MatchManager.Arrival.cs
             var ph = Phase.Value;
             if (ph == MatchPhase.Loading || ph == MatchPhase.Lobby)

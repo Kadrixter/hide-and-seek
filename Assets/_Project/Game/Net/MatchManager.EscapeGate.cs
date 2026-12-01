@@ -159,6 +159,7 @@ namespace HideAndSeek.Game.Net
             }
             p.Reviving.Value = false;
             p.Escaped.Value = true;
+            NoteEscape(p); // the order for the getaway film (MatchManager.Getaway.cs)
             p.NextHintAt.Value = 0;
             int left = 0;
             foreach (var o in NetPlayer.All)

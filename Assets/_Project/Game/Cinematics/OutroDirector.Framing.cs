@@ -42,7 +42,7 @@ namespace HideAndSeek.Game.Cinematics
             Vector3 focus = new Vector3(0.6f, 0f, RowZ + 8f);
             Vector3 d = focus - s;
             float jitter = n <= 1 ? 0f : ((i * 7) % 5 - 2) * 3f;
-            Vector3 f = _gate.LocalDir(Quaternion.Euler(0f, jitter, 0f) * new Vector3(d.x, 0f, d.z).normalized);
+            Vector3 f = _gate.TransformDirection(Quaternion.Euler(0f, jitter, 0f) * new Vector3(d.x, 0f, d.z).normalized);
             return Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
         }
 
@@ -143,16 +143,16 @@ namespace HideAndSeek.Game.Cinematics
                 for (int sx = -1; sx <= 1; sx += 2)
                 for (int sz = -1; sz <= 1; sz += 2)
                 {
-                    _fitPts.Add(_gate.Local(c + new Vector3(sx * FigHalfW, bottom, sz * FigHalfD)));
-                    _fitPts.Add(_gate.Local(c + new Vector3(sx * FigHalfW, top, sz * FigHalfD)));
+                    _fitPts.Add(_gate.TransformPoint(c + new Vector3(sx * FigHalfW, bottom, sz * FigHalfD)));
+                    _fitPts.Add(_gate.TransformPoint(c + new Vector3(sx * FigHalfW, top, sz * FigHalfD)));
                 }
             }
             if (extend > 0f && n > 0)
             {
                 // The way in (the figures enter the frame from the side).
                 Vector3 a = WalkFrom(0, n);
-                _fitPts.Add(_gate.Local(a + new Vector3(extend, 0f, 0f)));
-                _fitPts.Add(_gate.Local(a + new Vector3(extend, top, 0f)));
+                _fitPts.Add(_gate.TransformPoint(a + new Vector3(extend, 0f, 0f)));
+                _fitPts.Add(_gate.TransformPoint(a + new Vector3(extend, top, 0f)));
             }
         }
 
@@ -212,9 +212,9 @@ namespace HideAndSeek.Game.Cinematics
             // The ceiling beams hang down to 2.55 m: a far camera (a wide group) looks a little up rather than sit in one.
             for (int it = 0; it < 12; it++)
             {
-                rot = _gate.transform.rotation * Quaternion.Euler(pitch, 180f + s.Yaw, 0f);
+                rot = _gate.rotation * Quaternion.Euler(pitch, 180f + s.Yaw, 0f);
                 pos = Fit(_fitPts, rot, s.Fov, aspect, s.U, s.V, s.Zoom, s.Low);
-                float h = _gate.transform.InverseTransformPoint(pos).y;
+                float h = _gate.InverseTransformPoint(pos).y;
                 if (h < s.MaxH || pitch < -6f) break;
                 pitch -= 1.5f;
             }
@@ -230,7 +230,7 @@ namespace HideAndSeek.Game.Cinematics
             if (!_camInit)
             {
                 _camPos = wp; _camRot = wr; _camFov = shot.Fov; _camInit = true;
-                Vector3 cl = _gate.transform.InverseTransformPoint(wp);
+                Vector3 cl = _gate.InverseTransformPoint(wp);
                 Debug.Log($"[Cine] outro camera start t={t:0.00} n={n} at ({cl.x:0.00},{cl.y:0.00},{cl.z:0.00}) canvas={_cam.Overlay.rect.size}");
             }
             float s = 1f - Mathf.Exp(-Time.deltaTime * 2.6f);
@@ -252,7 +252,7 @@ namespace HideAndSeek.Game.Cinematics
             if (_cam == null) return "no camera";
             var cam = _cam.Cam;
             var sb = new System.Text.StringBuilder();
-            Vector3 cl = _gate.transform.InverseTransformPoint(cam.transform.position);
+            Vector3 cl = _gate.InverseTransformPoint(cam.transform.position);
             sb.Append($"t={_t:0.00} n={_puppets.Count} aspect={cam.aspect:0.00} fov={cam.fieldOfView:0.0} cam=({cl.x:0.00},{cl.y:0.00},{cl.z:0.00})");
             int blocked = 0, clipped = 0, walls = 0;
             for (int i = 0; i < _puppets.Count; i++)
