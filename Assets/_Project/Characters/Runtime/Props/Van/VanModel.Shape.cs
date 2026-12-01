@@ -24,7 +24,7 @@ namespace HideAndSeek.Characters
         public const float FrameW = 0.07f;
 
         // ---- wheels / arches
-        public const float WheelR = 0.34f, WheelW = 0.215f, TrackX = 0.86f, AxleF = 1.6f, AxleR = -1.6f, ArchR = 0.4f;
+        public const float WheelR = 0.34f, WheelW = 0.215f, TrackX = 0.9f, AxleF = 1.6f, AxleR = -1.6f, ArchR = 0.4f;
         public const float HalfW = 1.0f;
 
         // ---- inside

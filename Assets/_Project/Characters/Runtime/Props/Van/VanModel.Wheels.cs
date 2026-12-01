@@ -34,7 +34,7 @@ namespace HideAndSeek.Characters
 
         /// <summary>
         /// A black-painted steel wheel without a hubcap, as on any old van: the flange worn to bare metal at its edge,
-        /// a stepped dish with six oval vent slots, a raised mounting face with five conical nuts, the greasy hub cap
+        /// a stepped dish with six windows cut right through it (the rusty brake drum behind), a raised mounting face with five conical nuts, the greasy hub cap
         /// in the middle, the valve stem and a lead balance weight; rust blooms round the bead seat, the nuts and
         /// under the slots, different on every wheel (<paramref name="seed"/>).
         /// </summary>
@@ -50,18 +50,33 @@ namespace HideAndSeek.Characters
             }, seg, MSteel, o, side);
             m.Lathe(new[] { new Vector2(hw + 0.0035f, 0.2046f), new Vector2(hw + 0.0047f, 0.1985f) }, seg, MDark, o, side, false);
             m.Lathe(new[] { new Vector2(hw - 0.012f, 0.19f), new Vector2(-hw + 0.01f, 0.19f) }, seg, MSteel, o, side, false);
-            m.Lathe(new[]
-            {
-                new Vector2(hw - 0.012f, 0.19f), new Vector2(hw - 0.02f, 0.184f), new Vector2(hw - 0.034f, 0.17f),
-                new Vector2(hw - 0.04f, 0.14f), new Vector2(hw - 0.042f, 0.105f), new Vector2(hw - 0.036f, 0.092f),
-                new Vector2(hw - 0.03f, 0.086f), new Vector2(hw - 0.028f, 0.06f), new Vector2(hw - 0.024f, 0.03f), new Vector2(hw - 0.024f, 0f),
-            }, seg, MSteel, o, side);
-            // six oval vent slots in the dish
+            // the dish: solid outside and inside, six windows cut through the band between (r 0.1 .. 0.148)
+            const float rIn = 0.1f, rOut = 0.148f, half = 13f, sheet = 0.0032f;
+            Vector2 dOut = new Vector2(hw - 0.037f, rOut), dIn = new Vector2(hw - 0.041f, rIn);
+            m.Lathe(new[] { new Vector2(hw - 0.012f, 0.19f), new Vector2(hw - 0.02f, 0.184f), new Vector2(hw - 0.033f, 0.168f), dOut }, seg, MSteel, o, side);
+            m.Lathe(new[] { dIn, new Vector2(hw - 0.036f, 0.09f), new Vector2(hw - 0.03f, 0.085f), new Vector2(hw - 0.028f, 0.06f), new Vector2(hw - 0.024f, 0.03f), new Vector2(hw - 0.024f, 0f) }, seg, MSteel, o, side);
+            Vector2 bOut = dOut - new Vector2(sheet, 0f), bIn = dIn - new Vector2(sheet, 0f);
             for (int k = 0; k < 6; k++)
             {
-                var rot = Quaternion.Euler(k * 60f + 30f, 0f, 0f);
-                m.RoundSlab(rot * new Vector3(side * (hw - 0.0405f), 0.123f, 0f), new Vector3(0.028f, 0.044f, 0.003f), rot * Quaternion.Euler(0f, 90f, 0f), 0.0135f, MInk, 4);
+                float c = k * 60f + 30f, a0 = c + half, a1 = c + 60f - half;
+                LatheArc(m, dOut, dIn, a0, a1, 8, MSteel, side);         // the spoke of metal between two windows
+                LatheArc(m, bIn, bOut, a0, a1, 8, MSteel, side);         // its back
+                // the window's cut edges: both sides and the arcs top and bottom (the sheet's thickness)
+                foreach (float e in new[] { c - half, c + half })
+                {
+                    var rot = Quaternion.Euler(e, 0f, 0f);
+                    Vector3 p0 = rot * new Vector3(side * dOut.x, dOut.y, 0f), p1 = rot * new Vector3(side * dIn.x, dIn.y, 0f);
+                    Vector3 q0 = rot * new Vector3(side * bOut.x, bOut.y, 0f), q1 = rot * new Vector3(side * bIn.x, bIn.y, 0f);
+                    Vector3 into = Quaternion.Euler(c, 0f, 0f) * Vector3.up - rot * Vector3.up;
+                    m.FlatQuadAuto(p0, p1, q1, q0, into, MSteel);
+                }
+                LatheArc(m, dOut, bOut, c - half, c + half, 6, MSteel, side);
+                LatheArc(m, bIn, dIn, c - half, c + half, 6, MSteel, side);
             }
+            // the brake drum seen through the windows: rusty face, a turned ring, the backing plate behind
+            m.Cyl(new Vector3(side * (hw - 0.068f), 0f, 0f), new Vector3(side * (-hw + 0.03f), 0f, 0f), 0.142f, MRust, 32);
+            m.Cyl(new Vector3(side * (hw - 0.0675f), 0f, 0f), new Vector3(side * (hw - 0.067f), 0f, 0f), 0.118f, MDark, 32, false, 0.112f);
+            m.Cyl(new Vector3(side * (-hw + 0.02f), 0f, 0f), new Vector3(side * (-hw + 0.012f), 0f, 0f), 0.18f, MUnder, 32);
             // five conical nuts with the studs showing, the greasy cap over the hub
             for (int k = 0; k < 5; k++)
             {
@@ -103,13 +118,30 @@ namespace HideAndSeek.Characters
             {
                 if (rnd.NextDouble() < 0.45) continue;
                 var rot = Quaternion.Euler(k * 60f + 30f + 6f, 0f, 0f);
-                m.Box(rot * new Vector3(side * (hw - 0.0395f), 0.093f, 0f), new Vector3(0.0012f, 0.02f, 0.006f), rot, MRust, 0.6f);
+                m.Box(rot * new Vector3(side * (hw - 0.0385f), 0.094f, 0f), new Vector3(0.0012f, 0.014f, 0.006f), rot, MRust, 0.6f);
             }
             for (int k = 0; k < 5; k++)
             {
                 if (rnd.NextDouble() < 0.5) continue;
                 var rot = Quaternion.Euler(k * 72f + 18f, 0f, 0f);
                 m.Cyl(rot * new Vector3(side * (hw - 0.0255f), 0.05f, 0f), rot * new Vector3(side * (hw - 0.0248f), 0.05f, 0f), 0.016f, MRust, 10);
+            }
+        }
+
+        /// <summary>A surface of revolution like <see cref="VanMesh.Lathe"/> from profile point a to b, only between the angles a0..a1 (degrees).</summary>
+        static void LatheArc(VanMesh m, Vector2 a, Vector2 b, float a0, float a1, int steps, int slot, float side)
+        {
+            Vector2 dd = b - a;
+            Vector2 pn = new Vector2(-dd.y, dd.x).normalized;
+            for (int i = 0; i < steps; i++)
+            {
+                float t0 = Mathf.Lerp(a0, a1, i / (float)steps) * Mathf.Deg2Rad, t1 = Mathf.Lerp(a0, a1, (i + 1) / (float)steps) * Mathf.Deg2Rad;
+                Vector3 r0 = new Vector3(0f, Mathf.Cos(t0), Mathf.Sin(t0)), r1 = new Vector3(0f, Mathf.Cos(t1), Mathf.Sin(t1));
+                Vector3 A = new Vector3(a.x * side, 0f, 0f) + r0 * a.y, B = new Vector3(b.x * side, 0f, 0f) + r0 * b.y;
+                Vector3 C = new Vector3(b.x * side, 0f, 0f) + r1 * b.y, D = new Vector3(a.x * side, 0f, 0f) + r1 * a.y;
+                Vector3 n0 = new Vector3(pn.x * side, 0f, 0f) + r0 * pn.y, n1 = new Vector3(pn.x * side, 0f, 0f) + r1 * pn.y;
+                if (side > 0f) m.Quad(A, D, C, B, n0, n1, n1, n0, slot);
+                else m.Quad(A, B, C, D, n0, n0, n1, n1, slot);
             }
         }
 

@@ -129,6 +129,7 @@ namespace HideAndSeek.Game.Net
             if (Has("-testrcwatch")) StartCoroutine(RcWatch());
             if (Has("-testbricks")) StartCoroutine(BricksTest());
             if (Has("-testlobbyphone")) StartCoroutine(LobbyPhoneTest()); // NetSession.LobbyPhoneTests.cs
+            if (Has("-testphonecalls")) StartCoroutine(PhoneCallsTest());
             if (Has("-testschoolfps")) StartCoroutine(SchoolFpsTest()); // NetSession.SchoolFpsTests.cs
             if (Has("-testschoolfly")) StartCoroutine(SchoolFlyTest()); // NetSession.SchoolFlyTests.cs
             if (Has("-testmapfly")) StartCoroutine(MapFlyTest()); // NetSession.MapFlyTests.cs

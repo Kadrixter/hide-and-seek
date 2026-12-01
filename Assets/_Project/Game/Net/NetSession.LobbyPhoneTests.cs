@@ -13,6 +13,45 @@ namespace HideAndSeek.Game.Net
     /// </summary>
     public partial class NetSession
     {
+        /// <summary>
+        /// -testphonecalls (host): answers the ringing phone over and over (8 calls) and logs which recording came,
+        /// when the handset went back by itself after it ended and whether it left the hand - checks the shuffled order
+        /// (every recording once per round) and the automatic hang-up.
+        /// </summary>
+        private IEnumerator PhoneCallsTest()
+        {
+            MatchManager mm = null;
+            while (mm == null || mm.Phase.Value != MatchPhase.Lobby || NetPlayer.Local == null || LobbyPhone.Instance == null || !mm.IsServer) { mm = MatchManager.Instance; yield return null; }
+            yield return new WaitForSeconds(2f);
+            var me = NetPlayer.Local;
+            var phone = LobbyPhone.Instance;
+            Vector3 cradle = phone.CradleWorld;
+            me.Motor.Teleport(new Vector3(cradle.x + 0.15f, 0f, cradle.z + 0.85f), 180f);
+            yield return new WaitForSeconds(0.5f);
+            var mine = me.Actions as BlockyCharacterActions;
+            var order = new System.Text.StringBuilder();
+            for (int call = 0; call < 8; call++)
+            {
+                mm.ServerRingLobbyPhone();
+                yield return new WaitForSeconds(1.5f);
+                me.RequestLobbyPhoneRpc(true);
+                float t0 = Time.time;
+                while (mm.LobbyPhoneHolder.Value == MatchManager.NoLobbyPhoneHolder && Time.time - t0 < 3f) yield return null;
+                short clip = mm.LobbyPhoneClip.Value;
+                var rec = LobbyPhoneAudio.Clip(clip);
+                double at = mm.LobbyPhoneCallAt.Value;
+                yield return new WaitForSeconds(1.2f);
+                bool held = mine != null && mine.HandsetInHand;
+                while (mm.LobbyPhoneHolder.Value != MatchManager.NoLobbyPhoneHolder && Time.time - t0 < 40f) yield return null;
+                double after = mm.Now - at;
+                yield return new WaitForSeconds(1.2f);
+                Debug.Log($"[PhoneCalls] call {call + 1}: recording {clip} ({LobbyPhoneAudio.ClipName(clip)}, {(rec != null ? rec.length : 0f):0.00} s) held={held} back on the hook after {after:0.00} s, inHand now={(mine != null && mine.HandsetInHand)}");
+                order.Append(LobbyPhoneAudio.ClipName(clip)).Append(' ');
+            }
+            Debug.Log("[PhoneCalls] order: " + order);
+            Debug.Log("[PhoneCalls] done");
+        }
+
         private IEnumerator LobbyPhoneTest()
         {
             MatchManager mm = null;

@@ -191,9 +191,9 @@ namespace HideAndSeek.Characters
         /// <summary>The original stripe: orange band and a thin cream line, peeling, sun-bleached, its ends cut on a slant.</summary>
         static void Stripe(ref Surf o, float z, float y, int s)
         {
-            float zz = z + (y - 0.8f) * 0.7f;
+            float zz = z + (y - 0.85f) * 0.7f;
             if (zz < -2.28f || zz > 2.15f) return;
-            bool orange = y > 0.795f && y < 0.835f, cream = y > 0.845f && y < 0.857f;
+            bool orange = y > 0.845f && y < 0.882f, cream = y > 0.891f && y < 0.902f;
             if (!orange && !cream) return;
             float peel = Fbm(z, y, 7f, s + 21, 3);
             if (peel > 0.62f)

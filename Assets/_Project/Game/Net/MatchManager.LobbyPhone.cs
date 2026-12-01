@@ -6,10 +6,11 @@ namespace HideAndSeek.Game.Net
 {
     /// <summary>
     /// Lobby rotary phone (server side). Now and then it rings (<see cref="LobbyPhoneRinging"/>); a player who picks the
-    /// handset up while it rings gets a random recording (<see cref="LobbyPhoneClip"/> = index into <see cref="LobbyPhoneAudio.Clips"/>,
-    /// -2 = nobody there: the folder is empty), picking it up when it does not ring gives the dial tone (-1). After the
-    /// voice the line is busy; the holder hangs up with E, by walking farther than the cord, by getting busy / down, or the
-    /// server hangs up for him a few seconds into the busy tone. Everything the clients need is in the variables (late
+    /// handset up while it rings gets the next recording of a shuffled round (<see cref="LobbyPhoneClip"/> = index into
+    /// <see cref="LobbyPhoneAudio.Clips"/>; every recording plays once in random order before the next round, never the
+    /// same twice in a row; -2 = nobody there: the folder is empty), picking it up when it does not ring gives the dial
+    /// tone (-1). When the recording ends the handset goes back on the hook by itself; otherwise the holder hangs up with
+    /// E, by walking farther than the cord, by getting busy / down, or the server hangs up a few seconds into the busy tone. Everything the clients need is in the variables (late
     /// joiners seek into the voice from <see cref="LobbyPhoneCallAt"/>).
     /// </summary>
     public partial class MatchManager
@@ -30,6 +31,7 @@ namespace HideAndSeek.Game.Net
 
         private double _lphNextRing = -1;
         private int _lphLastClip = -1;
+        private readonly System.Collections.Generic.List<int> _lphBag = new();
         private System.Action _stepLobbyPhone;
 
         public NetPlayer LobbyPhoneHolderPlayer => LobbyPhoneHolder.Value != NoLobbyPhoneHolder ? NetPlayer.Find(LobbyPhoneHolder.Value) : null;
@@ -59,8 +61,7 @@ namespace HideAndSeek.Game.Net
                 if (n == 0) clip = -2;
                 else
                 {
-                    int c = Random.Range(0, n);
-                    if (n > 1 && c == _lphLastClip) c = (c + 1 + Random.Range(0, n - 1)) % n;
+                    int c = NextLobbyPhoneClip(n);
                     clip = (short)c;
                     _lphLastClip = c;
                 }
@@ -70,6 +71,25 @@ namespace HideAndSeek.Game.Net
             LobbyPhoneCallAt.Value = Now;
             LobbyPhoneHolder.Value = p.NetworkObjectId;
             Debug.Log($"[Phone] {p.Nick} picked up ({(clip >= 0 ? "recording " + clip + " " + LobbyPhoneAudio.ClipName(clip) : clip == -1 ? "dial tone" : "nobody there")})");
+        }
+
+        /// <summary>The next recording from a shuffled bag: all of them once in random order, then a new shuffle (not starting with the last one).</summary>
+        private int NextLobbyPhoneClip(int n)
+        {
+            _lphBag.RemoveAll(i => i >= n);
+            if (_lphBag.Count == 0)
+            {
+                for (int i = 0; i < n; i++) _lphBag.Add(i);
+                for (int i = n - 1; i > 0; i--)
+                {
+                    int j = Random.Range(0, i + 1);
+                    (_lphBag[i], _lphBag[j]) = (_lphBag[j], _lphBag[i]);
+                }
+                if (n > 1 && _lphBag[0] == _lphLastClip) (_lphBag[0], _lphBag[n - 1]) = (_lphBag[n - 1], _lphBag[0]);
+            }
+            int c = _lphBag[0];
+            _lphBag.RemoveAt(0);
+            return c;
         }
 
         /// <summary>Server / console: start ringing now.</summary>
@@ -95,7 +115,11 @@ namespace HideAndSeek.Game.Net
         /// <summary>Every frame on every instance (server: ringing schedule, hanging up).</summary>
         private void UpdateLobbyPhone()
         {
-            if (LobbyPhonePhase) LobbyPhone.Ensure();
+            if (LobbyPhonePhase)
+            {
+                LobbyPhone.Ensure();
+                _ = LobbyPhoneAudio.ClipCount; // load the recordings once, before somebody answers
+            }
             if (!IsServer) return;
             if (!LobbyPhonePhase)
             {
@@ -120,6 +144,10 @@ namespace HideAndSeek.Game.Net
             if (p.Life.Value != LifeState.Alive || p.Busy.Value || p.Seat.Value >= 0) { HangUpLobbyPhone("holder busy"); return; }
             var phone = LobbyPhone.Instance;
             if (phone != null && Vector3.Distance(p.transform.position + Vector3.up * 1.2f, phone.GlandWorld) > LobbyPhone.MaxReach + 0.3f) { HangUpLobbyPhone("cord pulled out of the hand"); return; }
+            // The caller finished: the handset goes back on the hook by itself.
+            short clipNow = LobbyPhoneClip.Value;
+            var rec = clipNow >= 0 ? LobbyPhoneAudio.Clip(clipNow) : null;
+            if (rec != null && now - LobbyPhoneCallAt.Value > LobbyPhoneAudio.PickupGap + rec.length + 0.25) { HangUpLobbyPhone("recording over"); return; }
             // The line went dead a while ago (busy tone): the receiver goes back by itself.
             if (now - LobbyPhoneCallAt.Value > LobbyPhoneAudio.BusyFrom(LobbyPhoneClip.Value) + 7.0) HangUpLobbyPhone("busy line");
         }

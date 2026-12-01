@@ -13,6 +13,9 @@ namespace HideAndSeek.Characters
     {
         static Vector3 X(Vector3 v) => new Vector3(-v.x, v.y, v.z);
 
+        /// <summary>Height of the black rubbing strip along the sides: clear above the wheel arches (it used to run across them).</summary>
+        internal const float StripY = 0.805f;
+
         static void AddExterior(VanLoft L, VanMesh m)
         {
             Bumpers(m);
@@ -156,7 +159,7 @@ namespace HideAndSeek.Characters
             void Strip(float z0, float z1, float side)
             {
                 if (z1 < z0) (z0, z1) = (z1, z0);
-                var p = L.OnSide((z0 + z1) * 0.5f, 0.74f, RRk, RSh, out var n);
+                var p = L.OnSide((z0 + z1) * 0.5f, StripY, RRk, RSh, out var n);
                 Vector3 c = p + n * 0.008f;
                 c.x *= side;
                 m.Box(c, new Vector3(0.016f, 0.045f, z1 - z0), Quaternion.identity, MTrim, 0.15f);
@@ -201,7 +204,7 @@ namespace HideAndSeek.Characters
             m.Cyl(fc + new Vector3(-0.0042f, 0f, 0f), fc + new Vector3(-0.0045f, 0f, 0f), 0.077f, MSeam, 16, false);
             // mud flaps behind the rear wheels
             for (int s = -1; s <= 1; s += 2)
-                m.Box(new Vector3(s * 0.86f, 0.2f, AxleR - ArchR - 0.03f), new Vector3(0.24f, 0.28f, 0.008f), Quaternion.Euler(4f, 0f, 0f), MTrim, 0.2f);
+                m.Box(new Vector3(s * TrackX, 0.2f, AxleR - ArchR - 0.03f), new Vector3(0.24f, 0.28f, 0.008f), Quaternion.Euler(4f, 0f, 0f), MTrim, 0.2f);
         }
 
         static void Chassis(VanMesh m)
@@ -214,7 +217,7 @@ namespace HideAndSeek.Characters
             }
             foreach (float z in new[] { -2.0f, -0.6f, 0.9f, 2.1f })
                 m.BoxMinMax(new Vector3(-0.58f, 0.25f, z - 0.04f), new Vector3(0.58f, 0.3f, z + 0.04f), MUnder, 0.3f);
-            m.Cyl(new Vector3(-0.8f, WheelR, AxleR), new Vector3(0.8f, WheelR, AxleR), 0.045f, MDark, 10);
+            m.Cyl(new Vector3(-TrackX + 0.06f, WheelR, AxleR), new Vector3(TrackX - 0.06f, WheelR, AxleR), 0.045f, MDark, 10);
             m.BoxMinMax(new Vector3(0.1f, 0.2f, -1.0f), new Vector3(0.55f, 0.3f, -0.1f), MDark, 0.3f);
             var exh = new[]
             {
@@ -242,7 +245,7 @@ namespace HideAndSeek.Characters
                 m.Cyl(h + new Vector3(s * 0.004f, 0f, -0.12f), h + new Vector3(s * 0.016f, 0f, -0.12f), 0.012f, MChrome, 10);
                 // rubbing strip piece
                 {
-                    var pa = L.OnSide((ZDoorR + ZDoorF) * 0.5f, 0.74f, RRk, RSh, out var na);
+                    var pa = L.OnSide((ZDoorR + ZDoorF) * 0.5f, StripY, RRk, RSh, out var na);
                     m.Box(new Vector3((pa.x + na.x * 0.008f) * s, pa.y, pa.z), new Vector3(0.016f, 0.045f, ZDoorF - ZDoorR - 0.03f), Quaternion.identity, MTrim, 0.15f);
                 }
                 // big van mirror on an arm at the front top corner of the door
@@ -268,7 +271,7 @@ namespace HideAndSeek.Characters
             sl.Box(sp + sn * 0.014f, new Vector3(0.025f, 0.035f, 0.2f), Quaternion.identity, MTrim, 0.5f);
             sl.Cyl(sp + sn * 0.006f + new Vector3(0f, 0f, 0.14f), sp + sn * 0.02f + new Vector3(0f, 0f, 0.14f), 0.012f, MChrome, 10);
             {
-                var pa = L.OnSide((ZSlideR + ZSlideF) * 0.5f, 0.74f, RRk, RSh, out var na);
+                var pa = L.OnSide((ZSlideR + ZSlideF) * 0.5f, StripY, RRk, RSh, out var na);
                 sl.Box(pa + na * 0.008f, new Vector3(0.016f, 0.045f, ZSlideF - ZSlideR - 0.03f), Quaternion.identity, MTrim, 0.15f);
             }
             var rp = L.OnSide(ZSlideR + 0.05f, 1.085f, RSh, RGT, out var rn);
