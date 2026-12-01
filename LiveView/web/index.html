@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hide and Seek - podgląd</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<aside id="left">
+  <h1>Podgląd na żywo</h1>
+  <div id="status" class="status">łączenie...</div>
+  <input id="filter" placeholder="Szukaj mapy / modelu">
+  <div id="targets"></div>
+</aside>
+
+<main id="view">
+  <canvas id="screen"></canvas>
+  <div id="banner" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="hud">
+    <span id="fps">-</span>
+    <span>prędkość <b id="speed">4</b> m/s</span>
+    <label>jakość <select id="quality"><option value="0.5">50%</option><option value="0.75" selected>75%</option><option value="1">100%</option></select></label>
+    <label>światło <select id="light"><option value="0">jak w grze</option><option value="1" selected>latarka</option><option value="2">jasno</option></select></label>
+    <button id="home" title="H">Start kamery</button>
+    <button id="reload" title="R">Przeładuj</button>
+    <button id="copyPose">Kopiuj pozycję</button>
+  </div>
+  <div id="help">
+    PPM + mysz: rozglądanie &nbsp; WASD: lot &nbsp; Q/E: dół/góra &nbsp; Shift: szybciej &nbsp; kółko: prędkość<br>
+    LPM: zaznacz element &nbsp; F: podleć do zaznaczonego &nbsp; H: start kamery &nbsp; L: światło &nbsp; Esc: odznacz
+  </div>
+</main>
+
+<aside id="right">
+  <section id="selBox">
+    <h2>Zaznaczony element</h2>
+    <div id="sel" class="muted">Kliknij lewym w obraz, żeby zaznaczyć element.</div>
+    <div id="markForm" hidden>
+      <textarea id="comment" rows="3" placeholder="Co tu zmienić? (Enter = zapisz, Shift+Enter = nowa linia)"></textarea>
+      <button id="saveMark" class="primary">Zapisz znacznik dla Claude</button>
+    </div>
+  </section>
+  <section>
+    <h2>Znaczniki <span id="markCount" class="muted"></span></h2>
+    <label class="muted small"><input type="checkbox" id="showDone"> pokaż zrobione</label>
+    <div id="marks"></div>
+  </section>
+</aside>
+<script src="/web/app.js"></script>
+</body>
+</html>
