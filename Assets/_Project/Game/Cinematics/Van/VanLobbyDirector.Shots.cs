@@ -190,6 +190,7 @@ namespace HideAndSeek.Game.Cinematics
             if (At(VanLobbyTimeline.KeyOn - 0.3f)) Snd(VanSounds.Jingle, 0.5f, VanLobbyTimeline.KeyOn - 0.3f);
             if (At(VanLobbyTimeline.KeyOn)) Snd(VanSounds.Click, 0.8f, VanLobbyTimeline.KeyOn);
             if (At(VanLobbyTimeline.CrankStart)) Snd(_crankClip, 1f, VanLobbyTimeline.CrankStart);
+            if (At(VanLobbyTimeline.CatchAt(crank) + 0.4f) && VanSounds.Cheer != null) Snd(VanSounds.Cheer, 0.6f, VanLobbyTimeline.CatchAt(crank) + 0.4f);
             if (At(VanLobbyTimeline.CatchAt(crank)))
             {
                 Snd(VanSounds.Catch, 1f, VanLobbyTimeline.CatchAt(crank));

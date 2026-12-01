@@ -123,6 +123,9 @@ namespace HideAndSeek.Audio.Editor
             { GameSfx.CanBounce, new Def(0.8f, 0.08f, 16f) },
             // emotes: no pitch jitter (the clip is timed to the body animation)
             { GameSfx.EmoteLaugh, new Def(0.9f, 0f, 28f, reverbMix: 0.6f) },
+            { GameSfx.FistPunch, new Def(0.9f, 0.06f, 22f) },
+            { GameSfx.FistTackle, new Def(0.9f, 0.04f, 25f) },
+            { GameSfx.FistChoke, new Def(0.8f, 0.03f, 14f) },
         };
 
         private static readonly Dictionary<AmbientId, (float volume, float range, bool bed)> AmbientDefs = new Dictionary<AmbientId, (float, float, bool)>

@@ -13,12 +13,12 @@ namespace HideAndSeek.Game.Cinematics
         const int Rate = CineSounds.Rate;
         static AudioClip _grind, _clunk, _thump, _wheel, _heart, _hit;
 
-        public static AudioClip Grind => _grind ??= Make("GetawayGrind", GrindData());
-        public static AudioClip Clunk => _clunk ??= Make("GetawayClunk", ClunkData());
-        public static AudioClip Thump => _thump ??= Make("GetawayThump", ThumpData());
-        public static AudioClip WheelSlap => _wheel ??= Make("GetawayWheelSlap", WheelSlapData());
-        public static AudioClip Heart => _heart ??= Make("GetawayHeart", HeartData(), false);
-        public static AudioClip Hit => _hit ??= Make("GetawayHit", HitData());
+        public static AudioClip Grind => _grind ??= CineSounds.Rec("ga_grind") ?? Make("GetawayGrind", GrindData());
+        public static AudioClip Clunk => _clunk ??= CineSounds.Rec("ga_clunk") ?? Make("GetawayClunk", ClunkData());
+        public static AudioClip Thump => _thump ??= CineSounds.Rec("ga_thump") ?? Make("GetawayThump", ThumpData());
+        public static AudioClip WheelSlap => _wheel ??= CineSounds.Rec("ga_wheelslap") ?? Make("GetawayWheelSlap", WheelSlapData());
+        public static AudioClip Heart => _heart ??= CineSounds.Rec("ga_heart_loop") ?? Make("GetawayHeart", HeartData(), false);
+        public static AudioClip Hit => _hit ??= CineSounds.Rec("ga_hit") ?? Make("GetawayHit", HitData());
 
         static uint _rng = 0x51ED270Bu;
         static float Rnd()

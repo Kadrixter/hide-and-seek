@@ -7,8 +7,9 @@ namespace HideAndSeek.Game.Cinematics
     /// Clock of the lobby start film (seconds from <see cref="VanLobbyPack.StartAt"/>): A the owner walks up to the
     /// driver's door and opens it (the others already sit inside), B from the passenger seat: he climbs in, sits,
     /// leans out for the door and slams it - the whole van rocks, C outside: the van still rocking on its tired
-    /// springs, rust flakes off the sill, D the key: on (dash lights), then to start, E the starter cranks for
-    /// <see cref="VanLobbyPack.Crank"/> seconds (3-6, rolled by the server; a long one has a pause and a second try)
+    /// springs, rust flakes off the sill, D the key: on (dash lights), then to start, E the starter cranks in
+    /// <see cref="VanLobbyPack.Crank"/> tries (3-9, rolled by the server) of <see cref="TryLen"/> s each, with a pause of
+    /// 1.4-2 s between them (key back, a look round; seeded by the count, the same on every copy)
     /// - the lights dim with every compression, everybody shakes, F it catches: a black puff from the exhaust, the
     /// van shudders, G two seconds of a rough idle with the headlamps on, one blip of the throttle, fade to black
     /// (the round loads, then the arrival film on the map).
@@ -21,22 +22,54 @@ namespace HideAndSeek.Game.Cinematics
         public const float WalkIn = 2.0f, ShotB = 2.2f, StepIn = 2.45f, Seated = 3.45f, GrabDoor = 3.55f, SlamPull = 3.86f, SlamHit = 4.03f;
         public const float ShotC = 4.2f, ShotD = 5.05f, KeyOn = 5.4f, KeyStart = 5.8f, CrankStart = 5.85f;
         public const float ShotE = 6.6f;
-        /// <summary>The engine catches this long after the starter begins.</summary>
-        public static float CatchAt(float crank) => CrankStart + crank;
+        /// <summary>Each try of the starter lasts this long; the pauses between tries are 1.4-2 s.</summary>
+        public const float TryLen = 2f, PauseMin = 1.4f, PauseMax = 2f;
+        public static int Tries(float crank) => Mathf.Clamp(Mathf.RoundToInt(crank), 1, 12);
+        /// <summary>Pause after try <paramref name="i"/> (deterministic from the count and the index).</summary>
+        public static float PauseAfter(float crank, int i)
+        {
+            float h = Mathf.Sin((i + 1) * 12.9898f + Tries(crank) * 78.233f) * 43758.5453f;
+            return Mathf.Lerp(PauseMin, PauseMax, h - Mathf.Floor(h));
+        }
+        /// <summary>Start and end of every try, seconds from <see cref="CrankStart"/>: [s0, e0, s1, e1, ...].</summary>
+        public static float[] TrySegments(float crank)
+        {
+            int n = Tries(crank);
+            var seg = new float[n * 2];
+            float t = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                seg[i * 2] = t;
+                seg[i * 2 + 1] = t + TryLen;
+                t += TryLen + (i + 1 < n ? PauseAfter(crank, i) : 0f);
+            }
+            return seg;
+        }
+        /// <summary>Starter time from the first clunk to the catch (all the tries and the pauses).</summary>
+        public static float CrankTotal(float crank)
+        {
+            var s = TrySegments(crank);
+            return s[s.Length - 1];
+        }
+        /// <summary>The engine catches at the end of the last try.</summary>
+        public static float CatchAt(float crank) => CrankStart + CrankTotal(crank);
         public static float ShotF(float crank) => CatchAt(crank) - 0.12f;
         public static float RevAt(float crank) => CatchAt(crank) + 0.95f;
         public static float ShotG(float crank) => CatchAt(crank) + 0.75f;
         public static float FadeAt(float crank) => CatchAt(crank) + 1.6f;
         public static float Length(float crank) => CatchAt(crank) + 2.0f;
 
-        /// <summary>A long crank has a pause in the middle (key back, a sigh, a second try).</summary>
+        /// <summary>A pause between two tries (key back, a sigh, a look round, then the next try).</summary>
         public static bool Paused(float crank, float t, out float pauseFrom, out float pauseTo)
         {
             pauseFrom = pauseTo = -1f;
-            if (crank < 4.3f) return false;
-            pauseFrom = CrankStart + crank * 0.45f;
-            pauseTo = pauseFrom + 0.55f;
-            return t >= pauseFrom && t < pauseTo;
+            var s = TrySegments(crank);
+            for (int i = 1; i + 1 < s.Length; i += 2)
+            {
+                float a = CrankStart + s[i], b = CrankStart + s[i + 1];
+                if (t >= a && t < b) { pauseFrom = a; pauseTo = b; return true; }
+            }
+            return false;
         }
 
         /// <summary>Starter turning (0/1) at <paramref name="t"/>.</summary>

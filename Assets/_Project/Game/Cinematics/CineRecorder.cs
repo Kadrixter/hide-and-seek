@@ -46,6 +46,7 @@ namespace HideAndSeek.Game.Cinematics
             foreach (var (clip, vol, at) in _sounds)
             {
                 var d = new float[clip.samples * clip.channels];
+                if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
                 if (!clip.GetData(d, 0)) continue;
                 int ch = clip.channels;
                 double step = clip.frequency / (double)rate;
@@ -63,6 +64,7 @@ namespace HideAndSeek.Game.Cinematics
                 if (!cache.TryGetValue(clip, out var d))
                 {
                     d = new float[clip.samples * clip.channels];
+                    if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
                     if (!clip.GetData(d, 0)) continue;
                     cache[clip] = d;
                 }

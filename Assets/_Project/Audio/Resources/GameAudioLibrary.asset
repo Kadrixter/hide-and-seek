@@ -401,14 +401,18 @@ MonoBehaviour:
     echo: 1
     reverbMix: 1
   - id: 84
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: fbd77b5fc5d6b0a4fabf0d7ab9505e18, type: 3}
+    - {fileID: 8300000, guid: 6326cfb3ec718cb4c8d6f6220efd648d, type: 3}
     volume: 0.85
     pitchJitter: 0.03
     range: 50
     echo: 1
     reverbMix: 1
   - id: 85
-    clips: []
+    clips:
+    - {fileID: 8300000, guid: 6fa501d8bb81a954dbe64655d4dd22fb, type: 3}
+    - {fileID: 8300000, guid: 6d1de16ae6a1f1a48ad735e8e6f8f14f, type: 3}
     volume: 0.75
     pitchJitter: 0.04
     range: 22
@@ -638,6 +642,33 @@ MonoBehaviour:
     range: 28
     echo: 0
     reverbMix: 0.6
+  - id: 131
+    clips:
+    - {fileID: 8300000, guid: 6b6d5b3fec85fdf4caa80b111da6b3db, type: 3}
+    - {fileID: 8300000, guid: 2e931f349b20e8548991606f966ef44a, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    range: 22
+    echo: 0
+    reverbMix: 1
+  - id: 132
+    clips:
+    - {fileID: 8300000, guid: 4186081df825bc34fa9ade9d2f183074, type: 3}
+    - {fileID: 8300000, guid: e319b42e665492c479e0c5884cd421a1, type: 3}
+    volume: 0.9
+    pitchJitter: 0.04
+    range: 25
+    echo: 0
+    reverbMix: 1
+  - id: 133
+    clips:
+    - {fileID: 8300000, guid: 9bd1363d998bc654788242fa28b396cd, type: 3}
+    - {fileID: 8300000, guid: da38969692552444d9edd6a11a42f620, type: 3}
+    volume: 0.8
+    pitchJitter: 0.03
+    range: 14
+    echo: 0
+    reverbMix: 1
   ambient:
   - id: 1
     clip: {fileID: 8300000, guid: 384a4ec721868ef4da4ef80edb786405, type: 3}

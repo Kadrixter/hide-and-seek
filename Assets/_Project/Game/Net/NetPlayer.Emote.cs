@@ -262,6 +262,8 @@ namespace HideAndSeek.Game.Net
             if (Emotes.IsPair(id) && PairVar.Value.Role != 0) return;
             if (Emotes.IsGroup(id) && GroupVar.Value.Slot != 0) return; // the leader plays the group's beats
             EmoteSounds.Play(kind, ChestPosition + transform.forward * 0.25f, IsOwner);
+            // the toss: the group cheers at the catch now and then (not every throw)
+            if (id == EmoteId.Toss && Random.value < 0.5f) EmoteSounds.Cheer(ChestPosition, IsOwner);
         }
     }
 }

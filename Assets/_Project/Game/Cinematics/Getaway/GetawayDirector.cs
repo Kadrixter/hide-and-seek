@@ -141,7 +141,7 @@ namespace HideAndSeek.Game.Cinematics
             for (int i = 1; i < o.Count; i++) cum[i] = cum[i - 1] + Vector3.Distance(o[i - 1], o[i]);
         }
 
-        static Vector3 PathAt(List<Vector3> path, float[] cum, float d, out Vector3 dir)
+        static Vector3 PointAt(List<Vector3> path, float[] cum, float d)
         {
             float len = cum[cum.Length - 1];
             d = Mathf.Clamp(d, 0f, len);
@@ -149,8 +149,17 @@ namespace HideAndSeek.Game.Cinematics
             if (i < 0) i = ~i - 1;
             i = Mathf.Clamp(i, 0, path.Count - 2);
             float seg = Mathf.Max(1e-4f, cum[i + 1] - cum[i]);
-            dir = (path[i + 1] - path[i]).normalized;
             return Vector3.Lerp(path[i], path[i + 1], Mathf.Clamp01((d - cum[i]) / seg));
+        }
+
+        /// <summary>The point <paramref name="d"/> m along the road and the heading there (the chord <paramref name="half"/> m
+        /// behind to ahead: both axles on the road, a smooth turn instead of one segment after another).</summary>
+        static Vector3 PathAt(List<Vector3> path, float[] cum, float d, out Vector3 dir, float half = 0.8f)
+        {
+            Vector3 c = PointAt(path, cum, d + half) - PointAt(path, cum, d - half);
+            c.y = 0f;
+            dir = c.sqrMagnitude > 1e-6f ? c.normalized : Vector3.forward;
+            return PointAt(path, cum, d);
         }
 
         float _lastOdo, _speed, _prevSpeed, _accel, _yawRate, _lastYaw;
@@ -168,8 +177,9 @@ namespace HideAndSeek.Game.Cinematics
             if (t < floor)
             {
                 float d = GetawayTimeline.Reverse(C, t) * revLen;
-                pos = PathAt(_rev, _revCum, d, out dir);
+                pos = PathAt(_rev, _revCum, d, out dir, VanModel.AxleF);
                 yaw = Mathf.Atan2(-dir.x, -dir.z) * Mathf.Rad2Deg; // backing: the nose points against the motion
+                yaw = Mathf.LerpAngle(_van.Stage.ParkYaw, yaw, CineKit.S(d, 0f, 1.5f));
                 if (t < revAt) { pos = _van.Stage.ParkPos; yaw = _van.Stage.ParkYaw; }
                 odo = -d;
                 PathAt(_rev, _revCum, d + 1.8f, out var ahead);
@@ -180,14 +190,17 @@ namespace HideAndSeek.Game.Cinematics
             else
             {
                 float d = GetawayTimeline.Forward(t - floor);
-                pos = PathAt(_fwd, _fwdCum, d, out dir);
+                pos = PathAt(_fwd, _fwdCum, d, out dir, VanModel.AxleF);
                 yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+                // pulls away from where the backing left the nose (the two roads' headings differ a few degrees)
+                PathAt(_rev, _revCum, revLen, out var backDir, VanModel.AxleF);
+                yaw = Mathf.LerpAngle(Mathf.Atan2(-backDir.x, -backDir.z) * Mathf.Rad2Deg, yaw, CineKit.S(d, 0f, 3f));
                 odo = -revLen + d;
                 PathAt(_fwd, _fwdCum, d + VanModel.AxleF * 1.6f, out var ahead);
                 steer = Mathf.DeltaAngle(yaw, Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg) * 1.15f;
             }
             _van.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
-            _rig.Steer = Mathf.Clamp(Mathf.Lerp(_rig.Steer, steer, 0.25f), -34f, 34f);
+            _rig.Steer = Mathf.Clamp(Mathf.Lerp(_rig.Steer, steer, 1f - Mathf.Exp(-dt * 8f)), -34f, 34f);
             if (!_placed) { _placed = true; _lastOdo = odo; _lastYaw = yaw; }
             float moved = odo - _lastOdo;
             _lastOdo = odo;
@@ -199,6 +212,7 @@ namespace HideAndSeek.Game.Cinematics
                 _accel = Mathf.Lerp(_accel, (_speed - _prevSpeed) / dt, 0.2f);
                 _yawRate = Mathf.Lerp(_yawRate, Mathf.DeltaAngle(_lastYaw, yaw) / dt, 0.2f);
             }
+            if (Recording && Mathf.Abs(Mathf.DeltaAngle(_lastYaw, yaw)) > 2.5f) Debug.Log($"[GetawayTest] yaw jump {Mathf.DeltaAngle(_lastYaw, yaw):0.0} at t={t:0.00}");
             _lastYaw = yaw;
             _rig.Speed = Mathf.Abs(_speed);
         }

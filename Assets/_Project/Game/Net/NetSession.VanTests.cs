@@ -108,6 +108,8 @@ namespace HideAndSeek.Game.Net
             Time.captureFramerate = 30;
             recording(true);
             CineRecorder.Begin();
+            // sounds go on the film's own continuous clock (the break-in after the arrival restarts its T at 0)
+            CineRecorder.Clock = clock;
             float start = clock();
             int f = 0;
             while (running())
@@ -118,6 +120,7 @@ namespace HideAndSeek.Game.Net
             for (int i = 0; i < 12; i++) { ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"f_{f++:0000}.png")); yield return null; }
             Time.captureFramerate = 0;
             recording(false);
+            CineRecorder.Clock = null;
             CineRecorder.WriteWav(System.IO.Path.Combine(dir, name + ".wav"), f / 30f, -start);
             Debug.Log($"[VanTest] recorded {f} frames from t={start.ToString("0.00", CultureInfo.InvariantCulture)} into {dir}");
         }

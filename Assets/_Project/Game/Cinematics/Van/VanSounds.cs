@@ -16,24 +16,27 @@ namespace HideAndSeek.Game.Cinematics
         const int Rate = CineSounds.Rate;
         static AudioClip _latch, _creak, _slam, _squeak, _jingle, _click, _catch, _idle, _rev, _off, _brakes, _handbrake, _slide, _slideShut, _shutter, _gate, _chain, _step;
 
-        public static AudioClip Latch => _latch ??= Make("VanLatch", LatchData());
-        public static AudioClip Creak => _creak ??= Make("VanCreak", CreakData(0.6f, 11));
-        public static AudioClip Slam => _slam ??= Make("VanSlam", SlamData(1.0f));
-        public static AudioClip Squeak => _squeak ??= Make("VanSqueak", SqueakData());
-        public static AudioClip Jingle => _jingle ??= Make("VanJingle", JingleData());
-        public static AudioClip Click => _click ??= Make("VanClick", ClickData());
-        public static AudioClip Catch => _catch ??= Make("VanCatch", CatchData());
-        public static AudioClip Idle => _idle ??= Make("VanIdle", IdleData(), false);
-        public static AudioClip Rev => _rev ??= Make("VanRev", RevData());
-        public static AudioClip Off => _off ??= Make("VanOff", OffData());
-        public static AudioClip Brakes => _brakes ??= Make("VanBrakes", BrakeData());
-        public static AudioClip Handbrake => _handbrake ??= Make("VanHandbrake", HandbrakeData());
-        public static AudioClip SlideOpen => _slide ??= Make("VanSlide", SlideData(false));
-        public static AudioClip SlideShut => _slideShut ??= Make("VanSlideShut", SlideData(true));
-        public static AudioClip ShutterLift => _shutter ??= Make("VanShutterLift", ShutterData());
-        public static AudioClip GateCreak => _gate ??= Make("VanGateCreak", CreakData(1.6f, 23, 0.55f));
-        public static AudioClip Chain => _chain ??= Make("VanChain", ChainData());
-        public static AudioClip Step => _step ??= Make("VanStep", StepData());
+        public static AudioClip Latch => _latch ??= CineSounds.Rec("van_latch") ?? Make("VanLatch", LatchData());
+        public static AudioClip Creak => _creak ??= CineSounds.Rec("van_creak") ?? Make("VanCreak", CreakData(0.6f, 11));
+        public static AudioClip Slam => _slam ??= CineSounds.Rec("van_slam") ?? Make("VanSlam", SlamData(1.0f));
+        public static AudioClip Squeak => _squeak ??= CineSounds.Rec("van_squeak") ?? Make("VanSqueak", SqueakData());
+        public static AudioClip Jingle => _jingle ??= CineSounds.Rec("van_jingle") ?? Make("VanJingle", JingleData());
+        public static AudioClip Click => _click ??= CineSounds.Rec("van_click") ?? Make("VanClick", ClickData());
+        public static AudioClip Catch => _catch ??= CineSounds.Rec("van_catch") ?? Make("VanCatch", CatchData());
+        public static AudioClip Idle => _idle ??= CineSounds.Rec("van_idle_loop") ?? Make("VanIdle", IdleData(), false);
+        public static AudioClip Rev => _rev ??= CineSounds.Rec("van_rev") ?? Make("VanRev", RevData());
+        public static AudioClip Off => _off ??= CineSounds.Rec("van_off") ?? Make("VanOff", OffData());
+        public static AudioClip Brakes => _brakes ??= CineSounds.Rec("van_brakes") ?? Make("VanBrakes", BrakeData());
+        public static AudioClip Handbrake => _handbrake ??= CineSounds.Rec("van_handbrake") ?? Make("VanHandbrake", HandbrakeData());
+        public static AudioClip SlideOpen => _slide ??= CineSounds.Rec("van_slide_open") ?? Make("VanSlide", SlideData(false));
+        public static AudioClip SlideShut => _slideShut ??= CineSounds.Rec("van_slide_shut") ?? Make("VanSlideShut", SlideData(true));
+        public static AudioClip ShutterLift => _shutter ??= CineSounds.Rec("van_shutter") ?? Make("VanShutterLift", ShutterData());
+        public static AudioClip GateCreak => _gate ??= CineSounds.Rec("van_gate_creak") ?? Make("VanGateCreak", CreakData(1.6f, 23, 0.55f));
+        public static AudioClip Chain => _chain ??= CineSounds.Rec("van_chain") ?? Make("VanChain", ChainData());
+        /// <summary>A footstep: the recorded concrete steps of the players (random take), the synthesis only without them.</summary>
+        public static AudioClip Step => CineSounds.Footstep(false) ?? (_step ??= Make("VanStep", StepData()));
+        /// <summary>The passengers cheering when the engine catches (recorded only; null = none).</summary>
+        public static AudioClip Cheer => CineSounds.Rec("van_cheer");
 
         public static AudioSource Play(AudioClip c, float volume) => CineSounds.Play(c, volume);
 
@@ -200,59 +203,81 @@ namespace HideAndSeek.Game.Cinematics
 
         // ================================================================ engine
 
+        /// <summary>Mono samples of a recorded loop at <see cref="Rate"/> (Audio/Resources/Cinematics), or null.</summary>
+        static float[] RecordedLoop(string name)
+        {
+            var c = CineSounds.Rec(name);
+            if (c == null || c.frequency != Rate) return null;
+            var raw = new float[c.samples * c.channels];
+            if (c.loadState != AudioDataLoadState.Loaded) c.LoadAudioData();
+            if (!c.GetData(raw, 0)) return null;
+            if (c.channels == 1) return raw;
+            var mono = new float[c.samples];
+            for (int i = 0; i < mono.Length; i++) mono[i] = raw[i * c.channels];
+            return mono;
+        }
+
         /// <summary>
-        /// The starter for one film: <paramref name="crank"/> seconds from the solenoid clunk to the catch, with a
-        /// pause (key back) in the middle of a long one; the catch itself is <see cref="Catch"/>.
+        /// The getaway starter: <paramref name="crank"/> seconds from the solenoid clunk to the catch, a long one (4.3 s+)
+        /// has one pause (key back) at 45 %; the catch itself is <see cref="Catch"/>.
         /// </summary>
         public static AudioClip Crank(float crank, int seed)
         {
+            if (crank < 4.3f) return Crank(crank, seed, new[] { 0f, crank });
+            float p0 = crank * 0.45f;
+            return Crank(crank, seed, new[] { 0f, p0, p0 + 0.55f, crank });
+        }
+
+        /// <summary>
+        /// The starter for one film: <paramref name="total"/> seconds from the first solenoid clunk to the catch, turning
+        /// only inside the tries <paramref name="tries"/> (start, end pairs in s; between them the key is back): a tired
+        /// battery, the starter labouring over every compression, a cough now and then late in a try. A recorded starter
+        /// loop (Audio/Resources/Cinematics/van_crank_loop.wav) replaces the synthesised whine when present.
+        /// </summary>
+        public static AudioClip Crank(float total, int seed, float[] tries)
+        {
             _rng = (uint)(seed * 747796405u + 2891336453u);
-            int n = (int)((crank + 0.05f) * Rate);
+            int n = (int)((total + 0.05f) * Rate);
             var d = new float[n];
-            bool pause = VanLobbyTimeline.Paused(crank, VanLobbyTimeline.CrankStart + crank * 0.45f + 0.01f, out float pf, out float pt);
-            float p0 = pause ? pf - VanLobbyTimeline.CrankStart : -1f, p1 = pause ? pt - VanLobbyTimeline.CrankStart : -1f;
-            double phase = 0, comp = 0;
-            float lp = 0f, hp = 0f;
-            for (int i = 0; i < n; i++)
+            float[] loop = RecordedLoop("van_crank_loop");
+            int ofs = loop != null ? (int)(((seed & 0xFFFF) / 65536f) * loop.Length) : 0;
+            for (int k = 0; k + 1 < tries.Length; k += 2)
             {
-                float t = i / (float)Rate;
-                bool off = pause && t >= p0 && t < p1;
-                if (off) { d[i] = 0f; continue; }
-                float seg = pause && t >= p1 ? t - p1 : t;
-                float segLen = pause ? (t >= p1 ? crank - p1 : p0) : crank;
-                // starter spin-up, then labouring: each compression slows it (pitch dip) and loads it (louder groan)
-                float spin = Mathf.Clamp01(seg / 0.25f);
-                float tired = 1f - 0.12f * Mathf.Clamp01(seg / Mathf.Max(0.5f, segLen));
-                comp += (4.2f + 0.6f * spin) * tired / Rate;
-                float c = (float)(comp - System.Math.Floor(comp));
-                float load = Mathf.Pow(Mathf.Sin(c * Mathf.PI), 4f);
-                float f = (95f + 40f * spin) * (1f - 0.22f * load) * tired;
-                phase += f / Rate;
-                float ph = (float)(phase - System.Math.Floor(phase));
-                // gear whine: a buzzy saw, a hum two octaves up; the "rrr" of each compression on top
-                float saw = ph * 2f - 1f;
-                float s = 0.45f * saw + 0.25f * Mathf.Sin(2f * Mathf.PI * ph * 4f) + 0.18f * Mathf.Sin(2f * Mathf.PI * ph * 7f);
-                float noise = Rnd();
-                lp += (noise - lp) * 0.08f;
-                s += 0.35f * lp * (0.4f + load);
-                s *= (0.55f + 0.45f * load) * spin;
-                // a failed cough now and then late in a try
-                d[i] = s;
-                hp = s;
-            }
-            // solenoid clunks at each try, random coughs near the end of each try, the key-back clack in the pause
-            Tick(d, 0, 1.2f, 0.03f, 0.3f); Ring(d, 0, 260f, 0.5f, 0.04f);
-            if (pause)
-            {
-                Tick(d, (int)(p0 * Rate), 0.6f, 0.02f, 0.5f);
-                Tick(d, (int)(p1 * Rate), 1.2f, 0.03f, 0.3f); Ring(d, (int)(p1 * Rate), 260f, 0.5f, 0.04f);
-            }
-            for (int k = 0; k < 4; k++)
-            {
-                float at = crank * (0.55f + 0.1f * k) + 0.1f * Rnd();
-                if (pause && at > p0 - 0.1f && at < p1 + 0.3f) continue;
-                if (at < 0.4f || at > crank - 0.1f) continue;
-                Cough(d, (int)(at * Rate), 0.6f + 0.3f * Mathf.Abs(Rnd()));
+                float a = tries[k], b = tries[k + 1], segLen = b - a;
+                double phase = 0, comp = 0;
+                float lp = 0f;
+                int i0 = Mathf.Clamp((int)(a * Rate), 0, n), i1 = Mathf.Clamp((int)(b * Rate), 0, n);
+                for (int i = i0; i < i1; i++)
+                {
+                    float seg = i / (float)Rate - a;
+                    float env = Mathf.Clamp01((segLen - seg) / 0.05f);
+                    if (loop != null)
+                    {
+                        d[i] = loop[(ofs + (int)(seg * Rate)) % loop.Length] * Mathf.Clamp01(seg / 0.12f) * env;
+                        continue;
+                    }
+                    // starter spin-up, then labouring: each compression slows it (pitch dip) and loads it (louder groan)
+                    float spin = Mathf.Clamp01(seg / 0.25f);
+                    float tired = 1f - 0.12f * Mathf.Clamp01(seg / Mathf.Max(0.5f, segLen));
+                    comp += (4.2f + 0.6f * spin) * tired / Rate;
+                    float c = (float)(comp - System.Math.Floor(comp));
+                    float load = Mathf.Pow(Mathf.Sin(c * Mathf.PI), 4f);
+                    float f = (95f + 40f * spin) * (1f - 0.22f * load) * tired;
+                    phase += f / Rate;
+                    float ph = (float)(phase - System.Math.Floor(phase));
+                    // gear whine: a buzzy saw, a hum two octaves up; the "rrr" of each compression on top
+                    float saw = ph * 2f - 1f;
+                    float s = 0.45f * saw + 0.25f * Mathf.Sin(2f * Mathf.PI * ph * 4f) + 0.18f * Mathf.Sin(2f * Mathf.PI * ph * 7f);
+                    float noise = Rnd();
+                    lp += (noise - lp) * 0.08f;
+                    s += 0.35f * lp * (0.4f + load);
+                    d[i] = s * (0.55f + 0.45f * load) * spin * env;
+                }
+                // solenoid clunk at the try, the key-back clack after it, a cough late in a longer try
+                Tick(d, i0, loop != null ? 0.5f : 1.2f, 0.03f, 0.3f);
+                if (loop == null) Ring(d, i0, 260f, 0.5f, 0.04f);
+                if (k + 2 < tries.Length) Tick(d, i1, 0.6f, 0.02f, 0.5f);
+                if (loop == null && segLen > 1.2f && Rnd() > -0.3f) Cough(d, (int)((a + segLen * (0.6f + 0.25f * Mathf.Abs(Rnd()))) * Rate), 0.6f + 0.3f * Mathf.Abs(Rnd()));
             }
             return Make("VanCrank", d);
         }

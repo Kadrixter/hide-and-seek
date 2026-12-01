@@ -19,6 +19,8 @@ namespace HideAndSeek.Characters
         public float Steer;
         /// <summary>Wheel roll, degrees (add distance / radius).</summary>
         public float Spin;
+        float _lastSpin, _shownSpin;
+        const float MaxRollStep = 24f;
         /// <summary>Key: 0 off, 1 on, 1.3 = held on the starter.</summary>
         public float KeyTurn;
         public bool Head, Tail, Brake;
@@ -139,7 +141,13 @@ namespace HideAndSeek.Characters
             pop = pop * pop * (3f - 2f * pop);
             p.Slide.localPosition = new Vector3(0.065f * pop, 0f, -0.035f * pop - 1.24f * run);
             p.Slide.localRotation = Quaternion.Euler(0f, 2.5f * pop * (1f - run), 0f);
-            for (int i = 0; i < 4; i++) if (p.Wheels[i] != null) p.Wheels[i].localRotation = Quaternion.Euler(Spin, 0f, 0f);
+            // The shown roll turns at most MaxRollStep a frame: the steel wheel's six windows repeat every 60 deg, so a real
+            // 45-60 deg a frame (30-40 km/h at 30 fps) would look frozen or spinning backwards (the wagon-wheel effect).
+            float roll = Spin - _lastSpin;
+            _lastSpin = Spin;
+            if (Mathf.Abs(roll) > 360f) roll = 0f; // a reset or a jump
+            _shownSpin = Mathf.Repeat(_shownSpin + Mathf.Clamp(roll, -MaxRollStep, MaxRollStep), 360f);
+            for (int i = 0; i < 4; i++) if (p.Wheels[i] != null) p.Wheels[i].localRotation = Quaternion.Euler(_shownSpin, 0f, 0f);
             for (int i = 0; i < 2; i++) if (p.Steer[i] != null) p.Steer[i].localRotation = Quaternion.Euler(0f, Steer, 0f);
             p.SteeringWheel.localRotation = VanModel.WheelRest * Quaternion.Euler(0f, 0f, -Steer * 14f);
             p.Key.localRotation = VanModel.KeyRest * Quaternion.Euler(0f, 0f, -KeyTurn * 70f);

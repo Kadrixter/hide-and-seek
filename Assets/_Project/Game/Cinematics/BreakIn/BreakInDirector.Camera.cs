@@ -211,12 +211,12 @@ namespace HideAndSeek.Game.Cinematics
         {
             Transform head;
             Vector3 focus;
-            if (_me != null)
+            if (_eyes != null)
             {
-                head = _me.P.Body.Head;
-                focus = _me.Focus;
+                head = _eyes.P.Body.Head;
+                focus = _eyes.Focus;
                 // the picker's eyes narrow onto the lock in his hands
-                fov = _me.Picker ? Mathf.Lerp(74f, 52f, CineKit.S(t, 0.2f, 0.8f) * (1f - CineKit.S(t, BreakInTimeline.PickEnd + 0.2f, BreakInTimeline.LockOut + 0.2f))) : 74f;
+                fov = _eyes.Picker ? Mathf.Lerp(74f, 52f, CineKit.S(t, 0.2f, 0.8f) * (1f - CineKit.S(t, BreakInTimeline.PickEnd + 0.2f, BreakInTimeline.LockOut + 0.2f))) : 74f;
             }
             else
             {
@@ -230,7 +230,7 @@ namespace HideAndSeek.Game.Cinematics
             }
             pos = CineEye(head);
             // the picker leans back from his hands a little: the fists, the picks and the lock all in view
-            if (_me != null && _me.Picker && t < BreakInTimeline.LockOut + 0.2f)
+            if (_eyes != null && _eyes.Picker && t < BreakInTimeline.LockOut + 0.2f)
                 pos += Quaternion.Euler(0f, head.eulerAngles.y, 0f) * new Vector3(0f, 0.05f, -0.12f) * CineKit.S(t, 0.1f, 0.5f);
             Vector3 to = focus - pos;
             float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
@@ -248,13 +248,13 @@ namespace HideAndSeek.Game.Cinematics
                     _fpPitch = e.x > 180f ? e.x - 360f : e.x;
                 }
             }
-            float a = 1f - Mathf.Exp(-dt * (_me != null && _me.Picker ? 9f : 5.5f));
+            float a = 1f - Mathf.Exp(-dt * (_eyes != null && _eyes.Picker ? 9f : 5.5f));
             _fpYaw = Mathf.LerpAngle(_fpYaw, yaw, a);
             _fpPitch = Mathf.Lerp(_fpPitch, pitch, a);
             // hands working / heaving shake the view; the killer breathes
-            float strain = t > BreakInTimeline.Heave && t < BreakInTimeline.HeaveTop && _me != null && _me.Lifter ? 1f : 0f;
-            float breathe = _me == null ? 0.6f * Mathf.Sin(t * 1.9f) : 0.25f * Mathf.Sin(t * 1.4f);
-            float roll = strain * 1.1f * Mathf.Sin(t * 23f) + (_me == null ? 1.5f * Mathf.Sin(t * 0.7f) : 0f);
+            float strain = t > BreakInTimeline.Heave && t < BreakInTimeline.HeaveTop && _eyes != null && _eyes.Lifter ? 1f : 0f;
+            float breathe = _eyes == null ? 0.6f * Mathf.Sin(t * 1.9f) : 0.25f * Mathf.Sin(t * 1.4f);
+            float roll = strain * 1.1f * Mathf.Sin(t * 23f) + (_eyes == null ? 1.5f * Mathf.Sin(t * 0.7f) : 0f);
             rot = Quaternion.Euler(_fpPitch + breathe + strain * 0.6f * Mathf.Sin(t * 31f), _fpYaw, roll);
         }
 

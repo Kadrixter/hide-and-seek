@@ -22,15 +22,40 @@ namespace HideAndSeek.Game.Cinematics
         public static AudioClip Laugh(int variant) =>
             Resources.Load<AudioClip>(variant % 2 == 0 ? "Cinematics/intro_laugh_a" : "Cinematics/intro_laugh_b");
         public static AudioClip Slam => Resources.Load<AudioClip>("Cinematics/intro_gate_slam");
-        public static AudioClip Drone => _drone ??= Make("CineDrone", DroneData(9f));
-        public static AudioClip Clack => _clack ??= Make("CineClack", ClackData());
+        public static AudioClip Drone => _drone ??= CineSounds.Rec("cine_drone") ?? Make("CineDrone", DroneData(9f));
+        public static AudioClip Clack => _clack ??= CineSounds.Rec("cine_clack") ?? Make("CineClack", ClackData());
         /// <summary>The lever handle torn off: metal groaning under the yank, a sharp crack, the stub crackling.</summary>
-        public static AudioClip Snap => _snap ??= Make("CineSnap", SnapData());
-        public static AudioClip Rattle => _rattle ??= Make("CineRattle", RattleData(1.05f));
-        public static AudioClip Buzz => _buzz ??= Make("CineBuzz", BuzzData(0.5f));
+        public static AudioClip Snap => _snap ??= CineSounds.Rec("cine_snap") ?? Make("CineSnap", SnapData());
+        public static AudioClip Rattle => _rattle ??= CineSounds.Rec("cine_rattle") ?? Make("CineRattle", RattleData(1.05f));
+        public static AudioClip Buzz => _buzz ??= CineSounds.Rec("cine_buzz") ?? Make("CineBuzz", BuzzData(0.5f));
         public static AudioClip Breaker => Resources.Load<AudioClip>("Cinematics/outro_lights_on") is AudioClip c ? c : _breaker ??= Make("CineBreaker", BreakerData());
-        public static AudioClip Tick => _tick ??= Make("CineTick", TickData());
-        public static AudioClip Whoosh => _whoosh ??= Make("CineWhoosh", WhooshData(0.5f));
+        public static AudioClip Tick => _tick ??= CineSounds.Rec("cine_tick") ?? Make("CineTick", TickData());
+        public static AudioClip Whoosh => _whoosh ??= CineSounds.Rec("cine_whoosh") ?? Make("CineWhoosh", WhooshData(0.5f));
+
+        /// <summary>A recorded take (ElevenLabs, Audio/Resources/Cinematics/&lt;name&gt;.wav) or null = use the synthesis.</summary>
+        public static AudioClip Rec(string name) => Resources.Load<AudioClip>("Cinematics/" + name);
+
+        /// <summary>A random take of a game sound from the audio library (the same files the game plays), or null.</summary>
+        public static AudioClip Lib(HideAndSeek.Audio.GameSfx id)
+        {
+            var e = HideAndSeek.Audio.GameAudio.Library != null ? HideAndSeek.Audio.GameAudio.Library.Get(id) : null;
+            return e != null && e.clips != null && e.clips.Length > 0 ? e.clips[Random.Range(0, e.clips.Length)] : null;
+        }
+
+        static HideAndSeek.Player.FootstepLibrary _steps;
+
+        /// <summary>A recorded footstep on concrete from the players' footstep library (walk or run), or null.</summary>
+        public static AudioClip Footstep(bool run)
+        {
+            if (_steps == null)
+            {
+                var fa = Object.FindAnyObjectByType<HideAndSeek.Player.FootstepAudio>(FindObjectsInactive.Include);
+                if (fa != null) _steps = fa.Library;
+            }
+            var set = _steps != null ? _steps.GetSurface(HideAndSeek.Player.SurfaceType.Concrete) : null;
+            var arr = set?.Get(run ? HideAndSeek.Player.FootstepGait.Run : HideAndSeek.Player.FootstepGait.Walk);
+            return arr != null && arr.Length > 0 ? arr[Random.Range(0, arr.Length)] : null;
+        }
 
         public static AudioSource Play(AudioClip c, float volume)
         {

@@ -89,7 +89,7 @@ namespace HideAndSeek.Game.Cinematics
                 }
             }
             BuildLights();
-            _crankClip = VanSounds.Crank(_pack.Crank, _pack.Seed);
+            _crankClip = VanSounds.Crank(VanLobbyTimeline.CrankTotal(_pack.Crank), _pack.Seed, VanLobbyTimeline.TrySegments(_pack.Crank));
             _rig.DoorL = 0f;
             _rig.Dome = 0.75f;
             Debug.Log($"[Van] lobby film start t={_t:0.00} crank={_pack.Crank:0.00} riders={_riders.Count}");

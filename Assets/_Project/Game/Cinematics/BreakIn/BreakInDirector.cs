@@ -30,6 +30,8 @@ namespace HideAndSeek.Game.Cinematics
         double _startAt;
         float _t, _t0, _prevT = -1f;
         bool _seeker, _fadeIn, _headsBack;
+        /// <summary>Whose eyes the first person looks through: the own stand-in, else the picker (the killer and watchers too).</summary>
+        Hider _eyes;
         int _laughVariant;
         System.Random _rng;
         readonly List<Hider> _cast = new();
@@ -94,7 +96,6 @@ namespace HideAndSeek.Game.Cinematics
             _killer.Actions.SetHeldItem(HeldItem.None);
             _killer.Pose = KillerPose;
             _killer.PoseWeight = 1f;
-            if (_me == null) _killer.Body.SetHeadHidden(true); // the killer's (or a watcher's) first person is through his eyes
             _handle = _g.MakeLooseHandle(_killer.Body.ElbowRight);
             _handle.localRotation = Quaternion.LookRotation(Vector3.up, Vector3.forward);
             PlaceHandle(0f);
@@ -102,6 +103,10 @@ namespace HideAndSeek.Game.Cinematics
 
             _props = new BreakInProps(_g, transform, _side);
             SetupHiders();
+            // first person at the lock: the own stand-in, or for the killer / a watcher the picker's eyes
+            _eyes = _me ?? _cast.Find(c => c.Picker);
+            if (_eyes != null) _eyes.P.Body.SetHeadHidden(true);
+            else _killer.Body.SetHeadHidden(true);
             BuildLamps();
             BuildLights();
             _g.SetOpen(0f);
@@ -131,11 +136,8 @@ namespace HideAndSeek.Game.Cinematics
             if (!_headsBack && t >= BreakInTimeline.FirstPersonEnd)
             {
                 _headsBack = true;
-                if (_me != null)
-                {
-                    _me.P.Body.SetHeadHidden(false);
-                    if (_me.Lamp != null) _me.Lamp.SetFirstPerson(false);
-                }
+                if (_eyes != null) _eyes.P.Body.SetHeadHidden(false);
+                if (_me != null && _me.Lamp != null) _me.Lamp.SetFirstPerson(false);
                 _killer.Body.SetHeadHidden(false);
             }
             UpdateProps(t);

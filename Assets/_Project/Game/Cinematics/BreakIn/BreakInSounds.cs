@@ -13,15 +13,15 @@ namespace HideAndSeek.Game.Cinematics
         const int Rate = CineSounds.Rate;
         static AudioClip _pick, _open, _jingle, _knock, _wedge, _settle, _click, _kick, _clatter, _run, _creep;
 
-        public static AudioClip Picking => _pick ??= Make("BI_Pick", PickData());
-        public static AudioClip LockOpen => _open ??= Make("BI_LockOpen", OpenData());
-        public static AudioClip Jingle => _jingle ??= Make("BI_Jingle", JingleData());
-        public static AudioClip Knock => _knock ??= Make("BI_Knock", KnockData());
-        public static AudioClip Wedge => _wedge ??= Make("BI_Wedge", WedgeData());
-        public static AudioClip Settle => _settle ??= Make("BI_Settle", SettleData());
-        public static AudioClip LampClick => _click ??= Make("BI_LampClick", ClickData());
-        public static AudioClip Kick => _kick ??= Make("BI_Kick", KickData());
-        public static AudioClip Clatter => _clatter ??= Make("BI_Clatter", ClatterData());
+        public static AudioClip Picking => _pick ??= CineSounds.Rec("bi_picking") ?? Make("BI_Pick", PickData());
+        public static AudioClip LockOpen => _open ??= CineSounds.Rec("bi_lockopen") ?? Make("BI_LockOpen", OpenData());
+        public static AudioClip Jingle => _jingle ??= CineSounds.Rec("van_jingle") ?? Make("BI_Jingle", JingleData());
+        public static AudioClip Knock => _knock ??= CineSounds.Rec("bi_knock") ?? Make("BI_Knock", KnockData());
+        public static AudioClip Wedge => _wedge ??= CineSounds.Rec("bi_wedge") ?? Make("BI_Wedge", WedgeData());
+        public static AudioClip Settle => _settle ??= CineSounds.Rec("bi_settle") ?? Make("BI_Settle", SettleData());
+        public static AudioClip LampClick => CineSounds.Lib(HideAndSeek.Audio.GameSfx.FlashlightClick) ?? (_click ??= Make("BI_LampClick", ClickData()));
+        public static AudioClip Kick => _kick ??= CineSounds.Rec("bi_kick") ?? Make("BI_Kick", KickData());
+        public static AudioClip Clatter => _clatter ??= CineSounds.Rec("bi_clatter") ?? Make("BI_Clatter", ClatterData());
         public static AudioClip Run => _run ??= Make("BI_Run", RunData());
         public static AudioClip Creep => _creep ??= Make("BI_Creep", CreepData());
 

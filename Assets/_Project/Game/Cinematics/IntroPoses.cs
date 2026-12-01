@@ -58,6 +58,14 @@ namespace HideAndSeek.Game.Cinematics
             }
             p.SolveArm(0, hand, new Vector3(0.12f, -1f, -0.15f)); // elbow straight down (pulls downwards), the arm in profile
 
+            // The left palm braced flat on the box beside the lever for the yanks, let go when the handle gives.
+            float brace = S(t, IntroTimeline.Grip - 0.15f, IntroTimeline.PullStart) * (1f - S(t, IntroTimeline.Snap, IntroTimeline.Snap + 0.25f));
+            if (brace > 0f)
+            {
+                Vector3 palm = (torn ? snapKnob : knob) + new Vector3(-0.32f, -0.08f, -0.02f) + new Vector3(0f, 0.004f, 0f) * shake;
+                p.SolveArm(1, Vector3.Lerp(cur.HandPos(1), palm, brace), new Vector3(-0.35f, -1f, -0.1f));
+            }
+
             // Head looks at the knob, then at the torn handle in the fist.
             Vector3 neck = p.TorsoPoint(BlockyCharacter.NeckRest) + Vector3.up * 0.2f;
             Vector3 target = torn ? Vector3.Lerp(knob, hand, show) : knob;

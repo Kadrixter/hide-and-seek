@@ -10,7 +10,7 @@ namespace HideAndSeek.Game.Net
     /// <summary>
     /// Round start at the minibus (30.11, replaces the big lever): the room owner presses E at the van's driver door
     /// (same rules as before: everyone else ready - took a flashlight -, enough players, the mode ready; else the
-    /// reason as a toast). Allowed -&gt; the server rolls how long the old engine cranks (3-6 s) and seats everybody
+    /// reason as a toast). Allowed -&gt; the server rolls how many 2 s tries the old engine needs (3-9, pauses of 1.4-2 s between them) and seats everybody
     /// (the owner drives, the rest in join order, eight seats), every copy plays the lobby film from the same server
     /// time (<see cref="VanLobbyDirector"/>), and when it is over the round loads; the arrival film on the map follows
     /// (MatchManager.Arrival.cs). Test switch: -vanstay = play the film but do not start the round.
@@ -41,14 +41,14 @@ namespace HideAndSeek.Game.Net
             var pack = new VanLobbyPack
             {
                 StartAt = Now + 0.35,
-                Crank = Random.Range(3f, 6f),
+                Crank = Random.Range(3, 10), // tries of the starter (2 s each, pauses 1.4-2 s)
                 Seed = Random.Range(0, 1 << 20),
                 Seats = seats.ToArray(),
                 OwnerPos = owner.transform.position,
                 OwnerYaw = owner.transform.eulerAngles.y,
             };
             _vanSeats = seats.ToArray(); // the arrival film seats them the same (MatchManager.Arrival.cs)
-            Debug.Log($"[Van] server: {owner.Nick} starts the van, crank {pack.Crank:0.00} s, {seats.Count} aboard");
+            Debug.Log($"[Van] server: {owner.Nick} starts the van, tries {pack.Crank:0}, {seats.Count} aboard");
             VanLobbyRpc(pack);
             StartCoroutine(VanThenStart(pack));
         }

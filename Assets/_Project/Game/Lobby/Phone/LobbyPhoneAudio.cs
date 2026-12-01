@@ -47,12 +47,12 @@ namespace HideAndSeek.Game
             return c != null ? PickupGap + c.length + 0.35f : PickupGap + 1.1f;
         }
 
-        public static AudioClip Ring => _ring != null ? _ring : _ring = MakeRing();
+        public static AudioClip Ring => _ring != null ? _ring : _ring = Resources.Load<AudioClip>("PhoneSfx/phone_ring") ?? MakeRing();
         public static AudioClip DialTone => _dial != null ? _dial : _dial = MakeTone("PhoneDial", 1f, 1f);
         public static AudioClip Busy => _busy != null ? _busy : _busy = MakeTone("PhoneBusy", 1f, 0.5f);
-        public static AudioClip Hiss => _hiss != null ? _hiss : _hiss = MakeHiss();
-        public static AudioClip PickUp => _pickUp != null ? _pickUp : _pickUp = MakeClack("PhonePickUp", 11, false);
-        public static AudioClip HangUp => _hangUp != null ? _hangUp : _hangUp = MakeClack("PhoneHangUp", 23, true);
+        public static AudioClip Hiss => _hiss != null ? _hiss : _hiss = Resources.Load<AudioClip>("PhoneSfx/phone_hiss_loop") ?? MakeHiss();
+        public static AudioClip PickUp => _pickUp != null ? _pickUp : _pickUp = Resources.Load<AudioClip>("PhoneSfx/phone_pickup") ?? MakeClack("PhonePickUp", 11, false);
+        public static AudioClip HangUp => _hangUp != null ? _hangUp : _hangUp = Resources.Load<AudioClip>("PhoneSfx/phone_hangup") ?? MakeClack("PhoneHangUp", 23, true);
 
         /// <summary>Old telephone line: band 300-3400 Hz, a bit of distortion (the carbon mic / tiny earpiece).</summary>
         public static void AddPhoneFilters(GameObject go)

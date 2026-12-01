@@ -180,7 +180,7 @@ namespace HideAndSeek.Game.Cinematics
 
         // ================================================================ the van
 
-        Vector3 PathAt(float d, out Vector3 dir)
+        Vector3 PointAt(float d)
         {
             var path = _stage.Path;
             d = Mathf.Clamp(d, 0f, _pathLen);
@@ -188,9 +188,17 @@ namespace HideAndSeek.Game.Cinematics
             if (i < 0) i = ~i - 1;
             i = Mathf.Clamp(i, 0, path.Count - 2);
             float seg = Mathf.Max(1e-4f, _cum[i + 1] - _cum[i]);
-            float k = Mathf.Clamp01((d - _cum[i]) / seg);
-            dir = (path[i + 1] - path[i]).normalized;
-            return Vector3.Lerp(path[i], path[i + 1], k);
+            return Vector3.Lerp(path[i], path[i + 1], Mathf.Clamp01((d - _cum[i]) / seg));
+        }
+
+        /// <summary>The point <paramref name="d"/> m along the road and the heading there: the chord between the points
+        /// <paramref name="half"/> m behind and ahead (both axles on the road), so it turns smoothly, not segment by segment.</summary>
+        Vector3 PathAt(float d, out Vector3 dir, float half = 0.8f)
+        {
+            Vector3 c = PointAt(d + half) - PointAt(d - half);
+            c.y = 0f;
+            dir = c.sqrMagnitude > 1e-6f ? c.normalized : Vector3.forward;
+            return PointAt(d);
         }
 
         float _lastDist, _shownSpeed;
@@ -199,13 +207,17 @@ namespace HideAndSeek.Game.Cinematics
         {
             float d = ArrivalTimeline.Drive(t) * _pathLen;
             // the car's origin is between the axles; steer from the path ahead of the front axle
-            Vector3 pos = PathAt(d, out var dir);
-            if (t >= ArrivalTimeline.Stop) { pos = _stage.ParkPos; dir = Quaternion.Euler(0f, _stage.ParkYaw, 0f) * Vector3.forward; }
+            Vector3 pos = PathAt(d, out var dir, VanModel.AxleF);
             float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            // the last metres straighten it out into the parked heading (no snap when it stops)
+            yaw = Mathf.LerpAngle(yaw, _stage.ParkYaw, CineKit.S(d, _pathLen - 3.5f, _pathLen));
+            if (t >= ArrivalTimeline.Stop) { pos = _stage.ParkPos; yaw = _stage.ParkYaw; }
+            if (Recording && _lastDist > 0f && Mathf.Abs(Mathf.DeltaAngle(_van.transform.eulerAngles.y, yaw)) > 2.5f)
+                Debug.Log($"[VanTest] yaw jump {Mathf.DeltaAngle(_van.transform.eulerAngles.y, yaw):0.0} at t={t:0.00}");
             _van.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
             PathAt(d + VanModel.AxleF * 1.6f, out var ahead);
             float steer = Mathf.DeltaAngle(yaw, Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg) * 1.15f;
-            _rig.Steer = Mathf.Clamp(t >= ArrivalTimeline.Stop ? _rig.Steer : steer, -32f, 32f);
+            if (t < ArrivalTimeline.Stop) _rig.Steer = Mathf.Clamp(Mathf.Lerp(_rig.Steer, steer, 1f - Mathf.Exp(-Time.deltaTime * 8f)), -32f, 32f);
             float moved = d - _lastDist;
             _lastDist = d;
             _rig.Spin += moved / VanModel.WheelR * Mathf.Rad2Deg;

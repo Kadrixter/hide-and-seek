@@ -15,8 +15,23 @@ namespace HideAndSeek.Game.Cinematics
         static Vector3 BoxStand => new(ExitGate.BoxPos.x + ExitGate.LeverPivotInBox.x + 0.4f, 0f, 0.58f);
         Vector3 CreepVia => new(_side * 4.0f, 0f, 1.0f);
         const float CreepFrom = 15.15f, CreepTo = 18.25f;
-        /// <summary>He sets off for the box (from the right-hand plank already during the scatter: it is across the gate).</summary>
-        float BoxWalk => _side > 0f ? BreakInTimeline.Impact + 0.9f : 22.15f;
+        /// <summary>The walk to the box: a steady brisk pace (m/s), easing in and out over <see cref="WalkEase"/> s, arriving
+        /// just as the hand goes for the lever (no standing about), the last steps turning him to the box.</summary>
+        const float WalkSpeed = 1.9f, WalkEase = 0.35f;
+        static float ArriveAt => BreakInTimeline.LeverBase + IntroTimeline.Reach - 0.25f;
+        float WalkDist => new Vector2(BoxStand.x - KickStand.x, BoxStand.z - KickStand.z).magnitude;
+        /// <summary>He sets off for the box (watches the shutter come down first).</summary>
+        float BoxWalk => Mathf.Max(BreakInTimeline.Impact + 0.6f, ArriveAt - (WalkDist / WalkSpeed + WalkEase));
+        /// <summary>Distance walked (0..WalkDist) and the speed at <paramref name="t"/>: a trapezoid of speed, so the legs match.</summary>
+        void WalkAt(float t, out float s, out float v)
+        {
+            float d = WalkDist, T = ArriveAt - BoxWalk, e = Mathf.Min(WalkEase, T * 0.4f);
+            float vmax = d / (T - e);
+            float u = Mathf.Clamp(t - BoxWalk, 0f, T);
+            if (u < e) { v = vmax * u / e; s = 0.5f * vmax * u * u / e; }
+            else if (u < T - e) { v = vmax; s = 0.5f * vmax * e + vmax * (u - e); }
+            else { float r = T - u; v = vmax * r / e; s = d - 0.5f * vmax * r * r / e; }
+        }
 
         CinePuppet _killer;
         float _killerYaw;
@@ -56,12 +71,14 @@ namespace HideAndSeek.Game.Cinematics
                 want = 180f; // facing the street, the plank in front of him
                 _killer.Crouch = 1f - CineKit.S(t, CreepTo - 0.5f, CreepTo + 0.2f);
             }
-            else if (t < BreakInTimeline.KillerAtBox)
+            else if (t < ArriveAt)
             {
-                float k = CineKit.S(t, BoxWalk, BreakInTimeline.KillerAtBox);
-                pos = Vector3.Lerp(KickStand, BoxStand, k);
-                vel = (BoxStand - KickStand) / (BreakInTimeline.KillerAtBox - BoxWalk) * Mathf.Sin(k * Mathf.PI) * 1.5f;
-                want = k < 0.85f ? YawOf(BoxStand - KickStand) : 180f;
+                WalkAt(t, out float s, out float v);
+                Vector3 dir = (BoxStand - KickStand).normalized;
+                pos = KickStand + dir * s;
+                vel = dir * v;
+                // the last steps swing him round to face the box
+                want = t < ArriveAt - 0.45f ? YawOf(dir) : 180f;
             }
             else
             {
@@ -99,15 +116,9 @@ namespace HideAndSeek.Game.Cinematics
                 float watch = CineKit.S(t, BreakInTimeline.Kick + 0.4f, BreakInTimeline.Kick + 0.8f);
                 p.Head = Quaternion.Slerp(p.Head, Quaternion.Euler(-6f, 0f, 0f), watch);
             }
-            if (t < BreakInTimeline.KillerAtBox - 0.2f) return p;
-            // the old intro: stance and glance, the lever torn off, the laugh with the handle raised
-            float stance = 1f - CineKit.S(tau, IntroTimeline.TurnToBox, IntroTimeline.Reach);
-            if (stance > 0f)
-            {
-                float glance = CineKit.S(tau, 0.55f, 1.1f) * (1f - CineKit.S(tau, 1.45f, 1.9f));
-                p = CharacterPose.Lerp(p, IntroPoses.Stance(cur, tau, glance), stance);
-            }
-            float lw = CineKit.S(tau, IntroTimeline.Reach - 0.05f, IntroTimeline.Reach + 0.12f)
+            if (t < ArriveAt - 0.3f) return p;
+            // the old intro: the hand straight to the lever as he arrives, the handle torn off, the laugh with it raised
+            float lw = CineKit.S(tau, IntroTimeline.Reach - 0.3f, IntroTimeline.Reach + 0.15f)
                        * (1f - CineKit.S(tau, IntroTimeline.LaughStart + 0.45f, IntroTimeline.LaughStart + 0.95f));
             if (lw > 0f)
             {

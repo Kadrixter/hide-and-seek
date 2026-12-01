@@ -39,7 +39,7 @@ namespace HideAndSeek.Game.Net
 
             var ev = KillMoves.Events(move);
             float t = 0f;
-            int shots = 0, punches = 0;
+            int shots = 0, punches = 0, grabs = 0;
             bool firstBlade = true;
             for (int i = 0; i < ev.Length; i++)
             {
@@ -50,11 +50,15 @@ namespace HideAndSeek.Game.Net
                 switch (ev[i].Kind)
                 {
                     case KillHitKind.Grab:
+                        grabs++;
+                        if (KillMoves.IsFists(move) && grabs == 1) GameAudio.PlayAt(GameSfx.FistTackle, chest, 1f); // the leap lands
+                        else if (move == KillMove.FistChoke) GameAudio.PlayAttached(GameSfx.FistChoke, victim.transform, 0.9f);
                         GameAudio.PlayAt(GameSfx.KnifeSwing, chest, 0.3f);
                         GameAudio.PlayAttached(GameSfx.HiderPain, victim.transform, 0.55f);
                         break;
                     case KillHitKind.Blunt:
-                        GameAudio.PlayAt(GameSfx.BodyFall, chest, 0.55f);
+                        if (move == KillMove.FistBeat) GameAudio.PlayAt(GameSfx.FistPunch, chest, 1f);
+                        else GameAudio.PlayAt(GameSfx.BodyFall, chest, 0.55f);
                         GameAudio.PlayAttached(GameSfx.HiderPain, victim.transform, 1f);
                         if (victim.IsOwner) GameHud.Hurt(0.6f);
                         if (IsOwner || victim.IsOwner) GameHud.Kick();

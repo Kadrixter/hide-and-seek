@@ -10,7 +10,7 @@ namespace HideAndSeek.Game.Cinematics
         Light _key, _fill, _overhead, _groupFill, _gateFill, _camFill, _lockFill;
         static Mesh _coneMesh;
         Material _coneMat;
-        float _nextStep;
+        float _nextStep, _nextRun;
         /// <summary>The lens last frame (the beams hide when it is inside them).</summary>
         Vector3 _camPos;
 
@@ -249,8 +249,17 @@ namespace HideAndSeek.Game.Cinematics
                 _nextStep = to + 0.16f + 0.12f * Mathf.PerlinNoise(to * 3f, 0.7f);
                 Snd(VanSounds.Step, 0.12f + 0.08f * Mathf.PerlinNoise(to * 5f, 0.1f), to);
             }
-            if (At(15.3f)) Snd(BreakInSounds.Creep, 0.45f, 15.3f);
-            if (At(16.9f)) Snd(BreakInSounds.Creep, 0.55f, 16.9f);
+            // creeping up: a few quiet recorded steps (the synthesised creep only without the footstep library)
+            if (CineSounds.Footstep(false) != null)
+            {
+                foreach (float s in new[] { 15.3f, 15.75f, 16.2f, 16.9f, 17.35f })
+                    if (At(s)) Snd(VanSounds.Step, 0.3f, s);
+            }
+            else
+            {
+                if (At(15.3f)) Snd(BreakInSounds.Creep, 0.45f, 15.3f);
+                if (At(16.9f)) Snd(BreakInSounds.Creep, 0.55f, 16.9f);
+            }
             if (At(BreakInTimeline.Kick)) { Snd(BreakInSounds.Kick, 1f, BreakInTimeline.Kick); Snd(BreakInSounds.Clatter, 0.8f, BreakInTimeline.Kick); }
             if (At(BreakInTimeline.DropStart)) Snd(CineSounds.Rattle, 0.7f, BreakInTimeline.DropStart);
             if (At(BreakInTimeline.Impact - CineSounds.SlamHitInClip)) Snd(CineSounds.Slam, 1f, BreakInTimeline.Impact - CineSounds.SlamHitInClip);
@@ -264,7 +273,15 @@ namespace HideAndSeek.Game.Cinematics
                 CineFx.Flash(transform, _g.Local(new Vector3(0f, 0.4f, 0.6f)), new Color(1f, 0.85f, 0.65f), 6f, 2.2f, 0.18f);
             }
             if (At(BreakInTimeline.Impact + 0.12f)) Snd(CineSounds.Buzz, 0.3f, BreakInTimeline.Impact + 0.12f);
-            if (At(BreakInTimeline.Scatter + 0.05f)) Snd(BreakInSounds.Run, 0.75f, BreakInTimeline.Scatter + 0.05f);
+            // everybody running off: recorded running steps, two or three feet at a time, fading out
+            float sc = BreakInTimeline.Scatter + 0.05f;
+            if (CineSounds.Footstep(true) == null) { if (At(sc)) Snd(BreakInSounds.Run, 0.75f, sc); }
+            else if (to >= sc && to < sc + 2.4f && to >= _nextRun)
+            {
+                _nextRun = to + 0.09f + 0.05f * Mathf.PerlinNoise(to * 4f, 0.3f);
+                float fade = 1f - (to - sc) / 2.4f;
+                Snd(CineSounds.Footstep(true), (0.3f + 0.2f * Mathf.PerlinNoise(to * 7f, 0.5f)) * fade, to);
+            }
             if (At(BreakInTimeline.ShotL0 + 0.15f)) Snd(VanSounds.Step, 0.35f, BreakInTimeline.ShotL0 + 0.15f);
             if (At(BreakInTimeline.ShotL0 + 0.6f)) Snd(VanSounds.Step, 0.35f, BreakInTimeline.ShotL0 + 0.6f);
             // the old intro's lever and laugh

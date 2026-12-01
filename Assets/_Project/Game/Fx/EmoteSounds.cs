@@ -20,8 +20,9 @@ namespace HideAndSeek.Game
             _clips ??= new AudioClip[8][];
             int k = (int)kind;
             if (k < 0 || k >= _clips.Length) return;
-            _clips[k] ??= new[] { Make(kind, 11 + k * 7), Make(kind, 12 + k * 7), Make(kind, 13 + k * 7) };
-            var clip = _clips[k][Random.Range(0, 3)];
+            _clips[k] ??= Recorded("emote_" + kind.ToString().ToLowerInvariant())
+                          ?? new[] { Make(kind, 11 + k * 7), Make(kind, 12 + k * 7), Make(kind, 13 + k * 7) };
+            var clip = _clips[k][Random.Range(0, _clips[k].Length)];
             float vol = kind switch
             {
                 EmoteBeat.Slap => 0.95f,
@@ -31,6 +32,29 @@ namespace HideAndSeek.Game
                 _ => 0.55f,
             };
             GameAudio.PlayClipAt(clip, at, vol * (own ? 0.85f : 1f), kind == EmoteBeat.Slap || kind == EmoteBeat.Clap ? 26f : 14f);
+        }
+
+        private static AudioClip[] _cheers;
+
+        /// <summary>The group cheering (the toss): a recorded take at random, nothing when there are no recordings.</summary>
+        public static void Cheer(Vector3 at, bool own)
+        {
+            _cheers ??= Recorded("emote_cheer") ?? new AudioClip[0];
+            if (_cheers.Length == 0) return;
+            GameAudio.PlayClipAt(_cheers[Random.Range(0, _cheers.Length)], at, own ? 0.6f : 0.7f, 26f);
+        }
+
+        /// <summary>Recorded variants (ElevenLabs) in Audio/Resources/EmoteSfx: &lt;name&gt;_1.wav, _2... or null.</summary>
+        private static AudioClip[] Recorded(string name)
+        {
+            var list = new System.Collections.Generic.List<AudioClip>();
+            for (int i = 1; i <= 8; i++)
+            {
+                var c = Resources.Load<AudioClip>("EmoteSfx/" + name + "_" + i);
+                if (c == null) break;
+                list.Add(c);
+            }
+            return list.Count > 0 ? list.ToArray() : null;
         }
 
         private static AudioClip Make(EmoteBeat kind, int seed)

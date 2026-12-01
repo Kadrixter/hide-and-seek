@@ -108,6 +108,11 @@ namespace HideAndSeek.Audio
 
         // Emotes (voice)
         EmoteLaugh = 130,     // laughing emote: one 10.5 s take, in step with the body (no pitch jitter), voice mix
+
+        // Bare hands (kill moves FistBeat / FistChoke)
+        FistPunch = 131,      // a punch landing on the face
+        FistTackle = 132,     // the leap: two bodies hitting the floor
+        FistChoke = 133,      // the victim choking, gasping
     }
 
     /// <summary>Looping ambient beds.</summary>
