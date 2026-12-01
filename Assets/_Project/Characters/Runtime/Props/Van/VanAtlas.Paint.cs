@@ -19,11 +19,11 @@ namespace HideAndSeek.Characters
             public float H, S;
         }
 
-        static readonly Color PaintRed = new Color(0.5f, 0.1f, 0.075f), FadedRed = new Color(0.66f, 0.3f, 0.25f);
-        static readonly Color Primer = new Color(0.43f, 0.43f, 0.41f), RustDark = new Color(0.2f, 0.085f, 0.04f);
-        static readonly Color RustOrange = new Color(0.5f, 0.21f, 0.07f), Hole = new Color(0.035f, 0.022f, 0.016f);
+        static readonly Color PaintRed = new Color(0.36f, 0.08f, 0.065f), FadedRed = new Color(0.48f, 0.25f, 0.22f);
+        static readonly Color Primer = new Color(0.3f, 0.305f, 0.3f), RustDark = new Color(0.12f, 0.06f, 0.032f);
+        static readonly Color RustOrange = new Color(0.33f, 0.145f, 0.06f), Hole = new Color(0.035f, 0.022f, 0.016f);
         static readonly Color Grime = new Color(0.16f, 0.13f, 0.1f), Mud = new Color(0.24f, 0.19f, 0.13f);
-        static readonly Color StripeOrange = new Color(0.78f, 0.45f, 0.14f), StripeCream = new Color(0.8f, 0.76f, 0.64f);
+        static readonly Color StripeOrange = new Color(0.62f, 0.36f, 0.12f), StripeCream = new Color(0.66f, 0.62f, 0.52f);
 
         static Surf PaintAt(float u, float v)
         {
@@ -46,7 +46,7 @@ namespace HideAndSeek.Characters
             float blot = Fbm(a, b, 1.6f, s);
             float fine = Fbm(a, b, 22f, s + 7, 3);
             fade = Mathf.Clamp01(sun * 0.75f + (blot - 0.45f) * 0.9f);
-            Color c = Color.Lerp(baseC, baseC == Primer ? new Color(0.55f, 0.55f, 0.53f) : FadedRed, fade);
+            Color c = Color.Lerp(baseC, baseC == Primer ? new Color(0.38f, 0.385f, 0.375f) : FadedRed, fade);
             c *= 0.92f + 0.16f * fine;
             return c;
         }
@@ -55,7 +55,7 @@ namespace HideAndSeek.Characters
         {
             float t = Fbm(a, b, 9f, s, 3), sp = Fbm(a, b, 60f, s + 3, 2);
             Color c = Color.Lerp(RustDark, RustOrange, SS(0.35f, 0.7f, t));
-            return c * (0.75f + 0.5f * sp);
+            return c * (0.7f + 0.4f * sp);
         }
 
         /// <summary>Rust amount r (0..1) on the surface: blisters under the paint at its edge, bare pitted rust, holes past the worst (if allowed).</summary>
@@ -64,15 +64,15 @@ namespace HideAndSeek.Characters
             if (r <= 0.02f) return;
             Color rust = RustCol(a, b, s);
             float rim = SS(0.05f, 0.22f, r) * (1f - SS(0.25f, 0.4f, r));
-            o.C = Color.Lerp(o.C, o.C * 1.2f + new Color(0.05f, 0.04f, 0.03f), rim * 0.5f);
+            o.C = Color.Lerp(o.C, o.C * 1.08f + new Color(0.02f, 0.015f, 0.01f), rim * 0.4f);
             // paint bubbling up over the rust creeping underneath
-            float bl = Spots(a, b, 0.011f, 0.35f, 0.0025f, 0.0055f, s + 40) * SS(0.03f, 0.14f, r) * (1f - SS(0.3f, 0.42f, r));
-            o.C = Color.Lerp(o.C, Color.Lerp(o.C * 1.15f, rust, 0.45f), bl * 0.7f);
-            o.H += bl * 0.0006f;
+            float bl = Spots(a, b, 0.014f, 0.62f, 0.002f, 0.0045f, s + 40) * SS(0.1f, 0.18f, r) * (1f - SS(0.26f, 0.34f, r));
+            o.C = Color.Lerp(o.C, Color.Lerp(o.C, rust, 0.5f), bl * 0.6f);
+            o.H += bl * 0.00035f;
             float cover = SS(0.22f, 0.42f, r);
             o.C = Color.Lerp(o.C, rust, cover);
             o.S = Mathf.Lerp(o.S, 0.07f, cover);
-            o.H -= cover * (0.00022f + 0.0005f * Fbm(a, b, 70f, s + 13, 2));
+            o.H -= cover * (0.00015f + 0.00025f * Fbm(a, b, 70f, s + 13, 2));
             if (!holes) return;
             float hole = SS(0.86f, 0.93f, r + (Fbm(a, b, 30f, s + 11, 2) - 0.5f) * 0.25f);
             o.C = Color.Lerp(o.C, Hole, hole);
@@ -110,7 +110,7 @@ namespace HideAndSeek.Characters
             bool primer = right && z < VanModel.ZDoorF - 0.01f && z > VanModel.ZDoorR + 0.01f && y > 0.32f;
             float sun = SS(0.9f, 2.0f, y);
             var o = new Surf { C = Faded(primer ? Primer : PaintRed, z, y, sun * (primer ? 0.4f : 1f), s, out float fade) };
-            o.S = primer ? 0.2f : Mathf.Lerp(0.55f, 0.26f, fade);
+            o.S = primer ? 0.12f : Mathf.Lerp(0.34f, 0.18f, fade);
             if (!primer) Stripe(ref o, z, y, s);
 
             // dents (the rear corner, the sliding door kicked in, a door ding), grime settles in them
@@ -176,7 +176,7 @@ namespace HideAndSeek.Characters
             float r = SS(0.53f + n * 0.25f, 0.33f, y) * (0.75f + nn * 0.8f);
             r = Mathf.Max(r, ArchRust(z, y) * (0.7f + n * 1.0f + nn * 0.5f));
             float rail = right ? SS(0.06f, 0.0f, Mathf.Abs(y - 1.08f)) * SS(-0.85f, -1.0f, z) * SS(-2.4f, -2.2f, z) * (0.5f + nn) : 0f;
-            r = Mathf.Max(r, rail * 0.75f);
+            r = Mathf.Max(r, rail * 0.45f);
             foreach (float dz in new[] { VanModel.ZDoorR, VanModel.ZSlideR, VanModel.ZSlideF })
                 r = Mathf.Max(r, SS(0.05f, 0.0f, Mathf.Abs(z - dz)) * SS(0.75f, 0.35f, y) * (0.6f + nn));
             if (!right) r = Mathf.Max(r, SS(0.3f, 0.0f, Vector2.Distance(new Vector2(z, y), new Vector2(-2.32f, 0.72f))) * (0.7f + n));
@@ -207,7 +207,7 @@ namespace HideAndSeek.Characters
             c *= 0.9f + 0.15f * Fbm(z, y, 30f, s + 23, 2);
             // a crisp vinyl edge (bump) and a little lift where it is about to go
             o.C = c;
-            o.S = 0.36f;
+            o.S = 0.3f;
             o.H += 0.00012f + 0.00015f * SS(0.5f, 0.62f, peel);
         }
 
@@ -215,7 +215,7 @@ namespace HideAndSeek.Characters
         {
             bool hood = z > VanModel.ZCowl - 0.02f;
             var o = new Surf { C = Faded(PaintRed, z, x, 1f, 23, out float fade) };
-            o.S = Mathf.Lerp(0.5f, 0.24f, fade);
+            o.S = Mathf.Lerp(0.4f, 0.22f, fade);
             // clear coat peeling on the roof: chalky flakes with sharp, slightly raised edges
             float peel = Fbm(z, x, 1.3f, 41);
             if (!hood && peel > 0.6f)
@@ -264,7 +264,7 @@ namespace HideAndSeek.Characters
         static Surf Front(float x, float y)
         {
             var o = new Surf { C = Faded(PaintRed, x, y, 0.4f, 61, out float fade) };
-            o.S = Mathf.Lerp(0.5f, 0.3f, fade);
+            o.S = Mathf.Lerp(0.4f, 0.24f, fade);
             float g = SS(0.8f, 0.3f, y) * 0.5f;
             o.C = Color.Lerp(o.C, Grime, g);
             o.S = Mathf.Lerp(o.S, 0.12f, g);
@@ -282,7 +282,7 @@ namespace HideAndSeek.Characters
         static Surf Back(float x, float y)
         {
             var o = new Surf { C = Faded(PaintRed, x, y, 0.5f, 71, out float fade) };
-            o.S = Mathf.Lerp(0.5f, 0.28f, fade);
+            o.S = Mathf.Lerp(0.4f, 0.24f, fade);
             float g = SS(1.2f, 0.4f, y) * 0.6f * (0.6f + 0.6f * Fbm(x, y, 5f, 72, 3));
             o.C = Color.Lerp(o.C, Grime, g);
             o.S = Mathf.Lerp(o.S, 0.12f, g);

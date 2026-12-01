@@ -8,7 +8,7 @@ namespace HideAndSeek.Characters
     /// The old eight-seat minibus of the round start (lobby, the drive to the map, parked by the gate): a faded red
     /// nineties long-nose van that has seen better days - rust on the sills, the arch lips and the door bottoms eaten
     /// through in places, a grey primer passenger door from the scrapyard, a cracked windscreen, a tail lamp patched
-    /// with red tape, a mirror held on with duct tape, one hubcap missing, a sagging headliner, torn seat with the
+    /// with red tape, a mirror held on with duct tape, bare black steel wheels, a sagging headliner, torn seat with the
     /// foam showing - but it still drives. Four rows of two seats (the blocky players are 0.9 m across the shoulders),
     /// front doors both sides, a sliding door on the right.
     /// <para>
@@ -22,7 +22,7 @@ namespace HideAndSeek.Characters
         internal const int MPaint = 0, MGlass = 1, MTrim = 2, MUnder = 3, MChrome = 4, MLens = 5, MTail = 6, MAmber = 7, MGrey = 8,
             MPlate = 9, MTyre = 10, MSteel = 11, MHubcap = 12, MFabric = 13, MDash = 14, MFloor = 15, MHeadliner = 16, MPanel = 17,
             MFoam = 18, MRust = 19, MGauge = 20, MTape = 21, MRedTape = 22, MMirror = 23, MSeam = 24, MReflector = 25, MDark = 26,
-            MInk = 27, MCarpet = 28, MAlloy = 29, MPolish = 30, MLug = 31, MWood = 32, MPaper = 33, MRed = 34, MCeramic = 35, MGreen = 36, Slots = 37;
+            MInk = 27, MCarpet = 28, MWood = 29, MPaper = 30, MRed = 31, MCeramic = 32, MGreen = 33, Slots = 34;
 
         /// <summary>Seats: 0 driver, 1 front passenger, then rows 2..4 left / right.</summary>
         public const int SeatCount = 8;
@@ -64,7 +64,7 @@ namespace HideAndSeek.Characters
             public Light Dome;
         }
 
-        static Mesh _body, _doorFL, _doorFR, _slide, _wheelR, _wheelL, _wheelBareL, _steer, _key, _wiper, _catPaw;
+        static Mesh _body, _doorFL, _doorFR, _slide, _wheelFR, _wheelFL, _wheelRR, _wheelRL, _steer, _key, _wiper, _catPaw;
         static Mesh _glowHead, _glowTail, _glowBrake, _glowDome, _glowDash;
         static Material[] _mats;
         static VanLoft _loft;
@@ -101,8 +101,7 @@ namespace HideAndSeek.Characters
                     p.Steer[i] = pivot;
                     mount = pivot;
                 }
-                // one hubcap lost long ago (rear left)
-                var mesh = right ? _wheelR : i == 3 ? _wheelBareL : _wheelL;
+                var mesh = i == 0 ? _wheelFR : i == 1 ? _wheelFL : i == 2 ? _wheelRR : _wheelRL;
                 var w = Renderer("Wheel" + i, mount, mesh, layer);
                 w.localPosition = front ? Vector3.zero : pos;
                 p.Wheels[i] = w;
@@ -182,9 +181,10 @@ namespace HideAndSeek.Characters
             _doorFL = dfl.ToMesh("Van_DoorFL");
             _doorFR = dfr.ToMesh("Van_DoorFR");
             _slide = sl.ToMesh("Van_Slide");
-            _wheelR = BuildWheel(1f, true);          // VanModel.Wheels.cs
-            _wheelL = BuildWheel(-1f, true);
-            _wheelBareL = BuildWheel(-1f, false);
+            _wheelFR = BuildWheel(1f, 1);            // VanModel.Wheels.cs
+            _wheelFL = BuildWheel(-1f, 2);
+            _wheelRR = BuildWheel(1f, 3);
+            _wheelRL = BuildWheel(-1f, 4);
             _steer = BuildSteeringWheel();           // VanModel.Interior.cs
             _key = BuildKey();
             _wiper = BuildWiper();                   // VanModel.Wheels.cs
@@ -241,15 +241,15 @@ namespace HideAndSeek.Characters
                 _mats[MPaint] = PaintMat();
                 _mats[MGlass] = GlassMat();
                 _mats[MTrim] = Mat("VanTrim", new Color(0.045f, 0.045f, 0.048f), 0.25f, 0f);
-                _mats[MUnder] = Mat("VanUnder", new Color(0.05f, 0.04f, 0.035f), 0.08f, 0f);
+                _mats[MUnder] = Mat("VanUnder", new Color(0.03f, 0.025f, 0.022f), 0.05f, 0f);
                 _mats[MChrome] = Mat("VanChrome", new Color(0.6f, 0.6f, 0.6f), 0.62f, 0.85f);
                 _mats[MLens] = Mat("VanLens", new Color(0.8f, 0.82f, 0.84f), 0.9f, 0.4f);
                 _mats[MTail] = Mat("VanTail", new Color(0.55f, 0.03f, 0.03f), 0.85f, 0.1f);
                 _mats[MAmber] = Mat("VanAmber", new Color(0.85f, 0.42f, 0.05f), 0.85f, 0.1f);
                 _mats[MGrey] = Mat("VanBumper", new Color(0.19f, 0.19f, 0.185f), 0.18f, 0f);
                 _mats[MPlate] = Mat("VanPlate", Color.white, 0.35f, 0f, VanArt.Plate);
-                _mats[MTyre] = Mat("VanTyre", new Color(0.05f, 0.05f, 0.052f), 0.15f, 0f);
-                _mats[MSteel] = Mat("VanSteelRim", new Color(0.12f, 0.115f, 0.11f), 0.3f, 0.5f);
+                _mats[MTyre] = Mat("VanTyre", new Color(0.032f, 0.031f, 0.03f), 0.12f, 0f);
+                _mats[MSteel] = Mat("VanSteelRim", new Color(0.02f, 0.02f, 0.022f), 0.18f, 0f);
                 _mats[MHubcap] = Mat("VanHubcap", new Color(0.55f, 0.56f, 0.57f), 0.5f, 0.6f);
                 _mats[MFabric] = Mat("VanFabric", Color.white, 0.05f, 0f, VanArt.Fabric, 21f);
                 _mats[MDash] = Mat("VanDash", new Color(0.085f, 0.085f, 0.09f), 0.28f, 0f);
@@ -257,7 +257,7 @@ namespace HideAndSeek.Characters
                 _mats[MHeadliner] = Mat("VanHeadliner", new Color(0.52f, 0.5f, 0.46f), 0.05f, 0f, VanArt.Stains, 1f);
                 _mats[MPanel] = Mat("VanPanel", new Color(0.3f, 0.3f, 0.31f), 0.22f, 0f);
                 _mats[MFoam] = Mat("VanFoam", new Color(0.86f, 0.72f, 0.25f), 0.05f, 0f);
-                _mats[MRust] = Mat("VanRust", new Color(0.36f, 0.15f, 0.06f), 0.1f, 0.2f);
+                _mats[MRust] = Mat("VanRust", new Color(0.17f, 0.08f, 0.04f), 0.05f, 0.05f);
                 _mats[MGauge] = Mat("VanGauge", Color.white, 0.6f, 0f, VanArt.Gauges);
                 _mats[MTape] = Mat("VanTape", new Color(0.55f, 0.56f, 0.57f), 0.45f, 0.1f);
                 _mats[MRedTape] = Mat("VanRedTape", new Color(0.95f, 0.2f, 0.12f), 0.85f, 0f);
@@ -267,9 +267,6 @@ namespace HideAndSeek.Characters
                 _mats[MDark] = Mat("VanDarkMetal", new Color(0.09f, 0.085f, 0.08f), 0.25f, 0.4f);
                 _mats[MInk] = Mat("VanInk", new Color(0.02f, 0.02f, 0.025f), 0.2f, 0f);
                 _mats[MCarpet] = Mat("VanCarpet", new Color(0.16f, 0.16f, 0.17f), 0.02f, 0f);
-                _mats[MAlloy] = Mat("VanRimBronze", new Color(0.5f, 0.38f, 0.2f), 0.58f, 0.85f);
-                _mats[MPolish] = Mat("VanRimLip", new Color(0.74f, 0.74f, 0.72f), 0.78f, 1f);
-                _mats[MLug] = Mat("VanLugNut", new Color(0.62f, 0.04f, 0.03f), 0.65f, 0.7f);
                 _mats[MWood] = Mat("VanWood", new Color(0.36f, 0.2f, 0.09f), 0.55f, 0f);
                 _mats[MPaper] = Mat("VanPaper", new Color(0.8f, 0.78f, 0.72f), 0.08f, 0f);
                 _mats[MRed] = Mat("VanRedPlastic", new Color(0.62f, 0.05f, 0.04f), 0.5f, 0f);

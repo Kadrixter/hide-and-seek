@@ -4,11 +4,11 @@ namespace HideAndSeek.Characters
 {
     /// <summary>
     /// Wheels (origin = hub centre, axle along X, outer face towards +X * side): 205/65 R15 tyres with three grooves
-    /// and shoulder blocks on Japanese eight-spoke alloys (one curbed, its centre cap lost), and the wipers.
+    /// and shoulder blocks on black steel wheels without hubcaps (each rusting its own way), and the wipers.
     /// </summary>
     public static partial class VanModel
     {
-        static Mesh BuildWheel(float side, bool hubcap)
+        static Mesh BuildWheel(float side, int seed)
         {
             var m = new VanMesh(Slots);
             float r = WheelR, hw = WheelW * 0.5f;
@@ -28,100 +28,88 @@ namespace HideAndSeek.Characters
                 foreach (float sx in new[] { -1f, 1f })
                     m.Box(rot * new Vector3(side * sx * (hw - 0.03f), r - 0.002f, 0f), new Vector3(0.035f, 0.006f, 0.006f), rot, MInk, 0.2f);
             }
-            JdmRim(m, side, hubcap);
-            return m.ToMesh(side > 0f ? "Van_WheelR" : hubcap ? "Van_WheelL" : "Van_WheelBare");
+            SteelRim(m, side, seed);
+            return m.ToMesh("Van_Wheel" + seed);
         }
 
         /// <summary>
-        /// The Japanese eight-spoke alloys somebody fitted to the old van (the only thing on it worth money): a deep
-        /// polished stepped lip with rivets, bronze spokes curving back from a raised hub (concave), red tuner lug nuts,
-        /// a small centre cap; the dark barrel and the brake drum behind the windows. <paramref name="cap"/> false =
-        /// the curbed one (scraped lip, the centre cap lost).
+        /// A black-painted steel wheel without a hubcap, as on any old van: the flange worn to bare metal at its edge,
+        /// a stepped dish with six oval vent slots, a raised mounting face with five conical nuts, the greasy hub cap
+        /// in the middle, the valve stem and a lead balance weight; rust blooms round the bead seat, the nuts and
+        /// under the slots, different on every wheel (<paramref name="seed"/>).
         /// </summary>
-        static void JdmRim(VanMesh m, float side, bool cap)
+        static void SteelRim(VanMesh m, float side, int seed)
         {
             float hw = WheelW * 0.5f;
-            const int seg = 48;
-            // lip: bead seat, the polished flange, the deep dish wall down to the spoke ring
+            const int seg = 40;
+            Vector3 o = Vector3.zero;
             m.Lathe(new[]
             {
-                new Vector2(hw - 0.004f, 0.214f), new Vector2(hw + 0.005f, 0.212f), new Vector2(hw + 0.0095f, 0.206f),
-                new Vector2(hw + 0.008f, 0.2f), new Vector2(hw + 0.002f, 0.197f), new Vector2(hw - 0.012f, 0.194f),
-                new Vector2(hw - 0.03f, 0.19f), new Vector2(hw - 0.036f, 0.186f), new Vector2(hw - 0.038f, 0.18f),
-            }, seg, MPolish, Vector3.zero, side);
-            // spoke ring (bronze) and the barrel going in, dark
-            m.Lathe(new[] { new Vector2(hw - 0.038f, 0.18f), new Vector2(hw - 0.04f, 0.172f), new Vector2(hw - 0.046f, 0.166f) }, seg, MAlloy, Vector3.zero, side);
-            m.Lathe(new[] { new Vector2(hw - 0.046f, 0.166f), new Vector2(hw - 0.06f, 0.17f), new Vector2(-hw + 0.012f, 0.172f) }, seg, MDark, Vector3.zero, side);
-            // brake drum behind, rusty, with its cooling ribs
-            m.Cyl(new Vector3(side * (hw - 0.07f), 0f, 0f), new Vector3(side * (-hw + 0.03f), 0f, 0f), 0.15f, MRust, 28);
-            for (int k = 0; k < 12; k++)
-            {
-                var rot = Quaternion.Euler(k * 30f, 0f, 0f);
-                m.Box(rot * new Vector3(side * (hw - 0.072f), 0.12f, 0f), new Vector3(0.004f, 0.05f, 0.008f), rot, MDark, 0.3f);
-            }
-            // rivets round the step of the lip
-            for (int k = 0; k < 20; k++)
-            {
-                var rot = Quaternion.Euler(k * 18f + 9f, 0f, 0f);
-                Vector3 c = rot * new Vector3(side * (hw - 0.0335f), 0.184f, 0f);
-                m.Cyl(c, c + new Vector3(side * 0.003f, 0f, 0f), 0.0032f, MChrome, 6);
-            }
-            // eight spokes: each a lofted rounded bar from the hub (proud) out to the ring (set back), flaring into it
-            for (int k = 0; k < 8; k++) Spoke(m, side, k * 45f + 22.5f, hw);
-            // hub boss, the lug nuts on it, the centre cap
+                new Vector2(hw - 0.004f, 0.206f), new Vector2(hw + 0.003f, 0.203f), new Vector2(hw + 0.004f, 0.197f),
+                new Vector2(hw - 0.002f, 0.192f), new Vector2(hw - 0.012f, 0.19f),
+            }, seg, MSteel, o, side);
+            m.Lathe(new[] { new Vector2(hw + 0.0035f, 0.2046f), new Vector2(hw + 0.0047f, 0.1985f) }, seg, MDark, o, side, false);
+            m.Lathe(new[] { new Vector2(hw - 0.012f, 0.19f), new Vector2(-hw + 0.01f, 0.19f) }, seg, MSteel, o, side, false);
             m.Lathe(new[]
             {
-                new Vector2(hw - 0.03f, 0.074f), new Vector2(hw - 0.016f, 0.07f), new Vector2(hw - 0.011f, 0.062f),
-                new Vector2(hw - 0.01f, 0.04f), new Vector2(hw - 0.01f, 0.0f),
-            }, 32, MAlloy, Vector3.zero, side);
-            for (int k = 0; k < 4; k++)
+                new Vector2(hw - 0.012f, 0.19f), new Vector2(hw - 0.02f, 0.184f), new Vector2(hw - 0.034f, 0.17f),
+                new Vector2(hw - 0.04f, 0.14f), new Vector2(hw - 0.042f, 0.105f), new Vector2(hw - 0.036f, 0.092f),
+                new Vector2(hw - 0.03f, 0.086f), new Vector2(hw - 0.028f, 0.06f), new Vector2(hw - 0.024f, 0.03f), new Vector2(hw - 0.024f, 0f),
+            }, seg, MSteel, o, side);
+            // six oval vent slots in the dish
+            for (int k = 0; k < 6; k++)
             {
-                var rot = Quaternion.Euler(k * 90f + 45f, 0f, 0f);
-                Vector3 c = rot * new Vector3(side * (hw - 0.01f), 0.052f, 0f);
-                m.Cyl(c, c + new Vector3(side * 0.016f, 0f, 0f), 0.0085f, MLug, 6);
-                m.Cyl(c + new Vector3(side * 0.016f, 0f, 0f), c + new Vector3(side * 0.0175f, 0f, 0f), 0.006f, MInk, 6);
+                var rot = Quaternion.Euler(k * 60f + 30f, 0f, 0f);
+                m.RoundSlab(rot * new Vector3(side * (hw - 0.0405f), 0.123f, 0f), new Vector3(0.028f, 0.044f, 0.003f), rot * Quaternion.Euler(0f, 90f, 0f), 0.0135f, MInk, 4);
             }
-            if (cap)
+            // five conical nuts with the studs showing, the greasy cap over the hub
+            for (int k = 0; k < 5; k++)
             {
-                m.Lathe(new[] { new Vector2(hw - 0.01f, 0.031f), new Vector2(hw - 0.004f, 0.03f), new Vector2(hw + 0.001f, 0.024f), new Vector2(hw + 0.003f, 0.012f), new Vector2(hw + 0.0035f, 0f) }, 24, MPolish, Vector3.zero, side);
-                m.Cyl(new Vector3(side * (hw + 0.0035f), 0f, 0f), new Vector3(side * (hw + 0.0045f), 0f, 0f), 0.013f, MLug, 16);
+                var rot = Quaternion.Euler(k * 72f + 18f, 0f, 0f);
+                Vector3 c = rot * new Vector3(side * (hw - 0.026f), 0.05f, 0f);
+                m.Cyl(c, c + new Vector3(side * 0.012f, 0f, 0f), 0.0098f, MDark, 6, true, 0.0075f);
+                m.Cyl(c + new Vector3(side * 0.012f, 0f, 0f), c + new Vector3(side * 0.016f, 0f, 0f), 0.005f, MRust, 8);
             }
-            else
+            m.Lathe(new[] { new Vector2(hw - 0.026f, 0.024f), new Vector2(hw - 0.013f, 0.023f), new Vector2(hw - 0.009f, 0.014f), new Vector2(hw - 0.008f, 0f) }, 18, MDark, o, side);
+            // valve stem, balance weight on the flange
             {
-                // the cap is gone: the hub nut and the grease
-                m.Cyl(new Vector3(side * (hw - 0.012f), 0f, 0f), new Vector3(side * (hw - 0.002f), 0f, 0f), 0.017f, MDark, 6);
-                m.Cyl(new Vector3(side * (hw - 0.002f), 0f, 0f), new Vector3(side * (hw - 0.001f), 0f, 0f), 0.009f, MRust, 8);
-                // kerb rash on the flange
-                for (int k = 0; k < 9; k++)
+                var rot = Quaternion.Euler(200f + seed * 37f, 0f, 0f);
+                Vector3 v0 = rot * new Vector3(side * (hw - 0.03f), 0.172f, 0f), v1 = rot * new Vector3(side * (hw - 0.006f), 0.165f, 0f);
+                m.Cyl(v0, v1, 0.0045f, MInk, 8);
+                m.Cyl(v1, v1 + (v1 - v0).normalized * 0.008f, 0.0042f, MDark, 8);
+                var wr = Quaternion.Euler(70f + seed * 53f, 0f, 0f);
+                m.Box(wr * new Vector3(side * (hw - 0.009f), 0.1875f, 0f), new Vector3(0.006f, 0.006f, 0.04f), wr, MDark, 0.4f);
+            }
+            // rust: arcs round the bead seat, blooms round some nuts, streaks under the slots
+            var rnd = new System.Random(seed * 7919 + 13);
+            int blooms = 6 + seed * 3;
+            for (int k = 0; k < blooms; k++)
+            {
+                float ang = (float)rnd.NextDouble() * 360f;
+                var rot = Quaternion.Euler(ang, 0f, 0f);
+                float rr = 0.15f + (float)rnd.NextDouble() * 0.035f;
+                float x = Mathf.Lerp(hw - 0.04f, hw - 0.024f, Mathf.InverseLerp(0.14f, 0.184f, rr)) + 0.0012f;
+                // a cluster of small round blotches, not a dash
+                int dots = 2 + rnd.Next(4);
+                for (int d = 0; d < dots; d++)
                 {
-                    var rot = Quaternion.Euler(k * 9f + 140f, 0f, 0f);
-                    m.Box(rot * new Vector3(side * (hw + 0.009f), 0.205f, 0f), new Vector3(0.0025f, 0.006f, 0.012f + (k % 3) * 0.006f), rot, MSeam, 0.2f);
+                    var dr = Quaternion.Euler(ang + ((float)rnd.NextDouble() - 0.5f) * 9f, 0f, 0f);
+                    float r2 = rr + ((float)rnd.NextDouble() - 0.5f) * 0.008f, sz = 0.003f + (float)rnd.NextDouble() * 0.006f;
+                    Vector3 c = dr * new Vector3(side * x, r2, 0f);
+                    m.Cyl(c, c + new Vector3(side * 0.0008f, 0f, 0f), sz, MRust, 9);
                 }
             }
-        }
-
-        static void Spoke(VanMesh m, float side, float ang, float hw)
-        {
-            const int st = 7, ring = 7;
-            var rot = Quaternion.Euler(ang, 0f, 0f);
-            Vector3 Pt(int i, int j, out Vector3 n)
+            for (int k = 0; k < 6; k++)
             {
-                float t = i / (float)(st - 1);
-                float r = Mathf.Lerp(0.064f, 0.176f, t);
-                float w = 0.026f + 0.012f * t + 0.03f * Mathf.SmoothStep(0.72f, 1f, t) + 0.016f * Mathf.SmoothStep(0.25f, 0f, t);
-                float face = Mathf.Lerp(hw - 0.013f, hw - 0.04f, Mathf.SmoothStep(0f, 1f, t));
-                float a = Mathf.PI * j / (ring - 1);                       // 0..pi across the spoke, rounded top
-                float tc = -Mathf.Cos(a) * 0.5f * w, h = Mathf.Sin(a) * 0.009f;
-                n = rot * new Vector3(side * Mathf.Sin(a), 0f, -Mathf.Cos(a)).normalized;
-                return rot * new Vector3(side * (face - 0.009f + h), r, tc);
+                if (rnd.NextDouble() < 0.45) continue;
+                var rot = Quaternion.Euler(k * 60f + 30f + 6f, 0f, 0f);
+                m.Box(rot * new Vector3(side * (hw - 0.0395f), 0.093f, 0f), new Vector3(0.0012f, 0.02f, 0.006f), rot, MRust, 0.6f);
             }
-            for (int i = 0; i < st - 1; i++)
-            for (int j = 0; j < ring - 1; j++)
+            for (int k = 0; k < 5; k++)
             {
-                Vector3 a = Pt(i, j, out var na), b = Pt(i + 1, j, out var nb), c = Pt(i + 1, j + 1, out var nc), d = Pt(i, j + 1, out var nd);
-                Vector3 f = Vector3.Cross(b - a, d - a);
-                if (Vector3.Dot(f, na + nc) > 0f) m.Quad(a, b, c, d, na, nb, nc, nd, MAlloy);
-                else m.Quad(a, d, c, b, na, nd, nc, nb, MAlloy);
+                if (rnd.NextDouble() < 0.5) continue;
+                var rot = Quaternion.Euler(k * 72f + 18f, 0f, 0f);
+                m.Cyl(rot * new Vector3(side * (hw - 0.0255f), 0.05f, 0f), rot * new Vector3(side * (hw - 0.0248f), 0.05f, 0f), 0.016f, MRust, 10);
             }
         }
 

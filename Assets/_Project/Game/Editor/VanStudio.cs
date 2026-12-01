@@ -206,6 +206,40 @@ namespace HideAndSeek.Game.Editor
             Pose();
             View("53_lamps_front", 160f, 6f, 5f, null, 40f);
             View("54_lamps_rear", -20f, 6f, 5f, null, 40f);
+            // night, lit only by a shoulder flashlight held near the camera (how the players see it in the lobby)
+            foreach (var g in GameObject.FindObjectsByType<GameObject>(FindObjectsSortMode.None))
+                if (g.name.StartsWith("P") && g.name.Length <= 2) g.SetActive(false);
+            rig.Head = false; rig.Tail = false; rig.Brake = false; rig.Dome = 0f; rig.Dash = 0f;
+            Pose();
+            sun.enabled = false;
+            fill.enabled = false;
+            RenderSettings.ambientSkyColor = new Color(0.03f, 0.035f, 0.045f);
+            RenderSettings.ambientEquatorColor = new Color(0.02f, 0.02f, 0.025f);
+            RenderSettings.ambientGroundColor = new Color(0.01f, 0.01f, 0.01f);
+            cam.backgroundColor = new Color(0.01f, 0.01f, 0.015f);
+            var flash = new GameObject("Flash").AddComponent<Light>();
+            flash.type = LightType.Spot;
+            flash.color = new Color(1f, 0.93f, 0.82f);
+            flash.intensity = 3.8f;
+            flash.range = 20f;
+            flash.spotAngle = 58f;
+            flash.innerSpotAngle = 58f * 0.4f;
+            flash.shadows = LightShadows.Soft;
+            var cookies = AssetDatabase.FindAssets("FlashlightCookie t:Texture");
+            if (cookies.Length > 0) flash.cookie = AssetDatabase.LoadAssetAtPath<Texture>(AssetDatabase.GUIDToAssetPath(cookies[0]));
+            void Night(string name, Vector3 pos, Vector3 look, float fov = 60f)
+            {
+                if (only != null && !only.Contains("," + name + ",")) return;
+                flash.transform.position = pos + new Vector3(0.13f, -0.38f, 0f);
+                flash.transform.LookAt(look);
+                Eye(name, pos, look, fov);
+            }
+            Night("60_night_arch_rr", new Vector3(2.4f, 1.15f, -1.2f), new Vector3(1.0f, 0.55f, -1.7f));
+            Night("61_night_primer", new Vector3(2.3f, 1.2f, 1.6f), new Vector3(1.0f, 0.7f, 1.1f));
+            Night("62_night_front", new Vector3(0.6f, 1.5f, 5.2f), new Vector3(0f, 0.75f, 2.4f));
+            Night("63_night_left", new Vector3(-3.4f, 1.5f, 0.2f), new Vector3(-1f, 0.8f, 0f));
+            Night("64_night_rear", new Vector3(-0.8f, 1.5f, -5.0f), new Vector3(0f, 0.9f, -2.5f));
+            Night("65_night_wheel", new Vector3(2.0f, 0.75f, 1.75f), new Vector3(1.0f, 0.36f, 1.6f), 45f);
             Debug.Log($"[VanStudio] shots in {outDir}");
         }
 
