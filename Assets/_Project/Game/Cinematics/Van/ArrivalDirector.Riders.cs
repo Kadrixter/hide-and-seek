@@ -10,12 +10,48 @@ namespace HideAndSeek.Game.Cinematics
         int N => _riders.Count;
         Vector3 W(Vector3 carPoint) => _van.ToWorld(carPoint);
 
+        /// <summary>Where a rider ends up: the gate slot, or (the garage) its place in the break-in's group.</summary>
+        Vector3 SlotOf(Rider r) => _garage ? ExitGate.Instance.Local(BreakInCast.Stand(r.Slot)) : _stage.Slot(r.Slot, N);
+
+        /// <summary>The garage: the hiders who did not fit on the van stand at the shutter already, watching it come.</summary>
+        void AddWaiters(System.Collections.Generic.List<BreakInCast.Member> cast, int seated, HideAndSeek.Game.Net.NetPlayer local)
+        {
+            var g = ExitGate.Instance;
+            for (int i = seated; i < cast.Count; i++)
+            {
+                var pl = cast[i].Id != ulong.MaxValue ? HideAndSeek.Game.Net.NetPlayer.Find(cast[i].Id) : null;
+                Vector3 at = g.Local(BreakInCast.Stand(i));
+                var p = pl != null ? CinePuppet.Of(pl, transform, at, _stage.GateYaw, 0)
+                    : CinePuppet.Create("Puppet_Wait" + i, transform, at, _stage.GateYaw, i % 6, "", null, 0);
+                p.Actions.SetHeldItem(HideAndSeek.Core.HeldItem.None);
+                var r = new Rider { P = p, Seat = -1, Slot = i, Waiter = true, Local = pl != null && pl == local, Phase = (float)_rng.NextDouble() * 9f, Mode = 3, Arrived = 0f, Yaw = _stage.GateYaw };
+                var rr = r;
+                p.Pose = cur => RiderPose(rr, cur);
+                p.PoseWeight = 1f;
+                if (r.Local) { _me = r; p.Body.SetHeadHidden(true); }
+                _riders.Add(r);
+            }
+        }
+
+        /// <summary>A waiter: turned to the van coming in and the others getting out, back to the shutter as they come up.</summary>
+        void UpdateWaiter(Rider r, float t, float dt)
+        {
+            Vector3 at = SlotOf(r);
+            Vector3 van = _van.transform.position - at;
+            float toVan = Mathf.Atan2(van.x, van.z) * Mathf.Rad2Deg;
+            float k = CineKit.S(t, ArrivalTimeline.ShotB, ArrivalTimeline.ShotB + 1.2f) * (1f - CineKit.S(t, 10.4f + (r.Slot % 3) * 0.3f, 11.3f + (r.Slot % 3) * 0.2f));
+            float want = Mathf.LerpAngle(_stage.GateYaw, toVan, 0.8f * k) + 4f * Mathf.Sin(t * 0.5f + r.Phase);
+            r.Yaw = Mathf.MoveTowardsAngle(r.Yaw, want, 160f * dt);
+            r.P.Drive(at, r.Yaw, Vector3.zero);
+            r.P.Tick(dt);
+        }
+
         /// <summary>The way from the door to the gate slot: down the van's side, round its nose, to the slot.</summary>
         float WalkLength(Rider r, out Vector3 a, out Vector3 b, out Vector3 c)
         {
             a = W(r.Ground);
             b = W(r.Way);
-            c = _stage.Slot(r.Slot, N);
+            c = SlotOf(r);
             return Vector3.Distance(a, b) + Vector3.Distance(b, c);
         }
 
@@ -34,11 +70,18 @@ namespace HideAndSeek.Game.Cinematics
 
         void UpdateRider(Rider r, float t, float dt)
         {
+            if (r.Waiter) { UpdateWaiter(r, t, dt); return; }
             var seat = _van.Parts.Seats[r.Seat];
             var p = r.P;
             float exitEnd = r.ExitAt + (r.Local ? ArrivalTimeline.StepDownEnd - ArrivalTimeline.ShotD : ClimbOut);
             float walkFrom = r.Local ? ArrivalTimeline.TurnEnd : exitEnd;
             float len = WalkLength(r, out _, out _, out var slot);
+            if (_garage && !r.Local && !r.SpeedSet && t >= walkFrom)
+            {
+                // everybody at the shutter before the break-in starts
+                r.SpeedSet = true;
+                r.Speed = Mathf.Max(r.Speed, len / Mathf.Max(0.8f, ArrivalTimeline.GarageLength - 0.35f - walkFrom));
+            }
             float speed = r.Local ? Mathf.Clamp(len / (ArrivalTimeline.WalkEnd - ArrivalTimeline.TurnEnd), 1.1f, 3.2f) : r.Speed;
             float walked = (t - walkFrom) * speed;
             if (t < r.ExitAt)
@@ -145,7 +188,7 @@ namespace HideAndSeek.Game.Cinematics
         {
             var root = r.P.transform;
             float t = Mathf.Max(0f, _t);
-            var seat = _van.Parts.Seats[r.Seat];
+            var seat = _van.Parts.Seats[Mathf.Max(0, r.Seat)];
             if (r.Mode == 0)
                 return VanSeating.ToRoot(VanSeating.SeatPose(r.Seat, seat, r.Seat == 0 ? _van.Parts.SteeringWheel : null, r.Look), seat, root);
             var p = cur;
@@ -166,6 +209,13 @@ namespace HideAndSeek.Game.Cinematics
                 var q = p;
                 q.SolveArm(r.Seat == 0 ? 1 : 0, root.InverseTransformPoint(W(new Vector3(r.Seat == 0 ? -0.95f : 0.95f, 1.75f - VanModel.RoofDrop, r.Seat >= 2 ? 0.25f : 0.5f))), new Vector3(r.Seat == 0 ? -1f : 1f, -0.3f, 0f));
                 CharacterPose.LerpArm(ref p, q, r.Seat == 0 ? 1 : 0, duck);
+                return p;
+            }
+            if (r.Mode == 3 && _garage)
+            {
+                // at the shutter: eyes on the padlock (or on the van while it comes, for those who waited)
+                Vector3 lockAt = ExitGate.Instance.Local(BreakInProps.LockPos);
+                p.Head = Quaternion.Slerp(p.Head, BreakInPoses.LookRot(p, root.InverseTransformPoint(r.Waiter && t < 10.6f ? _van.transform.position + Vector3.up * 1.3f : lockAt)), 0.85f);
                 return p;
             }
             if (r.Mode == 3) return GatePose(r, p, root, t);

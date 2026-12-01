@@ -18,6 +18,10 @@ namespace HideAndSeek.Game.Cinematics
         public const float ShotC2 = 7.0f, DoorsOpen = 7.1f, SlideOpen = 7.3f;
         public const float ShotD = 8.0f, StepDownEnd = 8.6f, TurnEnd = 9.0f, WalkEnd = 11.6f, Grab = 12.0f, Heave = 12.1f, HeaveEnd = 13.35f;
         public const float FadeOut = 13.95f, Length = 14.3f;
+        /// <summary>The garage's film ends with everybody at the shutter (no heave, no fade): the break-in goes on from there.</summary>
+        public const float GarageLength = 11.9f;
+
+        public static float LengthOf(ArrivalMap map) => map == ArrivalMap.Garage ? GarageLength : Length;
 
         /// <summary>Gate opening 0..1 at t (the garage shutter: a jerk off the floor, the heave, then it rolls up by itself).</summary>
         public static float Gate(float t)
@@ -51,12 +55,15 @@ namespace HideAndSeek.Game.Cinematics
         public byte Map;
         /// <summary>[0] = the driver (the room owner), then seats 1..7; NetworkObjectIds.</summary>
         public ulong[] Seats;
+        /// <summary>The garage's killer (not on the van; the others who did not fit wait at the gate).</summary>
+        public ulong Killer;
 
         public void NetworkSerialize<T>(BufferSerializer<T> s) where T : IReaderWriter
         {
             s.SerializeValue(ref StartAt);
             s.SerializeValue(ref Seed);
             s.SerializeValue(ref Map);
+            s.SerializeValue(ref Killer);
             int n = Seats?.Length ?? 0;
             s.SerializeValue(ref n);
             if (s.IsReader) Seats = new ulong[n];

@@ -12,7 +12,7 @@ namespace HideAndSeek.Game.Net
     ///      round there; -vanframes dir = every frame of the lobby film at 30 fps + lobby.wav (use -vanstay so the
     ///      round does not load meanwhile); -vanshots dir = screenshots at the key moments.
     ///  -testarrival (any copy; the host with -autostart): records the arrival film on the map: -arrivalframes dir
-    ///      (+ arrival.wav) or -arrivalshots dir; -arrivalintro also records the killer intro after it.
+    ///      (+ arrival.wav) or -arrivalshots dir; -arrivalintro also records the garage break-in after it.
     /// </summary>
     public partial class NetSession
     {
@@ -80,9 +80,9 @@ namespace HideAndSeek.Game.Net
             {
                 bool intro = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-arrivalintro") >= 0;
                 yield return RecordFilm(frames, "arrival",
-                    () => ArrivalDirector.Current != null || (intro && (IntroDirector.Current != null || mm.Now < mm.IntroAt.Value + 0.5)),
-                    () => ArrivalDirector.Current != null ? ArrivalDirector.Current.T : ArrivalTimeline.Length + (IntroDirector.Current != null ? IntroDirector.Current.T : 0f),
-                    on => { ArrivalDirector.Recording = on; IntroDirector.Recording = on; });
+                    () => ArrivalDirector.Current != null || (intro && (BreakInDirector.Current != null || mm.Now < mm.IntroAt.Value + 0.5)),
+                    () => BreakInDirector.Current != null ? ArrivalTimeline.GarageLength + BreakInDirector.Current.T : ArrivalDirector.Current != null ? ArrivalDirector.Current.T : 0f,
+                    on => { ArrivalDirector.Recording = on; BreakInDirector.Recording = on; });
             }
             else
             {
@@ -97,7 +97,7 @@ namespace HideAndSeek.Game.Net
                 Shot(shots, $"{LocalProfile.Nick}_arr_after");
             }
             var me = NetPlayer.Local;
-            Debug.Log($"[VanTest] arrival over: phase={mm.Phase.Value} intro={(IntroDirector.Current != null)} input={(me != null && me.InputReader != null && me.InputReader.InputEnabled)}");
+            Debug.Log($"[VanTest] arrival over: phase={mm.Phase.Value} breakin={(BreakInDirector.Current != null)} input={(me != null && me.InputReader != null && me.InputReader.InputEnabled)}");
             Debug.Log("[VanTest] arrival done");
         }
 

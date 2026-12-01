@@ -3,8 +3,8 @@ using UnityEngine;
 namespace HideAndSeek.Characters
 {
     /// <summary>
-    /// Wheels (origin = hub centre, axle along X, outer face towards +X * side): 205/65 R15 tyres with three grooves
-    /// and shoulder blocks on black steel wheels without hubcaps (each rusting its own way), and the wipers.
+    /// Wheels (origin = hub centre, axle along X, outer face towards +X * side): 205/65 R15 tyres with a 3D tread (sipe-cut centre rib,
+    /// slanted blocks, shoulder blocks, grooves down to the darker floor) on black steel wheels without hubcaps (each rusting its own way), and the wipers.
     /// </summary>
     public static partial class VanModel
     {
@@ -13,20 +13,48 @@ namespace HideAndSeek.Characters
             var m = new VanMesh(Slots);
             float r = WheelR, hw = WheelW * 0.5f;
             const int seg = 36;
+            // the carcass: sidewalls and the crown at the bottom of the tread grooves
+            const float depth = 0.0082f;
+            float rg = r - depth;
             m.Lathe(new[]
             {
                 new Vector2(-hw, 0.2f), new Vector2(-hw - 0.007f, 0.25f), new Vector2(-hw + 0.001f, 0.305f),
-                new Vector2(-hw + 0.018f, 0.334f), new Vector2(-hw + 0.04f, r), new Vector2(hw - 0.04f, r),
-                new Vector2(hw - 0.018f, 0.334f), new Vector2(hw - 0.001f, 0.305f), new Vector2(hw + 0.007f, 0.25f), new Vector2(hw, 0.2f),
+                new Vector2(-hw + 0.012f, 0.326f), new Vector2(-hw + 0.03f, rg),
             }, seg, MTyre, Vector3.zero, side);
-            foreach (float gx in new[] { -0.045f, 0f, 0.045f })
-                m.Lathe(new[] { new Vector2(gx - 0.005f, r + 0.0008f), new Vector2(gx + 0.005f, r + 0.0008f) }, seg, MInk, Vector3.zero, side, false);
-            // shoulder blocks: slits across both shoulders
-            for (int k = 0; k < 44; k++)
+            m.Lathe(new[] { new Vector2(-hw + 0.03f, rg), new Vector2(hw - 0.03f, rg) }, seg * 2, MInk, Vector3.zero, side, false);
+            m.Lathe(new[]
             {
-                var rot = Quaternion.Euler(k * 360f / 44f, 0f, 0f);
+                new Vector2(hw - 0.03f, rg), new Vector2(hw - 0.012f, 0.326f), new Vector2(hw - 0.001f, 0.305f), new Vector2(hw + 0.007f, 0.25f), new Vector2(hw, 0.2f),
+            }, seg, MTyre, Vector3.zero, side);
+            // a rim protector ring and a few raised marks on both sidewalls
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                m.Lathe(sx > 0f ? new[] { new Vector2(hw + 0.0075f, 0.23f), new Vector2(hw + 0.0105f, 0.224f), new Vector2(hw + 0.0075f, 0.218f) }
+                                : new[] { new Vector2(-hw - 0.0075f, 0.218f), new Vector2(-hw - 0.0105f, 0.224f), new Vector2(-hw - 0.0075f, 0.23f) }, seg, MTyre, Vector3.zero, side);
+                for (int k = 0; k < 12; k++)
+                {
+                    if (k % 4 == 3) continue; // gaps between the "words"
+                    var rot = Quaternion.Euler(k * 7.5f + (sx > 0f ? 0f : 180f), 0f, 0f);
+                    m.Box(rot * new Vector3(side * sx * (hw + 0.0072f), 0.268f, 0f), new Vector3(0.003f, 0.016f, 0.009f), rot, MTyre, 0.3f);
+                }
+            }
+            // the tread: a sipe-cut centre rib, slanted blocks either side, big shoulder blocks staggered half a pitch,
+            // all standing proud of the groove floor (it reads as a real tyre in the flashlight, not a smooth ring)
+            const int pitch = 36;
+            float bh = depth + 0.003f, by = r - bh * 0.5f;
+            for (int k = 0; k < pitch; k++)
+            {
+                float a0 = k * 360f / pitch;
+                var rc = Quaternion.Euler(a0, 0f, 0f);
+                m.Box(rc * new Vector3(0f, by, 0f), new Vector3(0.026f, bh, 0.0545f), rc, MTyre, 0.25f);
                 foreach (float sx in new[] { -1f, 1f })
-                    m.Box(rot * new Vector3(side * sx * (hw - 0.03f), r - 0.002f, 0f), new Vector3(0.035f, 0.006f, 0.006f), rot, MInk, 0.2f);
+                {
+                    var rm = Quaternion.Euler(a0 + 2.5f, 0f, 0f) * Quaternion.Euler(0f, 24f * sx * side, 0f);
+                    m.Box(Quaternion.Euler(a0 + 2.5f, 0f, 0f) * new Vector3(side * sx * 0.038f, by, 0f), new Vector3(0.03f, bh, 0.046f), rm, MTyre, 0.25f);
+                    var rs = Quaternion.Euler(a0 + 5f, 0f, 0f);
+                    var tilt = rs * Quaternion.Euler(0f, 0f, -12f * sx * side);
+                    m.Box(rs * new Vector3(side * sx * 0.084f, by - 0.0035f, 0f), new Vector3(0.042f, bh + 0.004f, 0.044f), tilt, MTyre, 0.25f);
+                }
             }
             SteelRim(m, side, seed);
             return m.ToMesh("Van_Wheel" + seed);

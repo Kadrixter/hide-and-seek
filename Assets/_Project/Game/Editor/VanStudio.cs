@@ -129,6 +129,8 @@ namespace HideAndSeek.Game.Editor
             View("19_arch_rear_low", 60f, -4f, 1.7f, new Vector3(-1f, 0.45f, -1.6f), 40f);
             View("24_rim_close", -95f, 0f, 1.0f, new Vector3(1.0f, 0.34f, 1.6f), 34f);
             View("25_rim_curbed", 92f, 2f, 1.0f, new Vector3(-1.0f, 0.34f, -1.6f), 34f);
+            View("26_tread", -155f, 6f, 1.15f, new Vector3(0.95f, 0.3f, 1.9f), 34f);
+            View("27_tread_low", -120f, -2f, 1.3f, new Vector3(0.95f, 0.22f, 1.75f), 34f);
             View("26_headlamp3d", 150f, 10f, 1.0f, new Vector3(0.67f, 0.74f, 2.5f), 34f);
             View("27_fog_bumper", 165f, 5f, 1.4f, new Vector3(0.3f, 0.4f, 2.6f), 34f);
             View("28_tail3d", 25f, 8f, 0.9f, new Vector3(-0.88f, 0.86f, -2.5f), 34f);

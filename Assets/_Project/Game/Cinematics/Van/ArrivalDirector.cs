@@ -17,6 +17,10 @@ namespace HideAndSeek.Game.Cinematics
     {
         public static ArrivalDirector Current { get; private set; }
         public static bool Recording;
+        /// <summary>When the last film ended (Time.time) and its last camera: the garage's break-in goes on from that frame.</summary>
+        public static float EndedAt = -10f;
+        public static Vector3 LastCamPos;
+        public static Quaternion LastCamRot = Quaternion.identity;
 
         public float T => _t;
         public bool Done => _done;
@@ -36,6 +40,9 @@ namespace HideAndSeek.Game.Cinematics
         System.Random _rng;
         float[] _cum;
         float _pathLen;
+        /// <summary>The garage: the killer is not on the van, more hiders wait at the gate, it ends at the shutter (the break-in follows).</summary>
+        bool _garage;
+        float _len;
 
         sealed class Rider
         {
@@ -49,6 +56,9 @@ namespace HideAndSeek.Game.Cinematics
             public float Yaw;
             public int Mode; // 0 seated, 1 climbing out, 2 walking, 3 at the gate
             public float Arrived = -1f;
+            /// <summary>The garage: waited at the gate (no seat), watching the van come.</summary>
+            public bool Waiter;
+            public bool SpeedSet;
         }
 
         public static ArrivalDirector Play(ArrivalPack pack, System.Func<double> clock, MapVan van)
@@ -70,6 +80,8 @@ namespace HideAndSeek.Game.Cinematics
             _rig = _van.Rig;
             _stage = _van.Stage;
             _rng = new System.Random(_pack.Seed);
+            _garage = _stage.Map == ArrivalMap.Garage && ExitGate.Instance != null;
+            _len = ArrivalTimeline.LengthOf(_garage ? ArrivalMap.Garage : _stage.Map);
             _stage.Begin();
             _van.SetCollider(false);
             HideRealPlayers();
@@ -84,8 +96,12 @@ namespace HideAndSeek.Game.Cinematics
             // stand-ins in their seats, slots at the gate by the side they get out on
             var local = NetPlayer.Local;
             int n = Mathf.Min(VanTestFlags.Seats(_pack.Seats.Length), VanModel.SeatCount);
-            var order = new List<int>();
-            for (int s = 0; s < n; s++) order.Add(s);
+            var cast = _garage ? BreakInCast.Build(_pack.Seats, _pack.Killer) : null;
+            if (cast != null)
+            {
+                n = 0;
+                foreach (var m in cast) if (m.Seat >= 0) n++;
+            }
             // left door (the driver) takes the left end of the gate, the right-hand doors the rest, front first
             for (int s = 0; s < n; s++)
             {
@@ -106,6 +122,7 @@ namespace HideAndSeek.Game.Cinematics
                 }
                 _riders.Add(r);
             }
+            if (cast != null) AddWaiters(cast, n, local);
             BuildLights();
             PlaceVan(0f);
             Debug.Log($"[Van] arrival film ({_stage.Map}) start t={_t:0.00} riders={_riders.Count} local seat={(_me != null ? _me.Seat : -1)}");
@@ -133,7 +150,12 @@ namespace HideAndSeek.Game.Cinematics
 
         void LateUpdate()
         {
-            if (_done) return;
+            if (_done)
+            {
+                // the garage holds its last frame until the break-in has its first one
+                if (BreakInDirector.Current != null || Time.time - EndedAt > 2f) Destroy(gameObject);
+                return;
+            }
             float dt = Time.deltaTime;
             _t += dt;
             if (!Recording && _clock != null)
@@ -149,11 +171,11 @@ namespace HideAndSeek.Game.Cinematics
             PlaceVan(t);
             UpdateVan(t);
             foreach (var r in _riders) UpdateRider(r, t, dt);
-            _stage.SetGate(ArrivalTimeline.Gate(t));
+            _stage.SetGate(_garage ? 0f : ArrivalTimeline.Gate(t));
             UpdateCamera(t, dt);
             UpdateLights(t);
             UpdateEngineSound(t);
-            if (_t >= ArrivalTimeline.Length) Finish();
+            if (_t >= _len) Finish();
         }
 
         // ================================================================ the van
@@ -243,20 +265,24 @@ namespace HideAndSeek.Game.Cinematics
         {
             if (_done) return;
             _done = true;
+            EndedAt = Time.time;
+            if (_cam != null) { LastCamPos = _cam.transform.position; LastCamRot = _cam.transform.rotation; }
             Debug.Log("[Van] arrival film done");
-            Destroy(gameObject);
+            if (!_garage) Destroy(gameObject);
         }
 
         void OnDestroy()
         {
             if (Current == this) Current = null;
             StopEngine();
-            ShowRealPlayers();
+            var next = BreakInDirector.Current;
+            if (next != null) next.TakeHidden(_hiddenR, _hiddenC);
+            else ShowRealPlayers();
             if (_cam != null) _cam.Release();
             if (_stage != null)
             {
-                _stage.SetGate(_stage.Map == ArrivalMap.Garage ? 1f : 1f);
-                _stage.End();
+                _stage.SetGate(_garage ? 0f : 1f);
+                if (next == null) _stage.End();
             }
             if (_van != null)
             {

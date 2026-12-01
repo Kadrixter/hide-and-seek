@@ -33,14 +33,21 @@ namespace HideAndSeek.Game.Net
             ArriveAt.Value = NoIntro || RaceMode || garageWalk ? 0d : -1d;
         }
 
-        /// <summary>Server: the seats of the film (the lobby film's, or the room owner first and the rest in join order).</summary>
-        ulong[] ArrivalSeats()
+        /// <summary>
+        /// Server: the seats of the film (the lobby film's, or the room owner first and the rest in join order).
+        /// <paramref name="hidersOnly"/> (the garage): the seekers do not ride - the killer waits inside.
+        /// </summary>
+        ulong[] ArrivalSeats(bool hidersOnly)
         {
             var seats = new List<ulong>();
             if (_vanSeats != null)
-                foreach (var id in _vanSeats) if (NetPlayer.Find(id) != null) seats.Add(id);
+                foreach (var id in _vanSeats)
+                {
+                    var p = NetPlayer.Find(id);
+                    if (p != null && (!hidersOnly || p.IsHider)) seats.Add(id);
+                }
             var all = new List<NetPlayer>(NetPlayer.All);
-            all.RemoveAll(x => x == null);
+            all.RemoveAll(x => x == null || (hidersOnly && !x.IsHider));
             all.Sort((a, b) => a.OwnerClientId.CompareTo(b.OwnerClientId));
             foreach (var p in all)
                 if (!seats.Contains(p.NetworkObjectId) && seats.Count < HideAndSeek.Characters.VanModel.SeatCount) seats.Add(p.NetworkObjectId);
@@ -48,15 +55,18 @@ namespace HideAndSeek.Game.Net
         }
 
         /// <summary>Server: start the arrival at <paramref name="at"/> (returns its length, 0 when there is none).</summary>
-        float BeginArrival(double at, ArrivalMap map)
+        float BeginArrival(double at, ArrivalMap map, ulong killer = ulong.MaxValue)
         {
             if (ArriveAt.Value >= 0d) return 0f;
             ArriveAt.Value = at;
-            var pack = new ArrivalPack { StartAt = at, Seed = Random.Range(0, 1 << 20), Map = (byte)map, Seats = ArrivalSeats() };
+            var pack = new ArrivalPack { StartAt = at, Seed = Random.Range(0, 1 << 20), Map = (byte)map, Seats = ArrivalSeats(map == ArrivalMap.Garage), Killer = killer };
             ArrivalRpc(pack);
             Debug.Log($"[Van] server: arrival ({map}) at {at:0.00}, {pack.Seats.Length} aboard");
-            return ArrivalTimeline.Length;
+            return ArrivalTimeline.LengthOf(map);
         }
+
+        /// <summary>The arrival's seats as this copy got them (null before the pack came): the break-in's cast order.</summary>
+        public ulong[] ArrivalSeatIds => _arrivalKnown ? _arrival.Seats : null;
 
         [Rpc(SendTo.Everyone)]
         void ArrivalRpc(ArrivalPack pack)
@@ -85,7 +95,7 @@ namespace HideAndSeek.Game.Net
             if (_arrivalKnown && !_arrivalStarted && ArrivalDirector.Current == null)
             {
                 double t = Now - _arrival.StartAt;
-                if (t > -IntroTimeline.Lead - 0.5 && t < ArrivalTimeline.Length - 0.6)
+                if (t > -IntroTimeline.Lead - 0.5 && t < ArrivalTimeline.LengthOf((ArrivalMap)_arrival.Map) - 0.6)
                 {
                     _arrivalStarted = true;
                     _vanParkPending = true;
@@ -93,8 +103,8 @@ namespace HideAndSeek.Game.Net
                 }
             }
             // after the map's own intro the van is parked for the round: doors shut, lamps off
-            if (_vanParkPending && ArrivalDirector.Current == null && IntroDirector.Current == null
-                && (IntroAt.Value <= 0d || Now > IntroAt.Value + IntroTimeline.Length))
+            if (_vanParkPending && ArrivalDirector.Current == null && BreakInDirector.Current == null
+                && (IntroAt.Value <= 0d || Now > IntroAt.Value + IntroLength))
             {
                 _vanParkPending = false;
                 van.Park();

@@ -38,6 +38,8 @@ namespace HideAndSeek.Game.Cinematics
         public static string AnchorName(int i) => i == 0 ? "ExitGateAnchor" : "ExitGateAnchorW";
 
         public Transform Root => transform;
+        /// <summary>The shutter's bottom bar (moves with the opening; the break-in hangs its lock tab on it).</summary>
+        public Transform BottomBar => _bottomBar;
         float _open = -1f, _lever = -1f;
         float _slatH;
         Transform[] _slats;

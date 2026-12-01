@@ -82,7 +82,7 @@ namespace HideAndSeek.Game.Escape
             // then the open gate stays as it was, it does not snap shut under the end banner.
             var outro = OutroDirector.Current;
             if (outro != null && outro.T < OutroTimeline.FadeOut && _driving) { _gate.SetOpen(_shownF); Silence(false); return; }
-            if (outro != null || IntroDirector.Current != null)
+            if (outro != null || IntroDirector.Current != null || BreakInDirector.Current != null)
             {
                 if (outro != null && !_outroShut) { _outroShut = true; _gate.SetOpen(0f); }
                 Silence(true); Beacons(false, 0f); Sign(false);

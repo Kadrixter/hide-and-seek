@@ -83,10 +83,10 @@ namespace HideAndSeek.Game.Cinematics
         {
             var body = _me.P.Body;
             var head = body.Head;
-            pos = head.position + head.rotation * new Vector3(0f, 0.26f, 0.14f);
+            pos = _garage ? BreakInDirector.CineEye(head) : head.position + head.rotation * new Vector3(0f, 0.26f, 0.14f);
             Vector3 eye = pos;
             float yaw, pitch;
-            if (t < ArrivalTimeline.StepDownEnd)
+            if (t < ArrivalTimeline.StepDownEnd && !_me.Waiter)
             {
                 // looking down at the step and the ground, the open door and the van's side at the edge of the view
                 float k = CineKit.S(t, ArrivalTimeline.ShotD, ArrivalTimeline.StepDownEnd);
@@ -95,12 +95,20 @@ namespace HideAndSeek.Game.Cinematics
                 yaw = Mathf.LerpAngle(_me.Yaw, toGate, 0.35f + 0.3f * k);
                 pitch = Mathf.Lerp(24f, 6f, k);
             }
-            else if (t < ArrivalTimeline.TurnEnd || _me.Mode == 2)
+            else if ((t < ArrivalTimeline.TurnEnd || _me.Mode == 2) && !_me.Waiter)
             {
                 Vector3 to = _stage.GateCenter - eye;
                 yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
                 if (_me.Mode == 2 && t > ArrivalTimeline.TurnEnd) yaw = Mathf.LerpAngle(_me.Yaw, yaw, 0.55f);
                 pitch = Mathf.Atan2(-to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg * 0.6f;
+            }
+            else if (_garage)
+            {
+                // at the shutter: down at the padlock (a waiter first watches the van and the others come)
+                Vector3 at = _me.Waiter && t < 10.6f ? _van.transform.position + Vector3.up * 1.1f : ExitGate.Instance.Local(BreakInProps.LockPos);
+                Vector3 to = at - eye;
+                yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                pitch = Mathf.Atan2(-to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
             }
             else
             {
@@ -123,7 +131,7 @@ namespace HideAndSeek.Game.Cinematics
             _fpYaw = Mathf.LerpAngle(_fpYaw, yaw, a);
             _fpPitch = Mathf.Lerp(_fpPitch, pitch, a);
             float strain = t > ArrivalTimeline.Heave && t < ArrivalTimeline.HeaveEnd - 0.4f ? 1f : 0f;
-            float roll = strain * 1.2f * Mathf.Sin(t * 23f) + (t < ArrivalTimeline.StepDownEnd ? 3f * Mathf.Sin(CineKit.S(t, ArrivalTimeline.ShotD, ArrivalTimeline.StepDownEnd) * Mathf.PI) : 0f);
+            float roll = strain * 1.2f * Mathf.Sin(t * 23f) + (t < ArrivalTimeline.StepDownEnd && !_me.Waiter ? 3f * Mathf.Sin(CineKit.S(t, ArrivalTimeline.ShotD, ArrivalTimeline.StepDownEnd) * Mathf.PI) : 0f);
             rot = Quaternion.Euler(_fpPitch + strain * 0.6f * Mathf.Sin(t * 31f), _fpYaw, roll);
             fov = 74f;
         }
@@ -186,7 +194,7 @@ namespace HideAndSeek.Game.Cinematics
             if (At(ArrivalTimeline.DoorsOpen + 0.12f)) { Snd(VanSounds.Latch, 0.5f, ArrivalTimeline.DoorsOpen + 0.12f); Snd(VanSounds.Creak, 0.35f, ArrivalTimeline.DoorsOpen + 0.15f); }
             if (At(ArrivalTimeline.SlideOpen)) Snd(VanSounds.SlideOpen, 0.75f, ArrivalTimeline.SlideOpen);
             foreach (var r in _riders)
-                if (!r.Local && At(r.ExitAt + ClimbOut * 0.8f)) Snd(VanSounds.Step, 0.25f, r.ExitAt + ClimbOut * 0.8f);
+                if (!r.Local && !r.Waiter && At(r.ExitAt + ClimbOut * 0.8f)) Snd(VanSounds.Step, 0.25f, r.ExitAt + ClimbOut * 0.8f);
             if (At(ArrivalTimeline.StepDownEnd - 0.15f)) Snd(VanSounds.Step, 0.45f, ArrivalTimeline.StepDownEnd - 0.15f);
             if (At(ArrivalTimeline.Heave)) Snd(_stage.Map == ArrivalMap.Garage ? VanSounds.ShutterLift : VanSounds.GateCreak, 0.95f, ArrivalTimeline.Heave);
             if (_stage.Map == ArrivalMap.School && At(ArrivalTimeline.Grab - 0.2f)) Snd(VanSounds.Chain, 0.8f, ArrivalTimeline.Grab - 0.2f);

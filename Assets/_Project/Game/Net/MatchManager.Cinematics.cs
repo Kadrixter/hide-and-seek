@@ -29,7 +29,10 @@ namespace HideAndSeek.Game.Net
         bool _introStarted;
 
         /// <summary>The intro is on now (server time inside it): nobody moves, the hiding time has not started.</summary>
-        public bool IntroRunning => IntroAt.Value > 0d && Now < IntroAt.Value + IntroTimeline.Length;
+        public bool IntroRunning => IntroAt.Value > 0d && Now < IntroAt.Value + IntroLength;
+
+        /// <summary>Length of the garage's intro: the break-in film (1.12; the old lever-only intro is <see cref="IntroDirector"/>).</summary>
+        public const float IntroLength = BreakInTimeline.Length;
 
         /// <summary>The intro is still ahead or running: the "CHOWASZ SIĘ" banner waits for its end.</summary>
         public bool IntroHoldsStart => !RaceMode && (IntroAt.Value < 0d || IntroRunning);
@@ -53,11 +56,11 @@ namespace HideAndSeek.Game.Net
             foreach (var p in NetPlayer.All) if (p != null && p.IsSeeker) seekers.Add(p);
             IntroKiller.Value = seekers.Count > 0 ? seekers[Random.Range(0, seekers.Count)].NetworkObjectId : ulong.MaxValue;
             IntroSeed.Value = Random.Range(0, 1 << 20);
-            // the minibus arrives first (MatchManager.Arrival.cs), the killer intro right after it
+            // the minibus arrives first (MatchManager.Arrival.cs; the killer is not on it), the break-in right after it
             double film = Now + IntroTimeline.Lead;
-            float arrive = BeginArrival(film, ArrivalMap.Garage);
+            float arrive = BeginArrival(film, ArrivalMap.Garage, IntroKiller.Value);
             IntroAt.Value = film + arrive;
-            PhaseEnd.Value += IntroTimeline.Lead + arrive + IntroTimeline.Length;
+            PhaseEnd.Value += IntroTimeline.Lead + arrive + IntroLength;
             Debug.Log($"[Cine] server: intro at {IntroAt.Value:0.00}, killer {IntroKiller.Value}, hiding ends {PhaseEnd.Value:0.00}");
         }
 
@@ -135,14 +138,14 @@ namespace HideAndSeek.Game.Net
             if (ph == MatchPhase.Hiding || ph == MatchPhase.Seeking || ph == MatchPhase.Ended) ExitGate.Ensure();
             if (ph != MatchPhase.Hiding) return;
 
-            if (IntroAt.Value > 0d && !_introStarted && IntroDirector.Current == null && ArrivalDirector.Current == null)
+            if (IntroAt.Value > 0d && !_introStarted && BreakInDirector.Current == null && (ArrivalDirector.Current == null || ArrivalDirector.Current.Done))
             {
                 double t = Now - IntroAt.Value;
-                if (t > -IntroTimeline.Lead - 0.5 && t < IntroTimeline.Length - 0.6)
+                if (t > -IntroTimeline.Lead - 0.5 && t < IntroLength - 0.6)
                 {
                     _introStarted = true;
                     var local = NetPlayer.Local;
-                    IntroDirector.Play(IntroAt.Value, () => Now, NetPlayer.Find(IntroKiller.Value), IntroSeed.Value, local != null && local.IsSeeker);
+                    BreakInDirector.Play(IntroAt.Value, () => Now, NetPlayer.Find(IntroKiller.Value), IntroSeed.Value, local != null && local.IsSeeker, ArrivalSeatIds);
                 }
             }
             if (!_hidingBannerShown && !IntroHoldsStart)

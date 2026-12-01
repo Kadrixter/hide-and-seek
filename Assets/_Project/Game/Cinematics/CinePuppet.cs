@@ -21,6 +21,9 @@ namespace HideAndSeek.Game.Cinematics
         public System.Func<CharacterPose, CharacterPose> Pose;
         /// <summary>Weight of <see cref="Pose"/> (0..1, the caller animates it).</summary>
         public float PoseWeight;
+        /// <summary>Crouched walk 0..1 and the run cycle (the break-in's creep and scatter).</summary>
+        public float Crouch;
+        public bool Running;
 
         BlockyCharacterAnimator _anim;
         Vector3 _target, _vel;
@@ -155,9 +158,9 @@ namespace HideAndSeek.Game.Cinematics
         public Vector3 Velocity => _vel;
         public float HorizontalSpeed => new Vector2(_vel.x, _vel.z).magnitude;
         public bool IsGrounded => true;
-        public bool IsCrouching => false;
-        public bool IsRunning => false;
-        public float CrouchAmount => 0f;
+        public bool IsCrouching => Crouch > 0.5f;
+        public bool IsRunning => Running;
+        public float CrouchAmount => Crouch;
         public float LookPitch { get; set; }
         public LocomotionState State => HorizontalSpeed > 0.1f ? LocomotionState.Walk : LocomotionState.Idle;
     }
