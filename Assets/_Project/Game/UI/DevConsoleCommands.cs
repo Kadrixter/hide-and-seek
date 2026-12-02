@@ -14,7 +14,7 @@ namespace HideAndSeek.Game.UI
     /// </summary>
     public static partial class DevConsoleCommands
     {
-        private static readonly string[] Names = { "help", "clear", "tp", "give", "spawn", "cam0", "world", "tv", "telefon", "list", "pos", "fps" };
+        private static readonly string[] Names = { "help", "clear", "tp", "give", "spawn", "cam0", "world", "tv", "telefon", "list", "pos", "fps", "switchmodel" };
 
         public static void Execute(string line)
         {
@@ -34,6 +34,7 @@ namespace HideAndSeek.Game.UI
                 case "list": case "players": case "gracze": List(); break;
                 case "pos": Pos(); break;
                 case "fps": Fps(args); break;
+                case "switchmodel": case "model": SwitchModel(args); break;
                 default: Err($"Nie znam komendy '{cmd}'. Wpisz help."); break;
             }
         }
@@ -50,6 +51,7 @@ namespace HideAndSeek.Game.UI
             Out("  <b>world tp [lobby/garaz/galeria/szkola] [@a]</b> - wszyscy do lobby albo na mapę (zwiedzanie bez rundy; garaz z dopiskiem <b>runda</b> startuje rundę)");
             Out("  <b>tv add|play link</b>, <b>tv next|prev|pause|stop</b>, <b>tv move z na</b>, <b>tv remove nr</b>, <b>tv jakosc auto|144..1080</b>, <b>tv list</b> - telewizor w lobby");
             Out("  <b>telefon dzwon|cisza|info</b> - telefon w lobby (nagrania: Resources/LobbyPhone)");
+            Out("  <b>switchmodel [@a / kto] [0-3]</b> - wygląd postaci: 0 klocki, 1 Dres, 2 Robotnik, 3 Kurtka (bez numeru: następny)");
             Out("  <b>list</b> - gracze;  <b>pos</b> - moja pozycja;  <b>fps [n]</b> - limit klatek;  <b>clear</b>");
             Out("Przedmioty: " + string.Join(", ", ItemNames()));
         }

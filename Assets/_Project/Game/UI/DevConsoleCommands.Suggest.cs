@@ -34,6 +34,7 @@ namespace HideAndSeek.Game.UI
                 case "players": case "gracze": return "list";
                 case "pomoc": case "?": return "help";
                 case "cls": return "clear";
+                case "model": return "switchmodel";
                 default: return cmd.ToLowerInvariant().TrimStart('/');
             }
         }
@@ -94,6 +95,10 @@ namespace HideAndSeek.Game.UI
                     return None;
                 case "fps":
                     if (arg == 1) { hint = "[limit klatek, 0 = bez limitu]"; return new[] { "30", "60", "120", "144", "165", "240", "0" }; }
+                    return None;
+                case "switchmodel":
+                    if (arg == 1) { hint = "[kto albo 0-3]"; return new[] { "@a", "@s" }.Concat(nicks).Concat(ModelArgs()); }
+                    if (arg == 2) { hint = "[0-3 / nazwa]"; return ModelArgs(); }
                     return None;
                 default:
                     return None;

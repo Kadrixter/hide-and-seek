@@ -157,6 +157,7 @@ namespace HideAndSeek.Game.Net
             StartExtTests(Has);
             StartEmoteTests(Has);
             StartGroupDanceTests(Has); // NetSession.GroupDanceTests.cs
+            StartModelTests(Has); // NetSession.ModelTests.cs (switchmodel)
             StartCinematicTests(Has);
             StartVanTests(Has); // NetSession.VanTests.cs
             StartBreakInTests(Has); // NetSession.BreakInTests.cs
