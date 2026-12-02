@@ -364,6 +364,7 @@ namespace HideAndSeek.Game.Net
             UpdateBrickHand();
             UpdateFlashCarry();
             UpdateToyGun();
+            UpdateModel(); // NetPlayer.Model.cs (switchmodel)
             UpdateDrunk();
             UpdateRcRemote();
             UpdateHandItem();

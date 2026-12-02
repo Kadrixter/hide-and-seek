@@ -1,0 +1,14 @@
+Low Poly Human Mesh
+Autor: Comp-3 Interactive
+Źródło: https://comp3interactive.itch.io/low-poly-human-mesh (pobrane 2026-12-02, "Name your own price", 0 zł)
+Licencja: CC0 1.0 (Public Domain) - "PUBLIC DOMAIN CC0 LICENCE! ... Do I Need To Credit You? No"
+https://creativecommons.org/publicdomain/zero/1.0/
+Model jest dalszą optymalizacją "Human Size Reference Model" autorstwa Emerald Eel (też CC0).
+
+Pliki tutaj (folder z ~ na końcu - Unity go nie importuje):
+- Humanoid.fbx, NonOverlapping.png, Overlapping.png - oryginał z paczki "Base Humanoid Mesh.zip"
+- build_mesh.py - Blender: dopasowanie siatki do szkieletu blokowej postaci (ręce w dół, stawy na
+  BlockyCharacter.*Rest), wagi 2 kości na wierzchołek, zapis do Resources/LowPolyHuman/LowPolyHumanMesh.json
+    blender -b --factory-startup -P build_mesh.py -- Humanoid.fbx NonOverlapping.png ../../../Resources/LowPolyHuman/LowPolyHumanMesh.json
+- paint.py - Python + Pillow: 3 wyglądy (Dres, Robotnik, Kurtka) -> Resources/LowPolyHuman/LowPolyHuman_1..3.png
+    python paint.py ../../../Resources/LowPolyHuman/LowPolyHumanMesh.json NonOverlapping.png ../../../Resources/LowPolyHuman
