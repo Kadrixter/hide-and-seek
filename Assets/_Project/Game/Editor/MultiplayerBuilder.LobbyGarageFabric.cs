@@ -94,15 +94,43 @@ namespace HideAndSeek.Game.Editor
         /// </summary>
         private static Mesh GarageBoxUv(Mesh m, float metres, Vector2 offset = default)
         {
+            // Per triangle (2026-12-02): one projection axis for the whole triangle, chosen from its face normal. With a
+            // per-vertex choice a triangle on a rounded edge mixed two projections and smeared the texture into stripes.
             var v = m.vertices; var n = m.normals;
-            var uv = new Vector2[v.Length];
-            for (int i = 0; i < v.Length; i++)
+            var nv = new System.Collections.Generic.List<Vector3>();
+            var nn = new System.Collections.Generic.List<Vector3>();
+            var uv = new System.Collections.Generic.List<Vector2>();
+            var subs = new System.Collections.Generic.List<int[]>();
+            for (int s = 0; s < m.subMeshCount; s++)
             {
-                Vector3 a = new Vector3(Mathf.Abs(n[i].x), Mathf.Abs(n[i].y), Mathf.Abs(n[i].z));
-                Vector2 q = a.y >= a.x && a.y >= a.z ? new Vector2(v[i].x, v[i].z + 0.37f) : a.x >= a.z ? new Vector2(v[i].z + 0.71f, v[i].y) : new Vector2(v[i].x, v[i].y + 0.53f);
-                uv[i] = q / metres + offset;
+                var t = m.GetTriangles(s);
+                var nt = new int[t.Length];
+                for (int i = 0; i + 2 < t.Length; i += 3)
+                {
+                    Vector3 f = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+                    if (f.sqrMagnitude < 1e-14f) f = n[t[i]] + n[t[i + 1]] + n[t[i + 2]];
+                    Vector3 a = new Vector3(Mathf.Abs(f.x), Mathf.Abs(f.y), Mathf.Abs(f.z));
+                    int axis = a.y >= a.x && a.y >= a.z ? 1 : a.x >= a.z ? 0 : 2;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        Vector3 p = v[t[i + k]];
+                        Vector2 q = axis == 1 ? new Vector2(p.x, p.z + 0.37f) : axis == 0 ? new Vector2(p.z + 0.71f, p.y) : new Vector2(p.x, p.y + 0.53f);
+                        nt[i + k] = nv.Count;
+                        nv.Add(p);
+                        nn.Add(n[t[i + k]]);
+                        uv.Add(q / metres + offset);
+                    }
+                }
+                subs.Add(nt);
             }
-            m.uv = uv;
+            m.Clear();
+            if (nv.Count > 65000) m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.SetVertices(nv);
+            m.SetNormals(nn);
+            m.SetUVs(0, uv);
+            m.subMeshCount = subs.Count;
+            for (int s = 0; s < subs.Count; s++) m.SetTriangles(subs[s], s);
+            m.RecalculateBounds();
             m.RecalculateTangents();
             return m;
         }

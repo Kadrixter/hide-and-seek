@@ -36,25 +36,30 @@ namespace HideAndSeek.Game.Editor
             var frame = new List<Mesh>
             {
                 M.Moved(M.SoftBox(new Vector3(2.4f, baseTop - legH, 0.9f), 0.03f, 0.006f), new Vector3(0f, (legH + baseTop) * 0.5f, 0f), Quaternion.identity, Vector3.one),
-                M.Moved(M.SoftBox(new Vector3(2.4f, backTop - backR - legH + 0.02f, rear - backZ), 0.035f, 0.006f),
-                    new Vector3(0f, (legH + backTop - backR + 0.02f) * 0.5f, (backZ + rear) * 0.5f), Quaternion.identity, Vector3.one),
+                M.Moved(M.SoftBox(new Vector3(2.4f, backTop - backR - legH, rear - backZ), 0.035f, 0.006f),
+                    new Vector3(0f, (legH + backTop - backR) * 0.5f, (backZ + rear) * 0.5f), Quaternion.identity, Vector3.one),
             };
             foreach (float side in new[] { -1f, 1f })
-                frame.Add(M.Moved(M.SoftBox(new Vector3(0.17f, armTop - armR - legH + 0.03f, 0.9f), 0.03f, 0.008f),
-                    new Vector3(side * armX, (legH + armTop - armR + 0.03f) * 0.5f, 0f), Quaternion.identity, Vector3.one));
+            {
+                // arm panel flush with the sofa side, ending inside the back panel (no dark notch at the corner)
+                float ax0 = armX - 0.085f, ax1 = 1.2f, az1 = backZ + 0.05f;
+                frame.Add(M.Moved(M.SoftBox(new Vector3(ax1 - ax0, armTop - armR - legH + 0.03f, az1 - front), 0.03f, 0.008f),
+                    new Vector3(side * (ax0 + ax1) * 0.5f, (legH + armTop - armR + 0.03f) * 0.5f, (front + az1) * 0.5f), Quaternion.identity, Vector3.one));
+            }
             Piece(s, "Frame", GarageUv(M.Combine(frame)), velvet, "Sofa_Frame");
 
-            // Rolls: arm tops (along Z) and the back top (along X), with scroll caps at the front.
+            // Rolls (2026-12-02): padded bolsters with fully rounded ends instead of tubes with flat discs. The back
+            // bolster covers the whole top of the back panel (no shelf behind it) and its ends round off flush with the
+            // sides; the arm bolsters sit exactly on the arm panels, round off at the front and run into the back panel.
             var rolls = new List<Mesh>();
+            float armIn = armX - 0.085f, armOut = 1.196f, armZ1 = backZ + armR + 0.01f; // rear end rounds off inside the back panel
             foreach (float side in new[] { -1f, 1f })
             {
-                float x = side * (armX + 0.012f);
-                rolls.Add(M.Tube(t => new Vector3(x, armTop - armR, Mathf.Lerp(front + 0.005f, rear - 0.03f, t)), _ => armR, 24, 24, false));
-                rolls.Add(Disc(new Vector3(x, armTop - armR, front + 0.004f), Vector3.back, armR * 0.995f, -0.01f));
+                var size = new Vector3(armOut - armIn, armR * 2f, armZ1 - front);
+                rolls.Add(Bolster(new Vector3(side * (armIn + armOut) * 0.5f, armTop - armR, (front + armZ1) * 0.5f), size * 0.5f, armR * 0.94f, 2));
             }
-            rolls.Add(M.Tube(t => new Vector3(Mathf.Lerp(-1.2f + 0.02f, 1.2f - 0.02f, t), backTop - backR, backZ + 0.07f), _ => backR, 48, 24, false));
-            foreach (float side in new[] { -1f, 1f })
-                rolls.Add(Disc(new Vector3(side * (1.2f - 0.02f), backTop - backR, backZ + 0.07f), Vector3.right * side, backR, -0.006f));
+            float bz0 = backZ - 0.005f, bz1 = rear;
+            rolls.Add(Bolster(new Vector3(0f, backTop - backR, (bz0 + bz1) * 0.5f), new Vector3(1.2f, backR, (bz1 - bz0) * 0.5f), backR * 0.96f, 0));
             Piece(s, "Rolls", GarageUv(M.Combine(rolls)), velvet, "Sofa_Rolls");
 
             // Seat cushions: puffy, piping round the top.
@@ -117,15 +122,57 @@ namespace HideAndSeek.Game.Editor
         /// <summary>Garage look: one stained texture over the whole sofa (box-projected, 1 repeat = 2.6 m); classic: the part UVs.</summary>
         private static Mesh GarageUv(Mesh m) => LobbyLayout.Garage ? GarageBoxUv(m, 2.6f) : m;
 
-        /// <summary>Flat round cap facing <paramref name="normal"/>, slightly dished (scroll end of a roll).</summary>
-        private static Mesh Disc(Vector3 c, Vector3 normal, float r, float dish)
+        /// <summary>
+        /// Padded bolster: a box (half extents <paramref name="half"/>) rounded by <paramref name="r"/> on every edge,
+        /// long along local axis <paramref name="axis"/> (0 = X, 2 = Z). Rings run along the length, so the rounded
+        /// ends get as many rows as they need (a sphere-mapped SoftBox would facet them); analytic normals.
+        /// </summary>
+        private static Mesh Bolster(Vector3 c, Vector3 half, float r, int axis, int around = 48, int capRings = 8, int along = 24)
         {
-            Quaternion q = Quaternion.FromToRotation(Vector3.up, normal);
-            return M.Param(24, 6, (u, v) =>
+            // work in (length, a, b) = (x, y, z) for axis 0, (z, y, x) for axis 2
+            float hl = axis == 0 ? half.x : half.z, ha = half.y, hb = axis == 0 ? half.z : half.x;
+            r = Mathf.Min(r, Mathf.Min(hl, Mathf.Min(ha, hb)) * 0.999f);
+            float il = hl - r, ia = ha - r, ib = hb - r;
+            Vector3 P(float l, float a, float b) => c + (axis == 0 ? new Vector3(l, a, b) : new Vector3(b, a, l));
+            var rows = new List<(float l, float phi, int kind)>(); // kind 0 = straight, 1 = rounded end, 2 = end centre
+            rows.Add((-1f, 90f, 2));
+            for (int k = 0; k <= capRings; k++) rows.Add((-1f, 90f - 90f * k / capRings, 1));
+            for (int k = 1; k < along; k++) rows.Add((Mathf.Lerp(-il, il, k / (float)along), 0f, 0));
+            for (int k = 0; k <= capRings; k++) rows.Add((1f, 90f * k / capRings, 1));
+            rows.Add((1f, 90f, 2));
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var uv = new List<Vector2>();
+            foreach (var (l, phi, kind) in rows)
+            for (int i = 0; i <= around; i++)
             {
-                float a = u * Mathf.PI * 2f, rr = (1f - v) * r;
-                return c + q * new Vector3(Mathf.Cos(a) * rr, dish * (1f - (rr / r) * (rr / r)), Mathf.Sin(a) * rr);
-            });
+                float th = (i % around + 0.5f) / around * Mathf.PI * 2f, ca = Mathf.Cos(th), sb = Mathf.Sin(th);
+                float ra = Mathf.Sign(ca) * ia, rb = Mathf.Sign(sb) * ib;
+                bool cap = kind > 0;
+                float sp = Mathf.Sin(phi * Mathf.Deg2Rad), cp = Mathf.Cos(phi * Mathf.Deg2Rad);
+                float x = cap ? l * (il + r * sp) : l;
+                float nl = cap ? l * sp : 0f, nr = cap ? cp : 1f;
+                if (kind == 2) { v.Add(P(l * hl, 0f, 0f)); n.Add(P(l, 0f, 0f) - c); }
+                else { v.Add(P(x, ra + r * nr * ca, rb + r * nr * sb)); n.Add((P(nl, nr * ca, nr * sb) - c).normalized); }
+                uv.Add(new Vector2(i / (float)around, x));
+            }
+            var tri = new List<int>();
+            int w = around + 1;
+            for (int k = 0; k < rows.Count - 1; k++)
+            for (int i = 0; i < around; i++)
+            {
+                int a = k * w + i, b = a + 1, d = a + w, e = d + 1;
+                tri.Add(a); tri.Add(d); tri.Add(b);
+                tri.Add(b); tri.Add(d); tri.Add(e);
+            }
+            FixWinding(v, n, tri);
+            var m = new Mesh();
+            m.SetVertices(v);
+            m.SetNormals(n);
+            m.SetUVs(0, uv);
+            m.SetTriangles(tri, 0);
+            m.RecalculateBounds();
+            return m;
         }
     }
 }

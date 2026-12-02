@@ -53,14 +53,7 @@ namespace HideAndSeek.Game.Editor
             platter.SetParent(tt, false);
             platter.localPosition = new Vector3(-0.04f, 0.09f, 0f);
             MeshObj("Disc", platter, LatheSaved("Platter", new[] { new Vector2(0.15f, 0f), new Vector2(0.15f, 0.018f) }, 48, false, true), metalSilver.Value, Vector3.zero);
-            var vinyl = Mat("LobbyVinyl", Color.white, SmoothTex("lobby2_vinyl", 256, 256, (x, y) =>
-            {
-                float u = x / 128f - 1f, v = y / 128f - 1f, r = Mathf.Sqrt(u * u + v * v);
-                if (r < 0.33f) return r < 0.03f ? Color.black : Color.Lerp(new Color(0.85f, 0.2f, 0.15f), new Color(0.95f, 0.85f, 0.6f), r > 0.3f ? 1f : 0f);
-                float groove = 0.06f + 0.05f * Mathf.Sin(r * 380f) + (Mathf.Abs(r - 0.6f) < 0.006f ? -0.04f : 0f);
-                return new Color(groove, groove, groove);
-            }), 0.85f, Vector2.one);
-            QuadAt("Record", platter, platter.TransformPoint(new Vector3(0f, 0.0195f, 0f)), Quaternion.Euler(90f, 0f, 0f), new Vector2(0.298f, 0.298f), vinyl).transform.SetParent(platter, true);
+            VinylRecord(platter, 0.0185f); // round disc, grooves and label (MultiplayerBuilder.LobbyVinyl.cs)
             Cyl("Spindle", platter, platter.TransformPoint(new Vector3(0f, 0.03f, 0f)), 0.008f, 0.025f, metalSilver.Value);
             // tone arm: pivot at the back right, arm along +Z (rest beside the platter)
             var arm = new GameObject("ToneArm").transform;

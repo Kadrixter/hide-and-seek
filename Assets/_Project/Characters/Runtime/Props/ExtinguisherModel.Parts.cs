@@ -83,6 +83,43 @@ namespace HideAndSeek.Characters
 
         static readonly List<Vector3> HosePts = new();
 
+        /// <summary>Radius of the tank (wall, bands, elliptic shoulder up to the neck) at height <paramref name="y"/>.</summary>
+        static float TankRadiusAt(Style s, float y)
+        {
+            if (y < 0f || y > s.NeckY) return 0f;
+            if (y <= s.TankTop) return s.TankR + 0.0018f; // wall with its rolled bands
+            float k = (y - s.TankTop) / (s.NeckY - s.TankTop);
+            return Mathf.Max(0.026f * s.Head, s.TankR * Mathf.Sqrt(Mathf.Max(0f, 1f - k * k)));
+        }
+
+        /// <summary>
+        /// 2026-12-02: the hose ran into the tank on the shoulder (the curve between the head and the clip cut the
+        /// dome). Pushes every point out to the tank surface + the hose radius, smoothing in between so it still bends
+        /// softly; the ends (outlet, nozzle coupling) stay put.
+        /// </summary>
+        static void KeepOffTank(Style s, List<Vector3> pts)
+        {
+            float clear = s.HoseR + 0.0025f;
+            for (int it = 0; it < 6; it++)
+            {
+                for (int i = 1; i < pts.Count - 1; i++)
+                {
+                    Vector3 q = pts[i];
+                    float need = TankRadiusAt(s, q.y);
+                    if (need <= 0f) continue;
+                    need += clear;
+                    var flat = new Vector2(q.x, q.z);
+                    float rho = flat.magnitude;
+                    if (rho >= need) continue;
+                    Vector2 d = rho > 1e-4f ? flat / rho : new Vector2(1f, 0f);
+                    pts[i] = new Vector3(d.x * need, q.y, d.y * need);
+                }
+                if (it == 5) break;
+                for (int i = 1; i < pts.Count - 1; i++)
+                    pts[i] = Vector3.Lerp(pts[i], (pts[i - 1] + pts[i + 1]) * 0.5f, 0.35f);
+            }
+        }
+
         /// <summary>Hose from the outlet on the valve head to the nozzle coupling (cubic curve, end tangent = nozzle direction).</summary>
         static void BuildHose(Parts p, Vector3 end, Vector3 dir)
         {
@@ -103,6 +140,7 @@ namespace HideAndSeek.Characters
                 q += sag * Mathf.Sin(Mathf.PI * t);
                 HosePts.Add(q);
             }
+            KeepOffTank(s, HosePts);
             var m = new PaMesh(1);
             m.Tube(HosePts, s.HoseR, 10, 0);
             // Crimped ferrule at the valve end.

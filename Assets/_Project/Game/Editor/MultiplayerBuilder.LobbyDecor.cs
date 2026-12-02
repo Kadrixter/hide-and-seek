@@ -418,62 +418,6 @@ namespace HideAndSeek.Game.Editor
             }
         }
 
-        // ================================================================ cork board
-
-        private static void CorkBoard(Transform p, Vector3 pos, Texture2D[] photos, Material trim)
-        {
-            var b = new GameObject("CorkBoard").transform;
-            b.SetParent(p, false);
-            b.position = pos;
-            var wallFace = Quaternion.Euler(0, 90, 0); // readable when looking +X (east wall, facing west)
-            var cork = Mat("LobbyCork", Color.white, GenTex("lobby_cork", 64, 48, (x, y) =>
-            {
-                float n = Hash01(x * 13 + y * 71);
-                var c = new Color(0.62f, 0.42f, 0.24f) * (0.82f + 0.3f * n);
-                if (n > 0.93f) c = new Color(0.35f, 0.22f, 0.12f);
-                return c;
-            }), 0.1f, Vector2.one);
-            Box("Frame", b, pos + new Vector3(0.01f, 0, 0), new Vector3(0.04f, 1.12f, 1.72f), trim);
-            Deco("Cork", b, pos + new Vector3(-0.012f, 0, 0), new Vector3(0.02f, 1.0f, 1.6f), cork);
-            float fx = pos.x - 0.025f;
-            var pin = Mat("LobbyPin", new Color(0.85f, 0.1f, 0.1f), null, 0.6f, Vector2.one);
-            void Pin(Vector3 at) => Ball("Pin", b, at + new Vector3(-0.012f, 0, 0), Vector3.one * 0.022f, pin);
-
-            // CCTV photos (polaroids)
-            var paper = Mat("LobbyPaper", new Color(0.95f, 0.94f, 0.9f), null, 0.1f, Vector2.one);
-            var photoSpots = new[] { (0.22f, -0.55f, -6f), (0.3f, -0.15f, 4f), (-0.18f, -0.42f, 3f) };
-            for (int i = 0; i < photoSpots.Length && i < photos.Length; i++)
-            {
-                var (y, z, rot) = photoSpots[i];
-                var at = new Vector3(fx, pos.y + y, pos.z + z);
-                Deco("Polaroid", b, at, new Vector3(0.006f, 0.26f, 0.3f), paper, Quaternion.Euler(rot, 0, 0));
-                QuadAt("Photo", b, at + new Vector3(-0.004f, 0.02f, 0), Quaternion.Euler(rot, 0, 0) * wallFace, new Vector2(0.26f, 0.15f),
-                    Mat("LobbyPhoto" + i, Color.white, photos[i], 0.2f, Vector2.one));
-                Pin(at + new Vector3(0, 0.11f, 0));
-            }
-            // Red yarn between the photos
-            var yarn = Mat("LobbyYarn", new Color(0.8f, 0.05f, 0.05f), null, 0.2f, Vector2.one);
-            void Yarn(Vector3 a, Vector3 c)
-            {
-                var mid = (a + c) * 0.5f;
-                var d = c - a;
-                var g = Deco("Yarn", b, mid + new Vector3(-0.016f, 0, 0), new Vector3(0.004f, 0.006f, d.magnitude), yarn);
-                g.transform.rotation = Quaternion.LookRotation(d.normalized, Vector3.right);
-            }
-            Yarn(new Vector3(fx, pos.y + 0.33f, pos.z - 0.55f), new Vector3(fx, pos.y + 0.41f, pos.z - 0.15f));
-            Yarn(new Vector3(fx, pos.y + 0.41f, pos.z - 0.15f), new Vector3(fx, pos.y - 0.07f, pos.z - 0.42f));
-
-            // Sticky notes
-            var sticky = Mat("LobbySticky", new Color(1f, 0.9f, 0.3f), null, 0.1f, Vector2.one);
-            var notes = new[] { (-0.3f, 0.05f, "winda\nnie działa?!"), (0.36f, 0.25f, "nie chodź\nsam na -2"), (-0.36f, 0.62f, "kto ma\npiłę??") };
-            foreach (var (y, z, txt) in notes)
-            {
-                var at = new Vector3(fx, pos.y + y, pos.z + z);
-                Deco("Note", b, at, new Vector3(0.004f, 0.13f, 0.13f), sticky, Quaternion.Euler(Hash01((int)(z * 100)) * 10f - 5f, 0, 0));
-                Label3D("NoteText", b, at + new Vector3(-0.005f, 0, 0), wallFace, txt, new Color(0.15f, 0.15f, 0.4f), 0.005f, new Vector2(0.11f, 0.1f), FontStyle.Normal);
-            }
-        }
-
         // ================================================================ rugs, cushions
 
         /// <summary>Softens a sofa: rounded arm tops and backrest, split seat cushions, two throw pillows.</summary>

@@ -134,17 +134,6 @@ namespace HideAndSeek.Game.Editor
             return c;
         });
 
-        /// <summary>Pegboard: brown hardboard with a 25 mm hole grid (1 repeat = 0.4 m).</summary>
-        private static Texture2D PegboardTex() => SmoothTex("garage_pegboard", 256, 256, (x, y) =>
-        {
-            int lx = x % 16, ly = y % 16;
-            float d = new Vector2(lx - 7.5f, ly - 7.5f).magnitude;
-            float g = 0.85f + Fbm(x / 30f, y / 30f) * 0.25f;
-            var c = d < 2.2f ? new Color(0.05f, 0.04f, 0.03f) : new Color(0.52f, 0.38f, 0.24f) * g;
-            c.a = 1f;
-            return c;
-        });
-
         // ================================================================ materials
 
         /// <summary>Block wall material tiled for a wall face <paramref name="length"/> m long.</summary>
