@@ -171,7 +171,7 @@ namespace HideAndSeek.Game
                 var red = new Color32(255, 50, 40, 255);
                 if (s.CamIndex < 0)
                 {
-                    OsdText(px, "BRAK SYGNAŁU", (OsdW - CanFont.Width("BRAK SYGNAŁU", 2)) / 2, OsdH / 2 - 7, 2, white);
+                    OsdText(px, "NO SIGNAL", (OsdW - CanFont.Width("NO SIGNAL", 2)) / 2, OsdH / 2 - 7, 2, white);
                 }
                 else
                 {
@@ -180,7 +180,7 @@ namespace HideAndSeek.Game
                     OsdText(px, "REC", 15, OsdH - 13, 1, white);
                     OsdText(px, $"CAM{CamNumber(s.CamIndex):00}  {name}", 6, 6, 1, white);
                     OsdText(px, lvl, OsdW - CanFont.Width(lvl, 1) - 6, 6, 1, white);
-                    if (s.Motion && blink) OsdText(px, "RUCH", (OsdW - CanFont.Width("RUCH", 2)) / 2, 22, 2, red);
+                    if (s.Motion && blink) OsdText(px, "MOTION", (OsdW - CanFont.Width("MOTION", 2)) / 2, 22, 2, red);
                 }
                 s.Osd.SetPixels32(px);
                 s.Osd.Apply(false);

@@ -107,12 +107,12 @@ namespace HideAndSeek.Game
             col.center = new Vector3(-0.095f, -0.005f, 0.05f);
             col.size = new Vector3(0.45f, 0.35f, 0.1f);
 
-            // "NAGŁOŚNIENIE" on the red plate.
+            // "PA SYSTEM" on the red plate.
             var label = new GameObject("Label").AddComponent<TextMesh>();
             label.transform.SetParent(root, false);
             label.transform.localPosition = new Vector3(0f, 0.1075f, 0.0942f);
             label.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            label.text = "NAGŁOŚNIENIE";
+            label.text = "PA SYSTEM";
             label.characterSize = 0.0032f;
             label.fontSize = 60;
             label.fontStyle = FontStyle.Bold;

@@ -6,7 +6,7 @@ namespace HideAndSeek.Game
     /// <summary>
     /// Wall station of the public-address system, in the station frame (<see cref="PaLayout"/>: origin on the wall at
     /// the box centre, +Z out of the wall): galvanised mounting plate with four screws, light-grey steel box with a door
-    /// (seam, hinges, quarter-turn lock), red "NAGŁOŚNIENIE" plate, status lamp (green free / red in use, glows through
+    /// (seam, hinges, quarter-turn lock), red "PA SYSTEM" plate, status lamp (green free / red in use, glows through
     /// a property block), volume knob, vent slots of the monitor speaker, cord gland underneath, steel conduit up the
     /// wall to the ceiling, and right of the box the mic hook: wall plate with a stand-off tongue whose slot takes the
     /// mic's hang tab. One mesh with six material slots; the lamp is slot <see cref="SubLamp"/>.

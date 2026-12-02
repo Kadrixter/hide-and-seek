@@ -27,13 +27,13 @@ namespace HideAndSeek.Game
             for (int i = 0; i < 6; i++)
             {
                 bool fromWest = i % 2 == 0;   // the first camera of the aisle hangs at this end; this one at the other
-                AddCam(lv, "ALEJA " + (i + 1) + "B", new Vector3(fromWest ? 72f : -72f, y, aisleZ[i] + 0.6f), new Vector3(fromWest ? -1f : 1f, -0.07f, 0f));
+                AddCam(lv, "AISLE " + (i + 1) + "B", new Vector3(fromWest ? 72f : -72f, y, aisleZ[i] + 0.6f), new Vector3(fromWest ? -1f : 1f, -0.07f, 0f));
             }
-            AddCam(lv, "WSCHÓD 2", new Vector3(79.5f, y, 44f), new Vector3(0f, -0.07f, -1f));
-            AddCam(lv, "ZACHÓD 2", new Vector3(-79.5f, y, -44f), new Vector3(0f, -0.07f, 1f));
+            AddCam(lv, "EAST 2", new Vector3(79.5f, y, 44f), new Vector3(0f, -0.07f, -1f));
+            AddCam(lv, "WEST 2", new Vector3(-79.5f, y, -44f), new Vector3(0f, -0.07f, 1f));
             // ramps (Map ParkingGarageBuilder.Ramps: x -44 -> -66 at z -7.5..-0.5 and 44 -> 66 at z 0.5..7.5)
-            AddCam(lv, "RAMPA 1", new Vector3(-38f, y0 + 2.4f, -4f), new Vector3(-1f, -0.16f, 0f));
-            AddCam(lv, "RAMPA 2", new Vector3(38f, y0 + 2.4f, 4f), new Vector3(1f, -0.16f, 0f));
+            AddCam(lv, "RAMP 1", new Vector3(-38f, y0 + 2.4f, -4f), new Vector3(-1f, -0.16f, 0f));
+            AddCam(lv, "RAMP 2", new Vector3(38f, y0 + 2.4f, 4f), new Vector3(1f, -0.16f, 0f));
         }
 
         /// <summary>Per-level camera number for the on-screen display (CAM01..CAM27).</summary>

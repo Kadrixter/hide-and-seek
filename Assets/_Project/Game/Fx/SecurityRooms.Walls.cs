@@ -15,37 +15,37 @@ namespace HideAndSeek.Game
             var red = new Color(0.75f, 0.1f, 0.08f);
 
             var tb = new TextureBaker(256, 360, paper);
-            tb.Rect(0.5f, 0.9f, 1f, 0.2f, new Color(0.1f, 0.35f, 0.65f)).Text("INSTRUKCJA BHP", 0.5f, 0.9f, 0.05f, Color.white, TextAnchor.MiddleCenter, true, 0.9f);
-            tb.Text("STANOWISKO\nMONITORINGU", 0.5f, 0.72f, 0.04f, dark);
+            tb.Rect(0.5f, 0.9f, 1f, 0.2f, new Color(0.1f, 0.35f, 0.65f)).Text("SAFETY RULES", 0.5f, 0.9f, 0.05f, Color.white, TextAnchor.MiddleCenter, true, 0.9f);
+            tb.Text("MONITORING\nSTATION", 0.5f, 0.72f, 0.04f, dark);
             for (int i = 0; i < 9; i++) tb.Rect(0.47f, 0.56f - i * 0.05f, 0.8f - (i % 3) * 0.12f, 0.012f, new Color(0.45f, 0.45f, 0.45f));
-            tb.Text("1. Nie opuszczać stanowiska.\n2. Każdy ruch zgłaszać.\n3. Nie otwierać skrzyni.", 0.08f, 0.12f, 0.022f, dark, TextAnchor.MiddleLeft, false, 0.86f);
+            tb.Text("1. Do not leave your post.\n2. Report any movement.\n3. Do not open the crate.", 0.08f, 0.12f, 0.022f, dark, TextAnchor.MiddleLeft, false, 0.86f);
             _posterBhp = tb.Finish("PosterBhp", 0.55f, 11);
 
             tb = new TextureBaker(256, 320, Color.white);
             tb.Circle(0.5f, 0.6f, 0.3f, red, 0.25f, Color.white);
             tb.Rect(0.5f, 0.6f, 0.5f, 0.06f, new Color(0.2f, 0.2f, 0.2f)).Rect(0.73f, 0.6f, 0.06f, 0.06f, new Color(0.9f, 0.4f, 0.1f));
             tb.Rect(0.5f, 0.6f, 0.08f, 0.6f, red, 45f);
-            tb.Text("ZAKAZ PALENIA", 0.5f, 0.14f, 0.07f, red, TextAnchor.MiddleCenter, true, 0.92f);
+            tb.Text("NO SMOKING", 0.5f, 0.14f, 0.07f, red, TextAnchor.MiddleCenter, true, 0.92f);
             _posterSmoke = tb.Finish("PosterSmoke", 0.45f, 12);
 
             tb = new TextureBaker(256, 300, new Color(0.95f, 0.8f, 0.12f));
             tb.Triangle(0.5f, 0.62f, 0.62f, dark).Triangle(0.5f, 0.6f, 0.46f, new Color(0.95f, 0.8f, 0.12f));
             tb.Text("!", 0.5f, 0.6f, 0.2f, dark);
-            tb.Text("UWAGA!\nOBIEKT MONITOROWANY", 0.5f, 0.15f, 0.05f, dark, TextAnchor.MiddleCenter, true, 0.92f);
+            tb.Text("WARNING!\nCCTV IN OPERATION", 0.5f, 0.15f, 0.05f, dark, TextAnchor.MiddleCenter, true, 0.92f);
             _posterWatch = tb.Finish("PosterWatch", 0.5f, 13);
 
             tb = new TextureBaker(384, 128, new Color(0.05f, 0.5f, 0.22f));
             tb.Rect(0.16f, 0.5f, 0.2f, 0.8f, Color.white).Rect(0.16f, 0.5f, 0.16f, 0.68f, new Color(0.05f, 0.5f, 0.22f));
-            tb.Text("WYJŚCIE\nEWAKUACYJNE", 0.62f, 0.5f, 0.17f, Color.white);
+            tb.Text("EMERGENCY\nEXIT", 0.62f, 0.5f, 0.17f, Color.white);
             _posterExit = tb.Finish("SignExit", 0.25f, 14);
 
             tb = new TextureBaker(200, 200, red);
             tb.Rect(0.5f, 0.45f, 0.26f, 0.55f, Color.white).Rect(0.5f, 0.78f, 0.12f, 0.1f, Color.white).Rect(0.66f, 0.8f, 0.2f, 0.05f, Color.white);
-            tb.Text("GAŚNICA", 0.5f, 0.1f, 0.1f, Color.white);
+            tb.Text("FIRE EXT.", 0.5f, 0.1f, 0.1f, Color.white);
             _extSign = tb.Finish("SignExt", 0.3f, 15);
 
             tb = new TextureBaker(400, 280, new Color(0.88f, 0.88f, 0.84f));
-            tb.Text("PLAN GARAŻU  P 0 / P -1 / P -2", 0.5f, 0.93f, 0.045f, dark);
+            tb.Text("GARAGE PLAN  P 0 / P -1 / P -2", 0.5f, 0.93f, 0.045f, dark);
             for (int i = 0; i < 3; i++)
             {
                 float y = 0.72f - i * 0.28f;
@@ -59,7 +59,7 @@ namespace HideAndSeek.Game
             tb = new TextureBaker(240, 340, Color.white);
             tb.Rect(0.5f, 0.78f, 0.9f, 0.36f, new Color(0.25f, 0.45f, 0.7f)).Circle(0.3f, 0.75f, 0.12f, new Color(0.95f, 0.85f, 0.4f));
             tb.Triangle(0.62f, 0.68f, 0.35f, new Color(0.2f, 0.35f, 0.25f));
-            tb.Text("LISTOPAD 2009", 0.5f, 0.52f, 0.05f, red);
+            tb.Text("NOVEMBER 2009", 0.5f, 0.52f, 0.05f, red);
             for (int d = 0; d < 30; d++)
             {
                 float x = 0.12f + (d % 7) * 0.127f, y = 0.42f - (d / 7) * 0.085f;
@@ -74,7 +74,7 @@ namespace HideAndSeek.Game
 
             tb = new TextureBaker(160, 160, new Color(0.1f, 0.55f, 0.25f));
             tb.Rect(0.5f, 0.55f, 0.5f, 0.14f, Color.white).Rect(0.5f, 0.55f, 0.14f, 0.5f, Color.white);
-            tb.Text("APTECZKA", 0.5f, 0.14f, 0.1f, Color.white);
+            tb.Text("FIRST AID", 0.5f, 0.14f, 0.1f, Color.white);
             _aidTex = tb.Finish("FirstAid", 0.2f, 19);
         }
 

@@ -111,7 +111,7 @@ namespace HideAndSeek.Map.Editor
             }
             else
             {
-                // a torn stub; the missing piece lies on the floor beside the puddle
+                // a torn stub (the missing piece is gone)
                 float xs = xb + dir * Rn(1.2f, 1.8f);
                 ceil.Cylinder(new Vector3(xe, y, z), new Vector3(xs, y, z), r, 10, pm, false);
                 TornEnd(ceil.At(new Vector3(xs, y, z)), new Vector3(xs, y, z), -along, r, pm, rnd);
@@ -120,10 +120,11 @@ namespace HideAndSeek.Map.Editor
                 float ang = Rn(-25f, 25f);
                 var f0 = new Vector3(xb + dir * 0.3f, y0 + r, z + side * Rn(0.55f, 0.85f));
                 var f1 = f0 + Quaternion.Euler(0f, ang, 0f) * along * len;
-                var lb = loose.At(f0);
-                lb.Cylinder(f0, f1, r, 10, pm, false);
-                TornEnd(lb, f0, (f0 - f1).normalized, r, pm, rnd);
-                TornEnd(lb, f1, (f1 - f0).normalized, r, pm, rnd);
+                // The missing piece is no longer left on the floor (it read as a random rod lying in the aisle,
+                // 2.12); the draws stay so the rest of the level keeps its layout.
+                var scrap = new MeshBuilder(_lib);
+                TornEnd(scrap, f0, (f0 - f1).normalized, r, pm, rnd);
+                TornEnd(scrap, f1, (f1 - f0).normalized, r, pm, rnd);
             }
             // the hanger at the break: rod torn off, the clamp hanging from it at an angle
             float xr = xb + dir * 0.45f;

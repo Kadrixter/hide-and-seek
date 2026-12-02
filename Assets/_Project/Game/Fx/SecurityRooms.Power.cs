@@ -6,10 +6,10 @@ namespace HideAndSeek.Game
 {
     /// <summary>
     /// Camera power of the rooms (MatchManager.CamPower): on the east wall next to the desk end a steel power box
-    /// "ZASILANIE KAMER 12V" with a lever switch and a 5-segment charge gauge, under it on the floor a battery tray with
+    /// "CAMERA POWER 12V" with a lever switch and a 5-segment charge gauge, under it on the floor a battery tray with
     /// a red and a black cable and their clamps. A battery in the tray shows with the clamps on its terminals. Rooms
-    /// without power: the monitors are black with a faint "BRAK ZASILANIA" (an empty battery: "AKUMULATOR
-    /// ROZŁADOWANY"), no screen light, and with no room powered the feeds are not rendered and the garage cameras'
+    /// without power: the monitors are black with a faint "NO POWER" (an empty battery: "BATTERY
+    /// FLAT"), no screen light, and with no room powered the feeds are not rendered and the garage cameras'
     /// LEDs stay dark.
     /// </summary>
     public partial class SecurityRooms
@@ -125,8 +125,8 @@ namespace HideAndSeek.Game
         {
             var tb = new TextureBaker(256, 72, new Color(0.92f, 0.78f, 0.12f));
             tb.Frame(0.5f, 0.5f, 0.96f, 0.86f, 0.05f, new Color(0.1f, 0.1f, 0.1f));
-            tb.Text("ZASILANIE KAMER", 0.5f, 0.62f, 0.3f, new Color(0.08f, 0.08f, 0.08f));
-            tb.Text("AKUMULATOR 12V", 0.5f, 0.27f, 0.22f, new Color(0.15f, 0.15f, 0.15f));
+            tb.Text("CAMERA POWER", 0.5f, 0.62f, 0.3f, new Color(0.08f, 0.08f, 0.08f));
+            tb.Text("BATTERY 12V", 0.5f, 0.27f, 0.22f, new Color(0.15f, 0.15f, 0.15f));
             return tb.Finish("SecPowerLabel", 0.2f, 31);
         }
 
@@ -153,8 +153,8 @@ namespace HideAndSeek.Game
         {
             var mm = MatchManager.Instance;
             var s = mm != null ? mm.CamPower.Value : default;
-            if (_osdNoPower == null) _osdNoPower = MakeOsd("OsdNoPower", "BRAK ZASILANIA", null);
-            if (_osdEmpty == null) _osdEmpty = MakeOsd("OsdEmpty", "AKUMULATOR", "ROZŁADOWANY");
+            if (_osdNoPower == null) _osdNoPower = MakeOsd("OsdNoPower", "NO POWER", null);
+            if (_osdEmpty == null) _osdEmpty = MakeOsd("OsdEmpty", "BATTERY", "FLAT");
             bool lightsPerRoom = _screenLightBase.Count == Levels * 2;
             for (int lv = 0; lv < Levels; lv++)
             {

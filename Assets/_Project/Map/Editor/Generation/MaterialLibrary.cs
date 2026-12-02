@@ -85,7 +85,7 @@ namespace HideAndSeek.Map.Editor
             Make("Metal_Galvanized", new Color(0.85f, 0.86f, 0.88f), "Metal_Brushed", 1f, 0.65f, 0.42f, "Metal_Brushed_N", 0.5f);
             Make("Metal_Steel", new Color(0.9f, 0.9f, 0.92f), "Metal_Brushed", 1.5f, 0.85f, 0.62f, "Metal_Brushed_N", 0.4f);
             Make("Metal_Dark", new Color(0.35f, 0.35f, 0.37f), "Metal_Brushed", 1f, 0.6f, 0.35f, "Metal_Brushed_N", 0.5f);
-            Make("Shutter", new Color(0.8f, 0.82f, 0.85f), "Shutter", 1f, 0.55f, 0.35f, "Shutter_N", 1f);
+            Make("Shutter", Color.white, "Shutter", 2f, 0.3f, 0.32f, "Shutter_N", 0.8f);
             Make("Wire_Mesh", new Color(0.85f, 0.85f, 0.88f), "Wire_Mesh", 0.5f, 0.6f, 0.4f, mode: Mode.Cutout);
             // --- painted metals
             Make("PM_Red", new Color(0.75f, 0.08f, 0.06f), "Painted_Metal", 1f, 0.15f, 0.45f);
@@ -101,6 +101,12 @@ namespace HideAndSeek.Map.Editor
             Make("Wood", white, "Wood", 1f, 0f, 0.12f);
             Make("Cardboard", white, "Cardboard", 1f, 0f, 0.08f);
             Make("Rubber", new Color(0.045f, 0.045f, 0.05f), null, 1f, 0f, 0.25f);
+            // loose tyres (a little lighter and duller than the car tyres: old, dusty rubber)
+            Make("Tyre_Rubber", new Color(0.07f, 0.068f, 0.066f), null, 1f, 0f, 0.16f);
+            // janitor's mop bucket: yellow plastic, murky water, grey cotton mop strands
+            Make("Plastic_Yellow", new Color(0.93f, 0.68f, 0.07f), null, 1f, 0f, 0.5f);
+            Make("Water_Murky", new Color(0.1f, 0.085f, 0.06f), null, 1f, 0f, 0.92f);
+            Make("Mop_Strands", new Color(0.56f, 0.55f, 0.5f), null, 1f, 0f, 0.05f);
             Make("Plastic_Black", new Color(0.06f, 0.06f, 0.065f), null, 1f, 0f, 0.45f);
             Make("Glass_Dark", new Color(0.02f, 0.025f, 0.03f), null, 1f, 0.3f, 0.95f);
             Make("Fixture_Dead", new Color(0.72f, 0.72f, 0.7f), null, 1f, 0f, 0.55f);

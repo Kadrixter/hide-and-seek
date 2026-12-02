@@ -148,14 +148,14 @@ namespace HideAndSeek.Game
             if (_jacketPrint == null)
             {
                 var tb = new TextureBaker(256, 96, new Color(0.06f, 0.07f, 0.12f));
-                tb.Text("OCHRONA", 0.5f, 0.5f, 0.55f, new Color(0.9f, 0.88f, 0.4f), TextAnchor.MiddleCenter, true, 0.94f);
+                tb.Text("SECURITY", 0.5f, 0.5f, 0.55f, new Color(0.9f, 0.88f, 0.4f), TextAnchor.MiddleCenter, true, 0.94f);
                 _jacketPrint = tb.Finish("JacketPrint", 0.25f, 25);
             }
             if (_noteA == null)
             {
                 var ink = new Color(0.1f, 0.15f, 0.45f);
                 var tb = new TextureBaker(128, 160, new Color(0.96f, 0.88f, 0.4f));
-                tb.Text("ZMIANA\nNOCNA:\nKuba\nMarek", 0.1f, 0.6f, 0.13f, ink, TextAnchor.MiddleLeft, false, 0.85f);
+                tb.Text("NIGHT\nSHIFT:\nKuba\nMarek", 0.1f, 0.6f, 0.13f, ink, TextAnchor.MiddleLeft, false, 0.85f);
                 _noteA = tb.Finish("NoteA", 0.2f, 26);
                 tb = new TextureBaker(128, 160, new Color(0.93f, 0.93f, 0.9f));
                 for (int i = 0; i < 7; i++) tb.Rect(0.45f, 0.82f - i * 0.11f, 0.7f - (i % 3) * 0.12f, 0.025f, ink);
@@ -175,7 +175,7 @@ namespace HideAndSeek.Game
         {
             var tb = new TextureBaker(160, 96, new Color(0.93f, 0.92f, 0.86f));
             tb.Frame(0.5f, 0.5f, 0.94f, 0.88f, 0.03f, new Color(0.2f, 0.2f, 0.2f));
-            tb.Text("ARCHIWUM", 0.5f, 0.7f, 0.18f, new Color(0.15f, 0.15f, 0.15f));
+            tb.Text("ARCHIVE", 0.5f, 0.7f, 0.18f, new Color(0.15f, 0.15f, 0.15f));
             tb.Text("2019 - 2023", 0.5f, 0.35f, 0.16f, new Color(0.1f, 0.15f, 0.45f));
             return tb.Finish("BoxLabel", 0.2f, 29);
         }
