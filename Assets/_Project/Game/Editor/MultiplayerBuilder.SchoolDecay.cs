@@ -5,7 +5,7 @@ namespace HideAndSeek.Game.Editor
     /// <summary>
     /// School scene: neglect, spread over every room by its size - damp stains on floors and walls, patches where the
     /// plaster has come off down to the brick with the rubble below, scattered papers, bottles and boxes, wires
-    /// hanging from the ceiling; in the corridors also lost schoolbags and a toppled chair. Graffiti and blood: SchoolGraffiti.cs.
+    /// hanging from the ceiling; in the corridors also lost schoolbags. Graffiti and blood: SchoolGraffiti.cs.
     /// </summary>
     public static partial class MultiplayerBuilder
     {
@@ -87,7 +87,7 @@ namespace HideAndSeek.Game.Editor
             }
             SchoolGraffitiAndBlood(r);
             if (r.Use != SchoolUse.Corridor) return;
-            // lost schoolbags and a chair lying in the way
+            // lost schoolbags (small, no collider; no chairs lying in the way - the map is big enough to get lost in)
             for (int i = 0, n = Mathf.CeilToInt(area / 140f); i < n; i++)
             {
                 var p = Any(1.2f);
@@ -99,8 +99,6 @@ namespace HideAndSeek.Game.Editor
                     SBox(SM.MetalDark, new Vector3(0f, 0.12f, 0.22f), new Vector3(0.24f, 0.14f, 0.05f));
                     SBox(SM.MetalDark, new Vector3(0.1f, 0.21f, -0.05f), new Vector3(0.04f, 0.015f, 0.4f), Quaternion.Euler(0f, 12f, 0f));
                 }, SP(p.x, p.y), Quaternion.Euler(0f, yaw, 0f));
-                var c = Any(1.5f);
-                if (r.Floor >= 0 && SchoolFree(c, 1.2f)) SchoolTopple(Put(SchoolChair, c.x, c.y, Rn(0f, 360f)), 0.2f, i % 2 == 0);
             }
         }
     }

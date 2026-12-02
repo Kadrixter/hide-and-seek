@@ -67,8 +67,7 @@ namespace HideAndSeek.Game.Editor
                             else Put(SchoolShowcase, wall.x, wall.y, yaw);
                             break;
                         case 3:
-                            if (cellar) SchoolCrate(P(mid, face + into * 0.45f), 0.7f, Rn(-10f, 10f));
-                            else Put(SchoolNoticeBoard, wall.x, wall.y, yaw);
+                            if (!cellar) Put(SchoolNoticeBoard, wall.x, wall.y, yaw); // the cellar keeps its corridors clear (no crates)
                             break;
                         case 4: Put(SchoolExtinguisher, wall.x, wall.y, yaw); break;
                         default:

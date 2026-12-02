@@ -153,21 +153,14 @@ namespace HideAndSeek.Game.Editor
 
         private static void SchoolArchive()
         {
-            bool toppled = false;
+            // rows of racks; the middle aisle and the gaps between them stay clear (no boxes, no rack fallen across)
             foreach (float u in new[] { 1.6f, 3.9f, 6.2f, 8.5f, 10.8f })
             foreach (float v in new[] { 1.5f, 3.4f, 5.3f, 7.2f, 9.1f, 13.5f, 15.4f, 17.3f, 19.2f, 21.1f })
             {
                 if (Chance(0.07f)) continue;
-                var rack = FRack(u, v, 0f, Chance(0.8f) ? 2 : 3);
-                if (rack != null && !toppled && u > 5f && v > 14f)
-                {
-                    toppled = true;
-                    rack.transform.rotation *= Quaternion.Euler(-40f, 0f, 0f);
-                    rack.transform.position += Vector3.up * 0.14f;
-                }
+                FRack(u, v, 0f, Chance(0.8f) ? 2 : 3);
             }
-            // boxes of files in the middle aisle, a desk by the door
-            for (int i = 0; i < 7; i++) SchoolCrate(_fr.P(1.5f + i * 1.6f + Rn(-0.3f, 0.3f), 11.3f + Rn(-0.5f, 0.5f)), Rn(0.4f, 0.55f), Rn(0f, 90f), true);
+            // a desk by the door
             FPut(SchoolTeacherDesk, 12.6f, 12.2f, 180f, 0f, 1.2f);
             SchoolTopple(FPut(SchoolChair, 12.9f, 13.3f, 0f, 0f, 0.8f), 0.2f);
             FCabinet(_fr.L - 0.43f, 19f, 0f, true);
@@ -220,9 +213,8 @@ namespace HideAndSeek.Game.Editor
             foreach (var (u, v, count) in new[] { (2f, 3f, 12), (2f, 5.6f, 8), (4.6f, 3.2f, 5) })
                 SchoolOnTop(u, v, 0f, 90f, () =>
                 {
-                    for (int i = 0; i < count; i++)
-                        SBox(i % 4 == 3 ? SM.Seat : SM.Blue, new Vector3(Rn(-0.06f, 0.06f), 0.06f + i * 0.12f, Rn(-0.05f, 0.05f)), new Vector3(2f, 0.115f, 1f), Quaternion.Euler(0f, Rn(-3f, 3f), 0f));
-                    SCol(new Vector3(0f, count * 0.06f, 0f), new Vector3(2.05f, count * 0.12f, 1.05f));
+                    SchoolMatStack(Vector3.zero, 0f, count); // MultiplayerBuilder.SchoolSportKit.cs
+                    SCol(new Vector3(0f, count * 0.05f, 0f), new Vector3(2.05f, count * 0.1f, 1.05f));
                 });
             // two bench presses, a dumbbell rack, the punch bag
             foreach (float v in new[] { 11f, 14.5f })
@@ -257,10 +249,18 @@ namespace HideAndSeek.Game.Editor
             });
             // a dull steel mirror wall, medicine balls, plates leaning on the wall, wall bars
             for (int i = 0; i < 4; i++) SchoolOnWall(0.2f, 17.5f + i * 1.55f, 1.3f, 180f, () => SB(SM.Steel, 0f, 0f, 0.008f, 1.5f, 1.9f, 0.012f), 0f);
-            foreach (var (u, v, m) in new[] { (7.5f, 18f, SM.Seat), (8.1f, 18.5f, SM.Black), (3.5f, 8.5f, SM.Seat), (10.5f, 7f, SM.Black) })
-                SBall(m, SP(_fr.P(u, v).x, _fr.P(u, v).y, 0.17f), Vector3.one * 0.17f, 9);
-            for (int i = 0; i < 4; i++)
-                SchoolOnTop(0.3f, 9.2f + i * 0.2f, 0.2f, 0f, () => SCyl(SM.MetalDark, new Vector3(0f, 0f, 0f), new Vector3(0f, 0.03f, 0.04f), 0.21f - i * 0.02f, 12));
+            foreach (var (u, v, kind) in new[] { (7.5f, 18f, 4), (8.1f, 18.5f, 3), (3.5f, 8.5f, 4), (10.5f, 7f, 3) })
+                SchoolSportBall(kind, SP(_fr.P(u, v).x, _fr.P(u, v).y, 0.17f), 0.17f, u * 40f + v * 9f);
+            // the plate tree by the wall, a few plates lying flat beside it
+            FPut(SchoolPlateTree, 0.65f, 9.6f, 90f, 0f, 0.6f);
+            SchoolOnTop(0.75f, 10.7f, 0f, 0f, () =>
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    float r = 0.225f - i * 0.045f, t = 0.022f + r * 0.08f;
+                    SchoolWeightPlate(new Vector3(i * 0.012f, 0.015f + i * 0.05f + t * 0.5f, -i * 0.01f), Vector3.up, r);
+                }
+            });
             for (int i = 0; i < 3; i++) FPut(SchoolWallBars, 6f + i * 1.02f, w - 0.2f, 270f, 0f, 0f);
             for (int i = 0; i < 2; i++) FPut(SchoolGymBench, 11f, 9f + i * 5f, 20f + i * 50f, 0f, 1f);
             FPut(SchoolVaultBox, 11.5f, 26f, 10f, 0f, 1f);

@@ -10,7 +10,7 @@ namespace HideAndSeek.Game.Editor
     /// </summary>
     public static partial class MultiplayerBuilder
     {
-        private static class SM
+        private static partial class SM
         {
             // structure
             public static Material WallGreen, WallCream, WallBlue, WallTile, WallBasement, WallBrick, Facade, Ceiling, CeilingRaw;
@@ -32,7 +32,7 @@ namespace HideAndSeek.Game.Editor
             SM.WallCream = SchoolMat("WallCream", Color.white, SchoolWallTex("wall_cream", new Color(0.66f, 0.52f, 0.28f), plaster, 2), SchoolPlan.FloorH);
             SM.WallBlue = SchoolMat("WallBlue", Color.white, SchoolWallTex("wall_blue", new Color(0.33f, 0.43f, 0.54f), new Color(0.76f, 0.76f, 0.72f), 3), SchoolPlan.FloorH);
             SM.WallTile = SchoolMat("WallTile", Color.white, SchoolTileTex("wall_tile", 24, new Color(0.8f, 0.8f, 0.74f), new Color(0.76f, 0.78f, 0.72f), 4, 0.05f), 3.6f, 0.3f);
-            SM.WallBasement = SchoolMat("WallBasement", Color.white, SchoolPlainTex("wall_basement", new Color(0.42f, 0.41f, 0.38f), new Color(0.2f, 0.22f, 0.17f), 5, 1f), SchoolPlan.FloorH);
+            SM.WallBasement = SchoolMat("WallBasement", Color.white, SchoolBlockWallTex(), SchoolPlan.FloorH);
             SM.WallBrick = SchoolMat("WallBrick", Color.white, SchoolBrickTex(), 2f);
             SM.Facade = SchoolMat("Facade", Color.white, SchoolFacadeTex(), SchoolPlan.FloorH);
             SM.Ceiling = SchoolMat("Ceiling", Color.white, SchoolCeilingTex(), 6f);
@@ -110,6 +110,7 @@ namespace HideAndSeek.Game.Editor
             var books = new[] { new Color(0.45f, 0.12f, 0.1f), new Color(0.14f, 0.26f, 0.4f), new Color(0.2f, 0.36f, 0.2f), new Color(0.55f, 0.45f, 0.25f), new Color(0.3f, 0.2f, 0.32f), new Color(0.62f, 0.6f, 0.52f) };
             SM.Books = new Material[books.Length];
             for (int i = 0; i < books.Length; i++) SM.Books[i] = SchoolMat("Book" + i, books[i]);
+            SchoolSportMaterials(); // MultiplayerBuilder.SchoolSportArt.cs
         }
     }
 }

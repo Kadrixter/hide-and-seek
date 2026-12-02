@@ -135,9 +135,10 @@ namespace HideAndSeek.Game.Editor
                     SBox(SM.Planks, new Vector3(-0.45f, 3f, 0f), new Vector3(0.12f, 1.3f, 0.12f), Quaternion.Euler(0f, 0f, -45f));
                 }, SP(p.x, p.y), Quaternion.Euler(0f, _fr.Yaw, 0f));
             }
-            for (int i = 0; i < 16; i++)
+            // junk stacked along the back wall only: the middle stays a walkway
+            for (int i = 0; i < 10; i++)
             {
-                float u = Rn(1.5f, l - 1.5f), v = Rn(3f, w - 1.5f), yaw = Rn(0f, 360f);
+                float u = Rn(1.5f, l - 1.5f), v = Rn(w - 2.1f, w - 1.3f), yaw = Rn(-15f, 15f);
                 if (!SchoolFree(_fr.P(u, v), 1.6f)) continue;
                 if (i % 3 == 0)
                 {
@@ -153,7 +154,7 @@ namespace HideAndSeek.Game.Editor
                     if (Chance(0.4f)) SchoolTopple(FPut(SchoolChair, u + 0.9f, v + 0.3f, yaw, 0f, 0f), 0.2f, true);
                 }
             }
-            for (int i = 0; i < 9; i++) SchoolCrate(_fr.P(Rn(1f, l - 1f), Rn(1f, 2.4f)), Rn(0.45f, 0.75f), Rn(0f, 90f), i % 2 == 0);
+            for (int i = 0; i < 9; i++) { float s = Rn(0.45f, 0.75f); SchoolCrate(_fr.P(Rn(1f, l - 1f), 0.25f + s * 0.75f), s, Rn(-10f, 10f), i % 2 == 0); } // boxes by the side wall
             // two old blackboards and a spare door leaning on the back wall
             for (int i = 0; i < 2; i++)
             {

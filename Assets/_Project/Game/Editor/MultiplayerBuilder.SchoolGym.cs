@@ -26,10 +26,11 @@ namespace HideAndSeek.Game.Editor
             SC(0f, 0.16f, 0f, 3f, 0.32f, 0.26f);
         }
 
+        /// <summary>A gym mat (MultiplayerBuilder.SchoolSportKit.cs), 2 x 1 x 0.1 m.</summary>
         private static void SchoolMat()
         {
-            SB(SM.Blue, 0f, 0.06f, 0f, 2f, 0.12f, 1f);
-            SC(0f, 0.06f, 0f, 2f, 0.12f, 1f);
+            SchoolGymMat(SM.MatBlue, Vector3.zero, 0f);
+            SC(0f, 0.05f, 0f, 2f, 0.1f, 1f);
         }
 
         /// <summary>A vaulting box: four tapering frames under a padded top.</summary>
@@ -70,7 +71,12 @@ namespace HideAndSeek.Game.Editor
                 SB(SM.Metal, 0f, h, 0f, 1.8f, 0.03f, 0.5f);
                 SB(SM.Metal, 0f, h + 0.08f, 0.24f, 1.8f, 0.12f, 0.02f);
                 for (int i = 0; i < 6; i++)
-                    if ((i + s) % 4 != 1) SBall((i + s) % 3 == 0 ? SM.Orange : (i + s) % 3 == 1 ? SM.White : SM.Yellow, new Vector3(-0.72f + i * 0.29f, h + 0.14f, 0f), Vector3.one * 0.12f, 8);
+                    if ((i + s) % 4 != 1)
+                    {
+                        int kind = (i + s) % 3;
+                        float r = SchoolBallRadius(kind);
+                        SchoolSportBall(kind, new Vector3(-0.72f + i * 0.29f, h + 0.015f + r, 0f), r, i * 47f + s * 13f, 12);
+                    }
             }
             SC(0f, 0.8f, 0f, 1.8f, 1.6f, 0.5f);
         }
@@ -103,7 +109,7 @@ namespace HideAndSeek.Game.Editor
             foreach (float y in new[] { 58.5f, 69.5f, 73f }) Put(SchoolGymBench, 80.55f, y, 90f);
             SchoolTopple(Put(SchoolGymBench, 99f, 70f, 20f), 0.13f, true);
             // mats: a stack in the corner, two on the floor, the vaulting box with its springboard
-            for (int i = 0; i < 6; i++) Put(SchoolMat, 107.6f, 74.2f, 3f * (i % 3 - 1), i * 0.12f);
+            for (int i = 0; i < 6; i++) Put(SchoolMat, 107.6f, 74.2f, 3f * (i % 3 - 1), i * 0.1f);
             Put(SchoolMat, 98f, 59f, 15f); Put(SchoolMat, 100.2f, 59.4f, -8f);
             var leaning = Put(SchoolMat, 108.9f, 70.5f, 90f);
             leaning.transform.rotation *= Quaternion.Euler(0f, 0f, 78f);
@@ -115,8 +121,8 @@ namespace HideAndSeek.Game.Editor
                 SB(SM.MetalDark, 0f, 0.09f, 0.5f, 0.5f, 0.18f, 0.06f);
             }, SP(91f, 61.6f), Quaternion.identity);
             // balls left on the floor
-            foreach (var (x, y, m) in new[] { (86f, 71f, SM.Orange), (101f, 66f, SM.Orange), (93.5f, 73f, SM.White), (106f, 57.5f, SM.Yellow), (88.5f, 57f, SM.Orange) })
-                SBall(m, SP(x, y, 0.12f), Vector3.one * 0.12f, 9);
+            foreach (var (x, y, kind) in new[] { (86f, 71f, 0), (101f, 66f, 0), (93.5f, 73f, 1), (106f, 57.5f, 2), (88.5f, 57f, 0) })
+                SchoolSportBall(kind, SP(x, y, SchoolBallRadius(kind)), SchoolBallRadius(kind), x * 31f + y * 7f);
             // climbing ropes, the scoreboard
             float top = SchoolCeilY(r);
             foreach (float x in new[] { 86f, 87.5f, 89f }) SCyl(SM.Planks, SP(x, 54f, 0.5f), SP(x, 54f, top), 0.022f, 6, false);
@@ -193,8 +199,8 @@ namespace HideAndSeek.Game.Editor
         private static void SchoolGymStore()
         {
             float l = _fr.L, w = _fr.Wd;
-            for (int i = 0; i < 8; i++) FPut(SchoolMat, 2.2f, 3.2f, 90f + (i % 3 - 1) * 3f, i * 0.12f, 0f);
-            for (int i = 0; i < 4; i++) FPut(SchoolMat, 2.2f, 6f, 90f + (i % 2) * 5f, i * 0.12f, 0f);
+            for (int i = 0; i < 8; i++) FPut(SchoolMat, 2.2f, 3.2f, 90f + (i % 3 - 1) * 3f, i * 0.1f, 0f);
+            for (int i = 0; i < 4; i++) FPut(SchoolMat, 2.2f, 6f, 90f + (i % 2) * 5f, i * 0.1f, 0f);
             for (float u = 6f; u < 12f; u += 1.95f) FPut(SchoolBallRack, u, 0.47f, 90f, 0f, 1.1f);
             FPut(SchoolVaultBox, 8f, 7.5f, 20f, 0f, 1.3f);
             SchoolOnTop(11.5f, 9.5f, 0f, 70f, () =>
@@ -224,8 +230,6 @@ namespace HideAndSeek.Game.Editor
                 SCyl(SM.Metal, new Vector3(0.3f, 0f, 0.1f), new Vector3(0.2f, 2.5f, 0.25f), 0.035f, 6);
                 SCol(new Vector3(0.15f, 1.2f, 0.12f), new Vector3(0.5f, 2.4f, 0.4f));
             });
-            SchoolCrate(_fr.P(5f, 10.5f), 0.7f, 30f);
-            SchoolCrate(_fr.P(6f, 11.2f), 0.5f, 5f, true);
         }
     }
 }
