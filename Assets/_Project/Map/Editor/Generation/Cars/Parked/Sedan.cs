@@ -3,7 +3,7 @@ using UnityEngine;
 namespace HideAndSeek.Map.Editor
 {
     /// <summary>Mid-size saloon with a boot (Passat / Octavia class): 4.7 x 1.8 x 1.45 m, wheelbase 2.75 m.</summary>
-    internal sealed class Sedan : ParkedCar
+    internal sealed partial class Sedan : ParkedCar
     {
         protected override string Model => "Sedan";
 
@@ -31,12 +31,12 @@ namespace HideAndSeek.Map.Editor
         // wide lamps on the boot face, wrapping round the corner
         protected override Vector2[] TailLamp => new[]
         {
-            new Vector2(0.42f, DeckH - 0.2f), new Vector2(0.8f, DeckH - 0.2f), new Vector2(0.83f, DeckH - 0.1f), new Vector2(0.8f, DeckH - 0.055f),
-            new Vector2(0.42f, DeckH - 0.06f),
+            new Vector2(0.42f, DeckH - 0.235f), new Vector2(0.78f, DeckH - 0.235f), new Vector2(0.8f, DeckH - 0.14f), new Vector2(0.77f, DeckH - 0.1f),
+            new Vector2(0.42f, DeckH - 0.105f),
         };
 
         protected override Vector2[] Grille => CarLoft.RectAt(0.19f, Nose - 0.075f, 0.38f, 0.09f, 0.012f);
         protected override bool ChromeGrille => true;
-        protected override float RearPlateY => DeckH - 0.14f;
+        protected override float RearPlateY => DeckH - 0.17f;
     }
 }

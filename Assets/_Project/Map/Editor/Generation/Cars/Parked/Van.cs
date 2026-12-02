@@ -4,9 +4,9 @@ namespace HideAndSeek.Map.Editor
 {
     /// <summary>
     /// Medium van (Transit Custom / Vito class): short bonnet, tall flat-sided body, sliding side door, two rear doors.
-    /// Variant 0 is the panel van (no glass behind the cab), variant 1 the minibus with side windows. 5.0 x 2.0 x 1.98 m.
+    /// Shape in Van.Shape.cs. Variant 0 is the panel van (no glass behind the cab), variant 1 the minibus with side windows. 5.0 x 2.0 x 1.98 m.
     /// </summary>
-    internal sealed class Van : ParkedCar
+    internal sealed partial class Van : ParkedCar
     {
         protected override string Model => "Van";
 
@@ -16,18 +16,15 @@ namespace HideAndSeek.Map.Editor
             Cargo = variant == 0;
             L = 5.0f; W = 1.0f; Wb = 3.0f; FrontOver = 0.95f;
             Sill = 0.3f; Nose = 0.93f; Cowl = 1.12f; FaceDepth = 0.32f; Belt = 1.12f; RoofH = 1.98f;
-            ScreenZ = 1.62f; RoofFrontZ = 0.78f; RoofRearZ = -2.3f; GlassEndZ = -2.37f;
+            ScreenZ = 1.62f; RoofFrontZ = 0.78f; RoofRearZ = -2.36f; GlassEndZ = -2.4f;
             BPillar = 0.55f; CPillar = -0.62f; DPillar = -1.95f;
-            Tumble = 0.08f; TireR = 0.34f; TireW = 0.215f; RimR = 0.21f;
+            Tumble = 0.06f; TireR = 0.34f; TireW = 0.215f; RimR = 0.21f;
             RimKind = variant == 0 ? ParkedRim.Steel : ParkedRim.Hubcap;
             RimMaterial = variant == 0 ? "Car_Trim" : "Car_RimSilver";
             PlateText = variant == 0 ? "WN 5D388" : "BI 0A72K";
             Paint0 = "CarPaint_White";
             Weight = 1f;
         }
-
-        protected override float SideFullness => 0.15f;
-        protected override float RoofRound => 0.6f;
 
         protected override Vector2[] HeadLamp => new[]
         {

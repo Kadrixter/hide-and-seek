@@ -320,12 +320,7 @@ namespace HideAndSeek.Map.Editor
                 Body.ProjectedPatch(Mb, CarLoft.RectAt(W * 0.36f, Bump - 0.02f, W * 0.72f, 0.005f, 0.001f), -1f, s, 0.0015f, Seam, 2, 0.2f);
                 Relief(CarLoft.RectAt(W * 0.36f, Bump - 0.033f, W * 0.72f, 0.016f, 0.004f), -1f, s, 0.004f, Paint, Paint, 0.2f);
             }
-            if (Kind == RearKind.Van)
-            {
-                // split rear doors: the gap runs from the bumper up to the roof
-                Body.ProjectedPatch(Mb, CarLoft.RectAt(0.0025f, (Bump + Belt) * 0.5f, 0.005f, Belt - Bump - 0.04f, 0.001f), -1f, 1f, 0.0015f, Seam, 2, 0.2f);
-                Mb.Box(new Vector3(0f, (Belt + RoofH) * 0.5f, GlassEndZ - 0.004f), new Vector3(0.006f, RoofH - Belt - 0.06f, 0.004f), Seam);
-            }
+            RearExtras();
             if (Kind == RearKind.Notch)
                 SeamTop(ZR + 0.06f, GlassEndZ - 0.04f, t => W - 0.13f);
             // number plate in a raised paint surround
@@ -334,6 +329,9 @@ namespace HideAndSeek.Map.Editor
                 PlateOnHolder(pc, pn);
             CarKit.Exhaust(Mb, new Vector3(-W * 0.55f, Sill + 0.08f, ZR + 0.12f), 0.03f, 0.18f);
         }
+
+        /// <summary>Model specific parts of the tail (the van's split rear doors); default none.</summary>
+        protected virtual void RearExtras() { }
 
         protected static Vector2 Centroid(Vector2[] o)
         {
