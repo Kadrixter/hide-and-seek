@@ -36,6 +36,7 @@ namespace HideAndSeek.Game.Net
                 ResetChess(true);
                 ResetTtt(true);
                 ResetPool(true);
+                ResetPan(true);
             }
             if (!lobby)
             {
@@ -43,11 +44,13 @@ namespace HideAndSeek.Game.Net
                 if (_chess.A != ChessState.Nobody || _chess.B != ChessState.Nobody || _chess.Phase != ChessState.Waiting) ResetChess(true);
                 if (_ttt.A != TttState.Nobody || _ttt.B != TttState.Nobody || _ttt.Phase != TttState.Waiting) ResetTtt(true);
                 if (_pool.Seated > 0 || _pool.Phase != PoolState.Waiting || _poolPending != null) ResetPool(true);
+                if (_pan.Seated > 0 || _pan.Phase != HideAndSeek.Game.MiniGames.Pan.PanState.Waiting) ResetPan(true);
                 return;
             }
             ChessServerTick();
             TttServerTick();
             PoolServerTick();
+            PanServerTick();
         }
 
         /// <summary>Which table and seat a player sits at (game, seat) or (-1, -1).</summary>
@@ -59,16 +62,25 @@ namespace HideAndSeek.Game.Net
             if (s >= 0) return (GameTtt, s);
             s = _pool.PlaceOf(id);
             if (s >= 0) return (GamePool, s);
+            s = _pan.SeatOf(id);
+            if (s >= 0) return (GamePan, s);
             return (-1, -1);
         }
 
         /// <summary>Server: E at a table = sit down on seat A / B (pool: one of the four places, from the join menu).</summary>
         public void ServerMiniSit(NetPlayer pl, byte game, byte seat)
         {
-            if (pl == null || Phase.Value != MatchPhase.Lobby || game > GamePool || seat >= (game == GamePool ? PoolState.Places : 2)) return;
+            if (pl == null || Phase.Value != MatchPhase.Lobby || game > GamePan
+                || seat >= (game == GamePool ? PoolState.Places : game == GamePan ? HideAndSeek.Game.MiniGames.Pan.PanState.Seats : 2)) return;
             if (game == GamePool && _pool.PlaceOf(pl.NetworkObjectId) >= 0)
             {
                 PoolMove(pl, seat); // switching places between games
+                return;
+            }
+            if (game == GamePan && _pan.SeatOf(pl.NetworkObjectId) >= 0)
+            {
+                var pt = MiniGameTables.Get(GamePan);
+                if (PanSit(pl, seat) && pt != null) pl.TeleportRpc(pt.SeatStand(seat), pt.SeatYaw(seat)); // another seat between games
                 return;
             }
             string why = pl.Busy.Value ? "busy" : pl.Seat.Value >= 0 ? "on a sofa" : ArcadePlayer.Value == pl.NetworkObjectId ? "at the arcade"
@@ -94,6 +106,10 @@ namespace HideAndSeek.Game.Net
             {
                 if (!PoolSit(pl, seat)) return;
             }
+            else if (game == GamePan)
+            {
+                if (!PanSit(pl, seat)) return;
+            }
             else
             {
                 if (_ttt.Seat(seat) != TttState.Nobody) return;
@@ -107,7 +123,7 @@ namespace HideAndSeek.Game.Net
                 else PublishTtt();
             }
             pl.TeleportRpc(table.SeatStand(seat), table.SeatYaw(seat));
-            Debug.Log($"[MiniGames] {pl.Nick} sat at {GameName(game)} seat {(seat == 0 ? 'A' : 'B')}");
+            Debug.Log($"[MiniGames] {pl.Nick} sat at {GameName(game)} seat {(game >= GamePool ? seat.ToString() : seat == 0 ? "A" : "B")}");
         }
 
         /// <summary>Server: the player gets up (Esc). A running game is resigned / abandoned.</summary>
@@ -118,6 +134,7 @@ namespace HideAndSeek.Game.Net
             if (game == GameChess) ChessSeatLeft(seat, false);
             else if (game == GameTtt) TttSeatLeft(seat, false);
             else if (game == GamePool) PoolSeatLeft(seat, false);
+            else if (game == GamePan) PanSeatLeft(seat, false);
             var table = game >= 0 ? MiniGameTables.Get(game) : null;
             if (table != null) pl.TeleportRpc(table.LeavePoint(seat), table.SeatYaw(seat));
         }
@@ -139,9 +156,10 @@ namespace HideAndSeek.Game.Net
                 if (_ttt.A != TttState.Nobody && _ttt.B != TttState.Nobody) StartTtt(true);
             }
             else if (game == GamePool) ServerPoolReady(pl, true);
+            else if (game == GamePan) ServerPanReady(pl, (_pan.Ready & (1 << seat)) == 0);
         }
 
-        private static string GameName(int game) => game == GameChess ? "chess" : game == GameTtt ? "ttt" : game == GamePool ? "pool" : "?";
+        private static string GameName(int game) => game == GameChess ? "chess" : game == GameTtt ? "ttt" : game == GamePool ? "pool" : game == GamePan ? "pan" : "?";
 
         private static string NickOf(ulong id)
         {

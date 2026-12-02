@@ -54,6 +54,12 @@ namespace HideAndSeek.Game.MiniGames
                     else if (table.Playing) ConfirmDialog.Show("Odejść od stołu?", "Twoja drużyna gra dalej bez ciebie.", "Tak, odchodzę", "Nie", me.MiniLeaveRpc);
                     else ConfirmDialog.Show("Odejść od stołu?", null, "Tak", "Nie", me.MiniLeaveRpc);
                 }
+                else if (table is Pan.PanTable pan)
+                {
+                    if (pan.State.StillPlaying(seat))
+                        ConfirmDialog.Show("Wstać od stołu?", "Odpadasz z rozdania - twoje karty wypadną z gry.", "Tak, wstaję", "Nie", me.MiniLeaveRpc);
+                    else ConfirmDialog.Show("Wstać od stołu?", null, "Tak", "Nie", me.MiniLeaveRpc);
+                }
                 else if (table.Playing)
                     ConfirmDialog.Show(table is ChessTable ? "Poddać partię i wstać?" : "Przerwać grę i odejść?",
                         table is ChessTable ? "Przeciwnik wygra przez poddanie." : "Runda nie zostanie policzona.", "Tak, wstaję", "Nie", me.MiniLeaveRpc);

@@ -13,7 +13,7 @@ namespace HideAndSeek.Game.MiniGames
     /// </summary>
     public static class MiniGameSpots
     {
-        public const string ChessName = "MiniGameSpot_Chess", TttName = "MiniGameSpot_TicTacToe", PoolName = "MiniGameSpot_Pool";
+        public const string ChessName = "MiniGameSpot_Chess", TttName = "MiniGameSpot_TicTacToe", PoolName = "MiniGameSpot_Pool", PanName = "MiniGameSpot_Pan";
 
         /// <summary>Height of the chalkboard centre above the floor (the anchor sits there).</summary>
         public const float BoardHeight = 1.45f;
@@ -22,6 +22,7 @@ namespace HideAndSeek.Game.MiniGames
         public static (Vector3 pos, float yaw) Fallback(string name) => name == ChessName
             ? (new Vector3(2.9f, 0f, 2.2f), 0f)
             : name == PoolName ? (LobbyLayout.PoolSpot, LobbyLayout.PoolYaw)
+            : name == PanName ? (LobbyLayout.PanSpot, 0f)
             : (new Vector3(6.85f, BoardHeight, 5.99f), 180f);
 
         /// <summary>

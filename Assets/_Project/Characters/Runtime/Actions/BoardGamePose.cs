@@ -30,6 +30,8 @@ namespace HideAndSeek.Characters
             public float Bend;           // pool: 0 = standing with the cue upright, 1 = down in the shooting stance
             public float Walk;           // pool: 0..1 walking around the table
             public float ClearZ, ClearY; // pool: the table's edge straight ahead (forward distance, rail-top height; ClearZ 0 = none)
+            public Vector3 Hold;         // card table: where the left fist holds the fan of cards (root space)
+            public float HoldW;          // 0 = no cards in hand, 1 = holding them (the right hand rests beside)
         }
 
         const float Reach = RigIK.UpperArm + RigIK.Forearm;
@@ -107,7 +109,16 @@ namespace HideAndSeek.Characters
             // Leaning over the table: the left fist props the body up on the table, beside the board.
             Vector3 prop = new Vector3(-0.3f, tableY + 0.05f, inp.TableEdge.z + 0.16f);
             left = Vector3.Lerp(left, prop, Mathf.SmoothStep(0f, 1f, rise * 1.5f));
-            p.SolveArm(1, left, Vector3.Lerp(new Vector3(-1f, -0.5f, -0.4f), new Vector3(-0.2f, -1f, 0.3f), inp.Think * (1f - rise)));
+            Vector3 hintL = Vector3.Lerp(new Vector3(-1f, -0.5f, -0.4f), new Vector3(-0.2f, -1f, 0.3f), inp.Think * (1f - rise));
+            if (inp.HoldW > 0.001f)
+            {
+                // Cards: the left fist holds the fan in front of the chest, the right hand rests just beside it.
+                float hw = Mathf.SmoothStep(0f, 1f, inp.HoldW) * (1f - Mathf.Clamp01(rise * 1.5f));
+                left = Vector3.Lerp(left, inp.Hold + Vector3.up * (breathe * 0.004f), hw);
+                restR = Vector3.Lerp(restR, inp.Hold + new Vector3(0.12f, -0.035f, 0.015f), hw * 0.85f);
+                hintL = Vector3.Lerp(hintL, new Vector3(-1f, -0.7f, -0.1f), hw);
+            }
+            p.SolveArm(1, left, hintL);
 
             Vector3 right = Vector3.Lerp(restR, inp.Reach, Mathf.SmoothStep(0f, 1f, inp.ReachW));
             p.SolveArm(0, right, Vector3.Lerp(new Vector3(1f, -0.5f, -0.4f), new Vector3(0.7f, -0.7f, -0.2f), inp.ReachW));
