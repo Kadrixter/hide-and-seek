@@ -25,7 +25,7 @@ namespace HideAndSeek.Game.MiniGames
         /// <summary>Prompt verb ("usiądź" at a table, "podejdź" to a wall board).</summary>
         public virtual string JoinVerb => "usiądź";
 
-        /// <summary>Number of seats / places (2 at the board tables, 4 at the pool table).</summary>
+        /// <summary>Number of seats / places (2 at the board tables, 4 at the pool table, 6 at the card table).</summary>
         public virtual int Places => 2;
 
         /// <summary>Side of the table a seat is on: -1 = local -Z (seat A), +1 = +Z (seat B). Places 2 / 3 belong to A / B.</summary>
@@ -36,8 +36,8 @@ namespace HideAndSeek.Game.MiniGames
         public virtual float SeatYaw(int seat) => transform.eulerAngles.y + ((seat & 1) == 0 ? 0f : 180f);
         /// <summary>Where a player stands after getting up (behind the stool).</summary>
         public virtual Vector3 LeavePoint(int seat) => transform.TransformPoint(new Vector3(0f, 0.02f, Side(seat) * (StoolZ + 0.62f)));
-        public Vector3 SeatTop(int seat) => transform.TransformPoint(new Vector3(0f, TableKit.StoolHeight + 0.034f, Side(seat) * StoolZ));
-        public Vector3 TableEdge(int seat) => transform.TransformPoint(new Vector3(0f, TopY, Side(seat) * TableHalf));
+        public virtual Vector3 SeatTop(int seat) => transform.TransformPoint(new Vector3(0f, TableKit.StoolHeight + 0.034f, Side(seat) * StoolZ));
+        public virtual Vector3 TableEdge(int seat) => transform.TransformPoint(new Vector3(0f, TopY, Side(seat) * TableHalf));
         public float FootRestY => transform.position.y + TableKit.FootRing + 0.015f;
         public virtual Vector3 Centre => transform.TransformPoint(new Vector3(0f, SurfaceY, 0f));
 
@@ -66,7 +66,7 @@ namespace HideAndSeek.Game.MiniGames
 
         // ================================================================ seated poses
 
-        readonly NetPlayer[] _posed = new NetPlayer[4];
+        readonly NetPlayer[] _posed = new NetPlayer[8]; // up to 6 at the card table
         protected AudioSource Audio;
 
         protected virtual void Awake()
@@ -130,7 +130,7 @@ namespace HideAndSeek.Game.MiniGames
         }
 
         /// <summary>Right-hand rest point of a seat (fist on the table edge), used as the start of a reach.</summary>
-        protected Vector3 HandRest(int seat) => transform.TransformPoint(new Vector3(-Side(seat) * 0.19f, TopY + 0.05f, Side(seat) * (TableHalf - 0.04f)));
+        protected virtual Vector3 HandRest(int seat) => transform.TransformPoint(new Vector3(-Side(seat) * 0.19f, TopY + 0.05f, Side(seat) * (TableHalf - 0.04f)));
 
         /// <summary>Nick of the player in a seat ("" when empty).</summary>
         public string SeatNick(int seat)

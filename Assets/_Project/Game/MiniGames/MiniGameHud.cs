@@ -84,6 +84,7 @@ namespace HideAndSeek.Game.MiniGames
             SetSeated(seated);
             _watch.text = seated ? "" : WatchLine(me);
             if (!(table is PoolTable) || !seated) HidePoolLobby();
+            if (!(table is Pan.PanTable) || !seated) HidePan();
             if (!seated)
             {
                 if (Time.unscaledTime > _flashUntil) _flash.text = "";
@@ -94,6 +95,7 @@ namespace HideAndSeek.Game.MiniGames
             if (table is ChessTable chess) TickChess(me, chess, seat);
             else if (table is TttTable ttt) TickTtt(ttt, seat);
             else if (table is PoolTable pool) TickPool(pool, seat);
+            else if (table is Pan.PanTable pan) TickPan(pan, seat);
             _hints.text = UI.PadHints.Board(_hints.text); // pad: button names (no-op with keyboard / mouse)
             float left = _flashUntil - Time.unscaledTime;
             _flash.text = left > 0f ? _flashText : "";
@@ -123,6 +125,8 @@ namespace HideAndSeek.Game.MiniGames
                 return $"Kółko i krzyżyk: {Nick(ttt.State.A)} (X) {ttt.State.ScoreA} : {ttt.State.ScoreB} {Nick(ttt.State.B)} (O)";
             var pool = MiniGameTables.Pool;
             if (pool != null && pool.DistanceToEdge(p) < 2.2f && pool.State.Phase != HideAndSeek.Game.MiniGames.Pool.PoolState.Waiting) return PoolWatchLine(pool);
+            var pan = MiniGameTables.Pan;
+            if (pan != null && Vector3.Distance(p, pan.Centre) < 3f && pan.State.Phase != Pan.PanState.Waiting) return PanWatchLine(pan);
             return "";
         }
 

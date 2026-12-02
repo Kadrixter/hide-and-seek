@@ -26,7 +26,7 @@ namespace HideAndSeek.Game.MiniGames
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (!Has("-testchess") && !Has("-testttt") && !Has("-chesswatch") && !Has("-testpool") && !Has("-testcheckers")) return;
+            if (!Has("-testchess") && !Has("-testttt") && !Has("-chesswatch") && !Has("-testpool") && !Has("-testcheckers") && !Has("-testpan")) return;
             var g = new GameObject("MiniGameProbe");
             DontDestroyOnLoad(g);
             g.AddComponent<MiniGameProbe>();
@@ -84,6 +84,12 @@ namespace HideAndSeek.Game.MiniGames
                 _tag = "PoolTest";
                 _dir = Arg("-testpool");
                 yield return PoolRun();
+            }
+            if (Has("-testpan"))
+            {
+                _tag = "PanTest";
+                _dir = Arg("-testpan");
+                yield return PanRun();
             }
             _recording = false;
             Log("DONE");

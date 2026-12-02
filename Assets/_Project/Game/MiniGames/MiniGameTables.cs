@@ -1,5 +1,6 @@
 using HideAndSeek.Game.Net;
 using UnityEngine;
+using PanTable = HideAndSeek.Game.MiniGames.Pan.PanTable;
 
 namespace HideAndSeek.Game.MiniGames
 {
@@ -15,15 +16,17 @@ namespace HideAndSeek.Game.MiniGames
         ChessTable _chess;
         TttTable _ttt;
         PoolTable _pool;
+        PanTable _pan;
 
         public static ChessTable Chess => _inst != null ? _inst._chess : null;
         public static TttTable Ttt => _inst != null ? _inst._ttt : null;
         public static PoolTable Pool => _inst != null ? _inst._pool : null;
+        public static PanTable Pan => _inst != null ? _inst._pan : null;
 
         public static MiniTable Get(int game) => game == MatchManager.GameChess ? Chess : game == MatchManager.GameTtt ? Ttt
-            : game == MatchManager.GamePool ? Pool : (MiniTable)null;
+            : game == MatchManager.GamePool ? Pool : game == MatchManager.GamePan ? Pan : (MiniTable)null;
 
-        static MiniTable[] All => new MiniTable[] { _inst._chess, _inst._ttt, _inst._pool };
+        static MiniTable[] All => new MiniTable[] { _inst._chess, _inst._ttt, _inst._pool, _inst._pan };
 
         public static void Ensure()
         {
@@ -44,11 +47,13 @@ namespace HideAndSeek.Game.MiniGames
             MiniGameSpots.Resolve(MiniGameSpots.ChessName, out var cp, out var cr, out bool cf);
             MiniGameSpots.Resolve(MiniGameSpots.TttName, out var tp, out var tr, out bool tf);
             MiniGameSpots.Resolve(MiniGameSpots.PoolName, out var pp, out var pr, out bool pf);
+            MiniGameSpots.Resolve(MiniGameSpots.PanName, out var np, out var nr, out bool nf);
             _chess = ChessTable.Create(transform, cp, cr, template);
             _ttt = TttTable.Create(transform, tp, tr, template);
             _pool = PoolTable.Create(transform, pp, pr, template);
+            _pan = PanTable.Create(transform, np, nr, template);
             MiniGameLocal.Ensure(); // HUD (also the spectator line) and the seated player's input
-            Debug.Log($"[MiniGames] tables built: chess {cp} ({(cf ? "fallback" : "anchor")}), ttt {tp} ({(tf ? "fallback" : "anchor")}), pool {pp} ({(pf ? "fallback" : "anchor")})");
+            Debug.Log($"[MiniGames] tables built: chess {cp} ({(cf ? "fallback" : "anchor")}), ttt {tp} ({(tf ? "fallback" : "anchor")}), pool {pp} ({(pf ? "fallback" : "anchor")}), pan {np} ({(nf ? "fallback" : "anchor")})");
         }
 
         /// <summary>A Standard material of the lobby to clone (same shader variants as the room), else a new Standard.</summary>
@@ -96,7 +101,7 @@ namespace HideAndSeek.Game.MiniGames
                     game = t.Game;
                     seat = s;
                     aim = c + Vector3.up * 0.25f;
-                    text = t is PoolTable ? $"E  {t.JoinVerb} - {t.Title}" : $"E  {t.JoinVerb} - {t.Title} ({t.SeatName(s)})";
+                    text = t is PoolTable || t is PanTable ? $"E  {t.JoinVerb} - {t.Title}" : $"E  {t.JoinVerb} - {t.Title} ({t.SeatName(s)})";
                 }
             }
             return game >= 0;

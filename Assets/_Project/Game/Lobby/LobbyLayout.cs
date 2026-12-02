@@ -70,6 +70,12 @@ namespace HideAndSeek.Game
         /// </summary>
         public static readonly Vector3 PoolSpot = new(-0.1f, 0f, 1.3f);
         public const float PoolYaw = 90f;
+        /// <summary>
+        /// MiniGameSpot_Pan (optional anchor): floor under the centre of the round card table (PAN, six stools, 2.3 m
+        /// across with the stools) in the east part of the room, between the spawn half circle and the east wall: the
+        /// vending machine (south), the lever (north-east) and the dartboard's throw line (north) stay free.
+        /// </summary>
+        public static readonly Vector3 PanSpot = new(6.0f, 0f, -1.15f);
 
         // ---- east wall
         public static readonly Vector3 Lever = new(HalfW - 0.02f, 0f, 0.5f);

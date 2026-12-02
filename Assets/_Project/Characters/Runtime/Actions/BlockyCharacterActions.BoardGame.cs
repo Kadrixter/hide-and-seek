@@ -37,6 +37,16 @@ namespace HideAndSeek.Characters
         }
 
         /// <summary>
+        /// Card table, after <see cref="SetBoardGame"/> every frame: the left fist holds a fan of cards at
+        /// <paramref name="hold"/> (world), weight <paramref name="w"/> (0 = empty hand).
+        /// </summary>
+        public void SetBoardHold(Vector3 hold, float w)
+        {
+            boardIn.Hold = transform.InverseTransformPoint(hold);
+            boardIn.HoldW = w;
+        }
+
+        /// <summary>
         /// Standing at a wall board (<see cref="BoardGamePose"/> standing variant). World-space points; <paramref name="stepTo"/>
         /// = where the body steps while reaching. Call every frame; <see cref="SetBoardGame"/> with false to stop.
         /// </summary>

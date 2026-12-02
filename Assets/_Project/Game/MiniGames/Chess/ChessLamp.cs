@@ -18,7 +18,7 @@ namespace HideAndSeek.Game.MiniGames
             new(0f, 0f), new(0.05f, 0.5f), new(0.09f, 0.06f), new(0.16f, 0.72f), new(0.21f, 0.3f), new(0.3f, 0.85f), new(0.5f, 1f),
         };
 
-        ChessTable _table;
+        System.Func<bool> _want;
         ChessLampModel _model;
         bool _on, _stutter;
         float _level, _since = 99f, _applied = -1f;
@@ -27,11 +27,15 @@ namespace HideAndSeek.Game.MiniGames
         public float Level => _level;
         public ChessLampModel Model => _model;
 
-        public static ChessLamp Create(ChessTable table, Material template, float ceilingY)
+        public static ChessLamp Create(ChessTable table, Material template, float ceilingY) =>
+            Create(table.transform, () => table != null && table.GameOnBoard, template, ceilingY);
+
+        /// <summary>The same lamp over any table (the card table): <paramref name="on"/> = a game is on the table.</summary>
+        public static ChessLamp Create(Transform table, System.Func<bool> on, Material template, float ceilingY)
         {
-            var model = ChessLampModel.Build(table.transform, template, ceilingY);
+            var model = ChessLampModel.Build(table, template, ceilingY);
             var lamp = model.Root.gameObject.AddComponent<ChessLamp>();
-            lamp._table = table;
+            lamp._want = on;
             lamp._model = model;
             lamp.Apply(0f);
             return lamp;
@@ -39,8 +43,8 @@ namespace HideAndSeek.Game.MiniGames
 
         void Update()
         {
-            if (_table == null) return;
-            bool want = _table.GameOnBoard;
+            if (_want == null) return;
+            bool want = _want();
             float dt = Time.deltaTime;
             if (want != _on)
             {
