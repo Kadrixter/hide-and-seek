@@ -151,6 +151,7 @@ namespace HideAndSeek.Game.Net
             StartCombatTests(Has);
             StartItemTests(Has);
             StartFlashToyTests(Has);
+            StartCartTests(Has); // shopping carts (NetSession.CartTests.cs)
             StartPhoneTests(Has);
             StartRcRemoteTests(Has);
             StartPaTests(Has);

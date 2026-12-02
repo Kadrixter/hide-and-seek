@@ -49,6 +49,7 @@ namespace HideAndSeek.Game.Net
         private void LateUpdate()
         {
             if (_p == null || !_p.IsSpawned || !_p.IsOwner || !Resolve()) return;
+            if (ShoppingCart.LocalRide != null) { Active = false; return; } // sitting in a shopping cart: CartRideView has the camera and the body
             var act = _p.Actions as BlockyCharacterActions;
             bool seated = _p.Seat.Value >= 0;
             float w = act != null ? act.SitWeight : 0f;
