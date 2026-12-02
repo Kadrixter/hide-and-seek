@@ -139,16 +139,16 @@ namespace HideAndSeek.Game
                 for (int i = 0; i < 6; i++)
                 {
                     bool fromWest = i % 2 == 0;
-                    AddCam(lv, "ALEJA " + (i + 1), new Vector3(fromWest ? -72f : 72f, y, aisleZ[i]), new Vector3(fromWest ? 1f : -1f, -0.07f, 0f));
+                    AddCam(lv, "AISLE " + (i + 1), new Vector3(fromWest ? -72f : 72f, y, aisleZ[i]), new Vector3(fromWest ? 1f : -1f, -0.07f, 0f));
                 }
-                AddCam(lv, "WSCHÓD", new Vector3(79.5f, y, -44f), new Vector3(0f, -0.07f, 1f));
-                AddCam(lv, "ZACHÓD", new Vector3(-79.5f, y, 44f), new Vector3(0f, -0.07f, -1f));
+                AddCam(lv, "EAST", new Vector3(79.5f, y, -44f), new Vector3(0f, -0.07f, 1f));
+                AddCam(lv, "WEST", new Vector3(-79.5f, y, 44f), new Vector3(0f, -0.07f, -1f));
                 for (int s = 0; s < stairs.Length; s++)
                 {
                     float door = lv == 0 ? stairs[s].x0 + 1f : stairs[s].x0 + 3f;
                     var pos = new Vector3(door + 2.5f, y0 + 2.4f, stairs[s].zf - 7f);
                     var look = new Vector3(door, y0 + 1.1f, stairs[s].zf) - pos;
-                    AddCam(lv, "SCHODY " + (s + 1), pos, look);
+                    AddCam(lv, "STAIRS " + (s + 1), pos, look);
                 }
                 int e = 0;
                 foreach (var kv in elevX)
@@ -157,13 +157,13 @@ namespace HideAndSeek.Game
                     ++e;
                     // Both door sides of every car (z -1.4 south, z +1.4 north), on every level.
                     var pos = new Vector3(kv.Value + 2.5f, y0 + 2.4f, -7.5f);
-                    AddCam(lv, "WINDA " + e + "A", pos, new Vector3(kv.Value, y0 + 1.1f, -1.4f) - pos);
+                    AddCam(lv, "LIFT " + e + "A", pos, new Vector3(kv.Value, y0 + 1.1f, -1.4f) - pos);
                     pos = new Vector3(kv.Value - 2.5f, y0 + 2.4f, 7.5f);
-                    AddCam(lv, "WINDA " + e + "B", pos, new Vector3(kv.Value, y0 + 1.1f, 1.4f) - pos);
+                    AddCam(lv, "LIFT " + e + "B", pos, new Vector3(kv.Value, y0 + 1.1f, 1.4f) - pos);
                 }
                 // Inside the security room: north-west corner under its ceiling, looking at the desk and the door.
                 var roomCam = new Vector3(X0 + 0.45f, y0 + Height - 0.3f, Z1 - 0.45f);
-                AddCam(lv, "OCHRONA", roomCam, new Vector3((DoorA + DoorB) * 0.5f, y0 + 0.9f, Z0 + 0.6f) - roomCam);
+                AddCam(lv, "SECURITY", roomCam, new Vector3((DoorA + DoorB) * 0.5f, y0 + 0.9f, Z0 + 0.6f) - roomCam);
                 AddExtraCams(lv, y0, y, aisleZ);
             }
         }

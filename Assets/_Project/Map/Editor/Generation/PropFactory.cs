@@ -24,7 +24,7 @@ namespace HideAndSeek.Map.Editor
     internal enum CarType { Sedan, Hatchback, Suv, Van }
 
     /// <summary>Builds blocky cars and props from boxes/cylinders; meshes are cached and registered for saving.</summary>
-    internal sealed class PropFactory
+    internal sealed partial class PropFactory
     {
         private readonly MaterialLibrary _lib;
         private readonly List<Mesh> _store;
@@ -212,17 +212,6 @@ namespace HideAndSeek.Map.Editor
             mb.Cylinder(new Vector3(0, 0, 0), new Vector3(0, 0.75f, 0), 0.1f, 12, M("PM_Yellow"));
             mb.Cylinder(new Vector3(0, 0.75f, 0), new Vector3(0, 0.9f, 0), 0.1f, 12, M("Plastic_Black"), true, 0.06f);
             mb.Cylinder(new Vector3(0, 0.55f, 0), new Vector3(0, 0.63f, 0), 0.103f, 12, M("Plastic_Black"), false);
-        });
-
-        public PropMesh TireStack(int count) => Get("Tires" + count, (mb, pm) =>
-        {
-            var r = M("Rubber");
-            for (int i = 0; i < count; i++)
-            {
-                float y = i * 0.22f;
-                float ox = (i % 2) * 0.04f;
-                mb.Cylinder(new Vector3(ox, y, 0), new Vector3(ox, y + 0.21f, 0), 0.33f, 14, r);
-            }
         });
 
         public PropMesh Shelf(float length, int variant) => Get($"Shelf{length:0.0}_{variant}", (mb, pm) =>
@@ -617,25 +606,6 @@ namespace HideAndSeek.Map.Editor
                 var rot = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 20f - 10f);
                 mb.Box(p, new Vector3(s, s * 0.8f, s * 0.9f), M("Plastic_Black"), rot);
                 mb.Box(p + Vector3.up * s * 0.45f, new Vector3(0.12f, 0.12f, 0.12f), M("Plastic_Black"), rot);
-            }
-        });
-
-        public PropMesh MopBucket() => Get("MopBucket", (mb, pm) =>
-        {
-            mb.Box(new Vector3(0, 0.2f, 0), new Vector3(0.45f, 0.32f, 0.35f), M("PM_Yellow"));
-            mb.Cylinder(new Vector3(0.1f, 0.3f, 0), new Vector3(0.05f, 1.4f, 0.1f), 0.015f, 6, M("Wood"));
-        });
-
-        public PropMesh StackedChairs() => Get("Barrier", (mb, pm) =>
-        {
-            // folding road barrier: two A-frame legs with striped board
-            var h = M("Hazard");
-            mb.Box(new Vector3(0, 0.85f, 0), new Vector3(1.5f, 0.2f, 0.04f), h);
-            mb.Box(new Vector3(0, 0.45f, 0), new Vector3(1.5f, 0.2f, 0.04f), h);
-            foreach (float x in new[] { -0.7f, 0.7f })
-            {
-                mb.Box(new Vector3(x, 0.5f, 0.12f), new Vector3(0.05f, 1.0f, 0.05f), M("PM_DarkGrey"), Quaternion.Euler(14f, 0, 0));
-                mb.Box(new Vector3(x, 0.5f, -0.12f), new Vector3(0.05f, 1.0f, 0.05f), M("PM_DarkGrey"), Quaternion.Euler(-14f, 0, 0));
             }
         });
 

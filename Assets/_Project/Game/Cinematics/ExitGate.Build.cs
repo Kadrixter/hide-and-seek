@@ -20,7 +20,7 @@ namespace HideAndSeek.Game.Cinematics
             _chrome = CineKit.Mat("LeverChrome", new Color(0.8f, 0.82f, 0.85f), 0.95f, 0.85f);
             _knobRed = CineKit.Mat("LeverKnob", new Color(0.8f, 0.06f, 0.04f), 0.1f, 0.85f);
             _label = CineKit.Mat("ElecLabel", Color.white, 0f, 0.3f,
-                StartLeverArt.Label(new[] { "BRAMA", "400 V" }, 96, 64, 2, new Color(0.96f, 0.76f, 0.1f), new Color(0.06f, 0.06f, 0.06f)));
+                StartLeverArt.Label(new[] { "GATE", "400 V" }, 96, 64, 2, new Color(0.96f, 0.76f, 0.1f), new Color(0.06f, 0.06f, 0.06f)));
             _lampMat = CineKit.Glow("ElecLamp", new Color(1f, 0.12f, 0.08f), 2.2f);
             _asphalt = CineKit.Mat("StreetAsphalt", new Color(0.06f, 0.062f, 0.068f), 0f, 0.72f);
             _curb = CineKit.Mat("StreetCurb", new Color(0.3f, 0.3f, 0.29f), 0f, 0.15f);

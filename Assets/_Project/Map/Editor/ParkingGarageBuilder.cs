@@ -127,8 +127,8 @@ namespace HideAndSeek.Map.Editor
         private static string LevelNum(int lv) => lv == 0 ? "0" : "-" + lv;
         /// <summary>Compact level mark for pillars and small signs: "P 0", "P -1", "P -2".</summary>
         private static string LevelName(int lv) => "P " + LevelNum(lv);
-        /// <summary>Long level mark for the big wall lettering: "POZIOM -1".</summary>
-        private static string LevelWord(int lv) => "POZIOM " + LevelNum(lv);
+        /// <summary>Long level mark for the big wall lettering: "LEVEL -1".</summary>
+        private static string LevelWord(int lv) => "LEVEL " + LevelNum(lv);
         private Material LevelPaint(int lv) => M(lv == 0 ? "Paint_Blue" : lv == 1 ? "Paint_Orange" : "Paint_Red");
         private Material FloorMat(int lv) => M(lv == 2 ? "Floor_Concrete_Old" : "Floor_Concrete");
         private Material WallMat(int lv) => M(lv == 2 ? "Wall_Concrete_Old" : "Wall_Concrete");

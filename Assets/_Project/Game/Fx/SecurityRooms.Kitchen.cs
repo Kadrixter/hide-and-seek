@@ -164,10 +164,10 @@ namespace HideAndSeek.Game
         {
             var ink = new Color(0.15f, 0.14f, 0.13f);
             var tb = new TextureBaker(240, 320, new Color(0.8f, 0.77f, 0.66f));
-            tb.Text("KURIER MIEJSKI", 0.5f, 0.93f, 0.055f, ink, TextAnchor.MiddleCenter, true, 0.92f);
+            tb.Text("CITY COURIER", 0.5f, 0.93f, 0.055f, ink, TextAnchor.MiddleCenter, true, 0.92f);
             tb.Rect(0.5f, 0.885f, 0.92f, 0.006f, ink);
-            tb.Text("piątek, 13 listopada 2009", 0.5f, 0.865f, 0.022f, ink, TextAnchor.MiddleCenter, false, 0.6f);
-            tb.Text("ZAGINĄŁ STRÓŻ\nZ PODZIEMNEGO GARAŻU", 0.5f, 0.77f, 0.04f, ink, TextAnchor.MiddleCenter, true, 0.92f);
+            tb.Text("Friday, 13 November 2009", 0.5f, 0.865f, 0.022f, ink, TextAnchor.MiddleCenter, false, 0.6f);
+            tb.Text("NIGHT WATCHMAN MISSING\nFROM UNDERGROUND GARAGE", 0.5f, 0.77f, 0.04f, ink, TextAnchor.MiddleCenter, true, 0.92f);
             tb.Rect(0.3f, 0.57f, 0.48f, 0.22f, new Color(0.42f, 0.41f, 0.38f));
             for (int c = 0; c < 2; c++)
                 for (int i = 0; i < 26; i++)

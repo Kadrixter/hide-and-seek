@@ -357,7 +357,9 @@ namespace HideAndSeek.Map.Editor
                 }
                 else
                 {
-                    var rot = Quaternion.Euler(0, -70f + i * 15f, 0);
+                    // swung right out (it was 70..25 degrees: the last cages were nearly shut and the gap too narrow
+                    // to get in); 91..112 degrees leaves the whole 1 m doorway free
+                    var rot = Quaternion.Euler(0, -112f + (i % 4) * 7f, 0);
                     b.Box(hinge + rot * new Vector3(-0.5f, (h - 0.1f) * 0.5f, 0), new Vector3(1f, h - 0.1f, 0.02f), wire, rot);
                     b.Box(hinge + rot * new Vector3(-0.5f, h - 0.1f, 0), new Vector3(1f, 0.04f, 0.04f), post, rot);
                 }

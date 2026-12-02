@@ -7,7 +7,7 @@ namespace HideAndSeek.Game.Escape
     /// <summary>
     /// What the escape adds to the exit gate (built at runtime under the <see cref="ExitGate"/> object, every peer):
     /// colliders for the driveway behind the shutter (the street art of the gate is visual only), the painted
-    /// boundary line with "WYJAZD" on the asphalt, the invisible wall that stops seekers just before the line (only
+    /// boundary line with "EXIT" on the asphalt, the invisible wall that stops seekers just before the line (only
     /// switched on on a seeker's own machine - movement is owner side), two orange rotating warning beacons above
     /// the opening, and the floor of the limbo where escaped players wait (<see cref="EscapeTimeline.Limbo"/>).
     /// </summary>
@@ -68,9 +68,9 @@ namespace HideAndSeek.Game.Escape
             var yellow = CineKit.Mat("EscLineYellow", new Color(0.95f, 0.78f, 0.12f), 0f, 0.3f);
             CineKit.Quad("BoundaryEdgeIn", t, new Vector3(0f, 0.011f, EscapeTimeline.LineZ + 0.24f), new Vector2(w * 2f, 0.08f), yellow, up);
             CineKit.Quad("BoundaryEdgeOut", t, new Vector3(0f, 0.011f, EscapeTimeline.LineZ - 0.24f), new Vector2(w * 2f, 0.08f), yellow, up);
-            // "WYJAZD" painted on the asphalt before the line, readable when walking out.
+            // "EXIT" painted on the asphalt before the line, readable when walking out.
             var paint = CineKit.Mat("EscLineText", Color.white, 0f, 0.2f,
-                StartLeverArt.Label(new[] { "WYJAZD" }, 96, 24, 2, new Color(0.07f, 0.07f, 0.08f), new Color(0.95f, 0.93f, 0.85f)));
+                StartLeverArt.Label(new[] { "EXIT" }, 96, 24, 2, new Color(0.07f, 0.07f, 0.08f), new Color(0.95f, 0.93f, 0.85f)));
             CineKit.Quad("BoundaryText", t, new Vector3(0f, 0.011f, EscapeTimeline.LineZ + 1.4f), new Vector2(3.6f, 0.9f), paint, up); // read by whoever walks out
             // Short posts at both ends of the line with a dim amber top.
             var post = CineKit.Mat("EscPost", new Color(0.95f, 0.72f, 0.1f), 0.2f, 0.4f);

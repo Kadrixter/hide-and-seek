@@ -137,10 +137,10 @@ namespace HideAndSeek.Game
             for (int f = 0; f < 3; f++)
             {
                 float x = 0.5f + (f - 1) * (1f / 2.6f);
-                tb.Text("POZIOM " + LevelName(f), x, 0.17f, 0.16f, ink);
+                tb.Text("LEVEL " + LevelName(f), x, 0.17f, 0.16f, ink);
             }
-            tb.Text("KAMERY", 0.06f, 0.75f, 0.13f, new Color(0.95f, 0.75f, 0.2f), TextAnchor.MiddleLeft);
-            tb.Text("ZASILANIE", 0.94f, 0.75f, 0.11f, ink, TextAnchor.MiddleRight);
+            tb.Text("CAMERAS", 0.06f, 0.75f, 0.13f, new Color(0.95f, 0.75f, 0.2f), TextAnchor.MiddleLeft);
+            tb.Text("POWER", 0.94f, 0.75f, 0.11f, ink, TextAnchor.MiddleRight);
             foreach (float sx in new[] { 0.015f, 0.985f })
             foreach (float sy in new[] { 0.12f, 0.88f })
                 tb.Circle(sx, sy, 0.04f, new Color(0.5f, 0.5f, 0.52f));
@@ -183,7 +183,7 @@ namespace HideAndSeek.Game
             var tb = new TextureBaker(512, 128, new Color(0.07f, 0.13f, 0.34f));
             tb.Frame(0.5f, 0.5f, 0.97f, 0.88f, 0.05f, new Color(0.85f, 0.86f, 0.9f));
             tb.Text("SECURITY", 0.5f, 0.6f, 0.34f, Color.white);
-            tb.Text("TYLKO PERSONEL", 0.5f, 0.22f, 0.12f, new Color(0.8f, 0.85f, 1f));
+            tb.Text("STAFF ONLY", 0.5f, 0.22f, 0.12f, new Color(0.8f, 0.85f, 1f));
             return tb.Finish("SecSign", 0.35f, 2);
         }
 

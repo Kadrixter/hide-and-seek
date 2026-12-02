@@ -11,7 +11,7 @@ namespace HideAndSeek.Map.Editor
     /// Generates every texture of the parking garage procedurally and saves them as PNG assets.
     /// All generators are seeded and therefore deterministic.
     /// </summary>
-    internal static class GarageTextures
+    internal static partial class GarageTextures
     {
         public const string Folder = "Assets/_Project/Map/Textures";
 
@@ -558,29 +558,6 @@ namespace HideAndSeek.Map.Editor
                 px[y * n + x] = new Color(t, t, t * 1.03f, wire ? 1f : 0f);
             }
             Save("Wire_Mesh", n, n, px, Kind.CutoutAlpha);
-        }
-
-        /// <summary>256px = 1 m. Ribbed roller shutter slats.</summary>
-        private static void Shutter()
-        {
-            const int n = 256;
-            var nz = new TileNoise(1111);
-            var px = new Color[n * n];
-            var h = new float[n * n];
-            for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++)
-            {
-                float u = (x + 0.5f) / n, v = (y + 0.5f) / n;
-                float t01 = (y % 32) / 32f;
-                float shade = 0.5f + 0.18f * Mathf.Sin(t01 * Mathf.PI * 2f);
-                if (t01 < 0.07f) shade = 0.18f;
-                shade -= nz.Fbm(u, v, 4, 16, 3) * 0.2f;
-                int i = y * n + x;
-                h[i] = t01 < 0.07f ? 0f : Mathf.Sin(t01 * Mathf.PI);
-                px[i] = new Color(shade * 0.95f, shade, shade * 1.02f, 1f);
-            }
-            Save("Shutter", n, n, px, Kind.Albedo);
-            Save("Shutter_N", n, n, NormalFromHeight(h, n, n, 2f), Kind.Normal);
         }
 
         /// <summary>256x512 painted floor arrow pointing to +V.</summary>

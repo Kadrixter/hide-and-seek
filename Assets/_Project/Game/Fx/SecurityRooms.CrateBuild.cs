@@ -7,7 +7,7 @@ namespace HideAndSeek.Game
 {
     /// <summary>
     /// The crate model, built plank by plank (so it can fall apart into the same planks): sides of horizontal boards
-    /// over a dark core, battens, an X brace on the back, a sprayed "ZŁOM / NIE RUSZAĆ" stencil split over the front
+    /// over a dark core, battens, an X brace on the back, a sprayed "SCRAP / DO NOT TOUCH" stencil split over the front
     /// boards. Breaking it throws the boards (physics, split where the saw went through), they settle and stay.
     /// </summary>
     public partial class SecurityRooms
@@ -90,8 +90,8 @@ namespace HideAndSeek.Game
         private static Texture2D MakeStencilTexture()
         {
             var tb = new TextureBaker(512, 460, Color.black);
-            tb.Text("ZŁOM", 0.52f, 0.62f, 0.2f, Color.white, TextAnchor.MiddleCenter, true, 0.86f, 2f);
-            tb.Text("NIE RUSZAĆ", 0.5f, 0.36f, 0.09f, Color.white, TextAnchor.MiddleCenter, true, 0.86f, -1f);
+            tb.Text("SCRAP", 0.52f, 0.62f, 0.2f, Color.white, TextAnchor.MiddleCenter, true, 0.86f, 2f);
+            tb.Text("DO NOT TOUCH", 0.5f, 0.36f, 0.09f, Color.white, TextAnchor.MiddleCenter, true, 0.86f, -1f);
             tb.Rect(0.5f, 0.2f, 0.7f, 0.02f, Color.white);
             tb.Text("12 / 0347", 0.78f, 0.08f, 0.045f, Color.white, TextAnchor.MiddleCenter, true);
             return tb.FinishStencil("CrateStencil", new Color(0.08f, 0.06f, 0.05f), 3);

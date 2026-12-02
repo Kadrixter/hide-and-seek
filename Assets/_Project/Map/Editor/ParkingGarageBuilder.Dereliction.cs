@@ -125,8 +125,11 @@ namespace HideAndSeek.Map.Editor
             foreach (var (x, y, r, mat) in new[] { (78f, c - 0.6f, 0.07f, "PM_Red"), (-78f, c - 0.6f, 0.07f, "PM_Red"), (72.6f, c - 0.75f, 0.1f, "PM_Grey"), (-72.6f, c - 0.75f, 0.1f, "PM_Grey") })
             {
                 float zs = mat == "PM_Red" ? -55.5f : -55.8f;
-                b.Cylinder(new Vector3(x, y, zs + 0.05f), new Vector3(x, y, TunnelWall - 0.03f), r, 12, M(mat), false);
-                b.Cylinder(new Vector3(x, y, TunnelWall + 0.03f), new Vector3(x, y, TunnelWall - 0.01f), r * 1.9f, 12, dark);
+                // the tunnel wall is z -56.2 .. -56.0: the pipe ends inside it, the flange sits on the garage face (it used
+                // to poke 3 cm out of the tunnel side)
+                const float face = TunnelWall + 0.2f;
+                b.Cylinder(new Vector3(x, y, zs + 0.05f), new Vector3(x, y, face - 0.1f), r, 12, M(mat), false);
+                b.Cylinder(new Vector3(x, y, face + 0.03f), new Vector3(x, y, face - 0.01f), r * 1.9f, 12, dark);
                 SlabRiser(b, new Vector3(x, y, 47.5f), c, r, M(mat));
             }
             // tunnel bundle (x +-85.8) and the corridor pipes (x 12.2 .. 43.8): the last few cm into the end walls
@@ -196,16 +199,16 @@ namespace HideAndSeek.Map.Editor
 
         private static readonly string[][] NoticeTexts =
         {
-            new[] { "UWAGA", "PARKING", "NIECZYNNY" },
-            new[] { "UWAGA", "GROZI", "ZAWALENIEM" },
-            new[] { "SPRZEDAM", "OPONY", "TANIO" },
-            new[] { "REMONT", "DO ODWOLANIA" },
-            new[] { "ZGUBIONO", "KOTA", "NAGRODA" },
+            new[] { "NOTICE", "PARKING", "CLOSED" },
+            new[] { "WARNING", "RISK OF", "COLLAPSE" },
+            new[] { "FOR SALE", "USED TYRES", "CHEAP" },
+            new[] { "UNDER REPAIR", "UNTIL FURTHER", "NOTICE" },
+            new[] { "LOST CAT", "REWARD" },
         };
 
         /// <summary>
         /// Three yellowed paper notices per level taped on columns (the face towards the nearest aisle, between the
-        /// level band and the column sign), each with a corner torn off. Polish text without diacritics (pixel font).
+        /// level band and the column sign), each with a corner torn off. English text (pixel font).
         /// </summary>
         private void TornNotices(int lv, ChunkedBuilder d, System.Random rnd)
         {

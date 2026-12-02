@@ -157,10 +157,12 @@ namespace HideAndSeek.Map.Editor
             for (int i = 0; i < 4; i++)
             {
                 float x = -86f + i * 5.5f;
-                b.BoxMinMax(new Vector3(x - 0.2f, y0 + 0.25f, zFront - 0.18f), new Vector3(x + 0.2f, y0 + 0.95f, zFront), M("Rubber"));
+                // rubber dock bumper (not the one in front of the LOADING DOCK sign)
+                if (Mathf.Abs(x + 75f) > 1.5f)
+                    b.BoxMinMax(new Vector3(x - 0.2f, y0 + 0.25f, zFront - 0.18f), new Vector3(x + 0.2f, y0 + 0.95f, zFront), M("Rubber"));
                 // dock shutter in the north wall above the platform
-                b.BoxMinMax(new Vector3(x + 1.2f, y0 + h, HZ - 0.08f), new Vector3(x + 4.0f, y0 + 2.85f, HZ), M("Shutter"));
-                SignPlate(_signs[lv], new Vector3(x + 2.6f, y0 + 2.92f, HZ - 0.08f), Vector3.back, 0.6f, 0.14f, "DOCK " + (i + 1), 0.09f, M("Sign_Yellow"), M("Text_Black"));
+                DockShutter(b, x + 1.2f, x + 4.0f, y0 + h, y0 + 2.85f, HZ, i);
+                SignPlate(_signs[lv], new Vector3(x + 2.6f, y0 + 2.7f, HZ - 0.3f), Vector3.back, 0.6f, 0.14f, "DOCK " + (i + 1), 0.09f, M("Sign_Yellow"), M("Text_Black")); // on the coil housing
             }
             // steps at the east end + invisible ramp collider
             for (int s = 0; s < 4; s++)
@@ -188,7 +190,7 @@ namespace HideAndSeek.Map.Editor
             D(_props.Crate(0.8f), "Crate", -76.8f, 57.8f, -8f);
             D(_props.SackStack(), "Sacks", -71.5f, 58.5f, 0f);
             D(_props.CardboardBox(4), "Boxes", -69f, 56f, 20f);
-            P(lv, _props.StackedChairs(), "Barrier", -70f, 52.5f, 0f);
+            P(lv, _props.RoadBarrier(), "Barrier", -70f, 52.5f, 0f);
         }
 
         // ------------------------------------------------------------------ level -2
@@ -269,8 +271,9 @@ namespace HideAndSeek.Map.Editor
             // fallen ceiling slabs
             for (int i = 0; i < 3; i++)
             {
-                var c = new Vector3(13f + i * 6f, y0 + 0.5f, R(-3f, 3f));
-                _walls[lv].Box(c, new Vector3(R(2.5f, 4f), 0.35f, R(2f, 3f)), CeilMat(lv), Quaternion.Euler(R(-18f, 18f), R(0f, 90f), R(10f, 25f)));
+                // the same random draws as the old floating version (keeps the _rng sequence of everything after it)
+                float z = R(-3f, 3f), lx = R(2.5f, 4f), lz = R(2f, 3f), flip = R(-18f, 18f), yaw = R(0f, 90f), tilt = R(10f, 25f);
+                FallenSlab(lv, new Vector3(13f + i * 6f, y0, z), lx, lz, flip, yaw, tilt, i);
             }
             TarpCar(lv, 25f, 2.5f, 80f);
             SignPlate(_signs[lv], new Vector3(19f, y0 + 2.1f, -7.5f), Vector3.back, 2.4f, 0.4f, "DANGER", 0.24f, M("Sign_Red"), M("Text_White"));
