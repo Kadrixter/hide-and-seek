@@ -36,16 +36,19 @@ namespace HideAndSeek.Game.MiniGames
             Check("first move: 9 kier alone ok", g.CanPlay(0, M(C(0, 0))));
             Check("first move: another card refused", !g.CanPlay(0, M(C(2, 0))));
             Check("first move: 9 kier + one nine (two cards) refused", !g.CanPlay(0, M(C(0, 0), C(0, 1))));
-            Check("first move: three nines with 9 kier ok", g.CanPlay(0, M(C(0, 0), C(0, 1), C(0, 2))));
+            Check("first move: three nines refused (one card only)", !g.CanPlay(0, M(C(0, 0), C(0, 1), C(0, 2))));
             Check("first move: 9 karo alone refused", !g.CanPlay(0, M(C(0, 1))));
             Check("nothing to take on an empty pile", !g.CanTake(0));
-            g.Play(0, M(C(0, 0), C(0, 1), C(0, 2)));
-            Check("9 kier lies at the bottom", g.Pile.Count == 3 && g.Pile[0] == PanCards.NineHearts);
+            g.Play(0, M(C(0, 0)));
             Check("turn passes on", g.Turn == 1);
             Check("not your turn refused", !g.CanPlay(0, M(C(2, 0))));
             Check("same rank of another suit ok (suits do not matter)", g.CanPlay(1, M(C(0, 3))));
             Check("higher card ok", g.CanPlay(1, M(C(5, 1))));
             Check("cards of two ranks refused", !g.CanPlay(1, M(C(1, 0), C(5, 1), C(3, 3))));
+            Check("legal plays are single cards only", g.LegalPlays(1).TrueForAll(m => PanCards.Bits(m) == 1));
+            g.Play(1, M(C(0, 3)));
+            g.Play(0, M(C(0, 1)));
+            Check("9 kier lies at the bottom", g.Pile.Count == 3 && g.Pile[0] == PanCards.NineHearts);
             Check("take 3 possible", g.CanTake(1) && g.TakeCount == 2);
             int took = g.Take(1);
             Check("take keeps 9 kier (2 taken from 3)", PanCards.Bits(took) == 2 && g.Pile.Count == 1 && g.Pile[0] == 0 && g.Turn == 0, $"took {PanCards.Bits(took)}");
@@ -55,28 +58,34 @@ namespace HideAndSeek.Game.MiniGames
             g.Play(0, M(C(0, 0)));
             Check("empty hand: out of the game, not the PAN", !g.IsActive(0) && g.Out.Count == 1 && !g.Over && g.Turn == 1);
             g.Play(1, M(C(2, 0)));
-            Check("lower than the top refused (10 on W)", g.Turn == 2 && !g.CanPlay(2, 0) && !g.CanPlay(2, M(C(1, 3))));
-            Check("top W: D ok", g.CanPlay(2, M(C(3, 0))));
+            Check("lower than the top refused (10 on J)", g.Turn == 2 && !g.CanPlay(2, 0) && !g.CanPlay(2, M(C(1, 3))));
+            Check("top J: D ok", g.CanPlay(2, M(C(3, 0))));
             g.Play(2, M(C(3, 0)));
             Check("skips players without cards", g.Turn == 1);
-            g = Fixed(new[] { M(C(0, 0), C(5, 0)), M(C(1, 0)) }, 0);
+            g = Fixed(new[] { M(C(0, 0), C(4, 0)), M(C(1, 0)) }, 0);
             g.Play(0, M(C(0, 0)));
             g.Play(1, M(C(1, 0)));
             Check("last with cards is the PAN", g.Over && g.Pan == 0, $"pan {g.Pan}");
 
-            g = Fixed(new[] { M(C(0, 0), C(5, 0)), M(C(1, 0), C(1, 1)), M(C(2, 2)) }, 0);
+            g = Fixed(new[] { M(C(0, 0), C(4, 0)), M(C(1, 0), C(1, 1)), M(C(2, 2)) }, 0);
             g.Play(0, M(C(0, 0)));
             bool ended = g.Remove(1);
             Check("walking away: out, game goes on with two", !ended && !g.IsActive(1) && g.Turn == 2 && g.Hand[1] == 0);
             ended = g.Remove(2);
             Check("walking away leaving one player: the one who walked away is the PAN", ended && g.Over && g.Pan == 2);
 
-            g = Fixed(new[] { M(C(0, 0), C(5, 0)), M(C(1, 0)) }, 0);
+            g = Fixed(new[] { M(C(0, 0), C(4, 0)), M(C(1, 0)) }, 0);
             g.Remove(0);
             Check("9 kier holder walks away 2 players: game over", g.Over && g.Pan == 0);
-            g = Fixed(new[] { M(C(0, 0), C(5, 0)), M(C(1, 0), C(4, 1)), M(C(2, 3)) }, 0);
+            g = Fixed(new[] { M(C(0, 0), C(4, 0)), M(C(1, 0), C(4, 1)), M(C(2, 3)) }, 0);
             g.Remove(0);
             Check("9 kier gone before the start: any card opens", g.Turn == 1 && g.CanPlay(1, M(C(4, 1))));
+            g = Fixed(new[] { M(C(0, 0), C(5, 0), C(5, 3)), M(C(1, 0), C(4, 3)), M(C(3, 2)) }, 0);
+            g.Play(0, M(C(0, 0)));
+            Check("only aces left: laid aside on the table, out", g.Aside[0] == M(C(5, 0), C(5, 3)) && g.Hand[0] == 0 && !g.IsActive(0)
+                && g.Pile.Count == 1 && g.Out.Count == 1 && g.Turn == 1 && g.LastAside == g.Aside[0] && !g.Over);
+            g.Play(1, M(C(1, 0)));
+            Check("aces on the table stay there (not on the pile)", g.Aside[0] != 0 && g.LastAside == 0 && g.Pile.Count == 2);
             Check("describe three queens", PanCards.Describe(M(C(3, 0), C(3, 1), C(3, 2))) == "trzy damy", PanCards.Describe(M(C(3, 0), C(3, 1), C(3, 2))));
 
             // ---- random games
@@ -118,7 +127,7 @@ namespace HideAndSeek.Game.MiniGames
                         moves++;
                         int sum = g.Pile.Count + removedCards, union = 0;
                         foreach (int c in g.Pile) union |= 1 << c;
-                        for (int i = 0; i < PanGame.Seats; i++) { sum += PanCards.Bits(g.Hand[i]); if ((union & g.Hand[i]) != 0) throw new System.Exception("card twice"); union |= g.Hand[i]; }
+                        for (int i = 0; i < PanGame.Seats; i++) { sum += PanCards.Bits(g.Hand[i]) + PanCards.Bits(g.Aside[i]); if ((union & (g.Hand[i] | g.Aside[i])) != 0) throw new System.Exception("card twice"); union |= g.Hand[i] | g.Aside[i]; }
                         if (sum != PanCards.Count) throw new System.Exception($"cards do not add up: {sum}");
                         if (g.Pile.Count > 0 && g.Pile[0] != PanCards.NineHearts && removedCards == 0) throw new System.Exception("9 kier not at the bottom");
                     }

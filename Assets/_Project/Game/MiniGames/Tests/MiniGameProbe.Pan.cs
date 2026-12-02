@@ -18,6 +18,7 @@ namespace HideAndSeek.Game.MiniGames
     public sealed partial class MiniGameProbe
     {
         int _panMoves, _panShots;
+        bool _panAsideShot;
         bool _panTriedIllegal;
 
         IEnumerator PanRun()
@@ -144,7 +145,7 @@ namespace HideAndSeek.Game.MiniGames
                         if (t.State.Turn != seat) continue;
                     }
                 }
-                // Bots play like a careful player: the lowest card that goes (a three / four now and then), take only when stuck (or rarely).
+                // Bots play like a careful player: the lowest card that goes, take only when stuck (or rarely).
                 bool doTake = take > 0 && (plays.Count == 0 || rnd.NextDouble() < 0.06);
                 bool ok;
                 string what;
@@ -160,6 +161,13 @@ namespace HideAndSeek.Game.MiniGames
                 for (float w = 0f; w < 4f && t.State.Seq == seqNow; w += Time.deltaTime) yield return null;
                 if (!ok || t.State.Seq == seqNow) Log($"move {_panMoves} ({what}) => FAIL (hud {ok})");
                 else if (_panMoves <= 2 || _panMoves % 5 == 0) Log($"move {_panMoves}: {what}, pile {t.State.PileCount} => OK");
+                if (_host && !_panAsideShot && !string.IsNullOrEmpty(t.State.Aside))
+                {
+                    _panAsideShot = true;
+                    yield return new WaitForSeconds(0.8f);
+                    Render("60_aside", t.transform.position + new Vector3(-0.01f, 1.75f, 0.01f), t.transform.position, 80f);
+                    Log($"aces aside on the table: '{t.State.Aside}' => OK");
+                }
                 if (_panShots < 3 && _panMoves % 4 == 2)
                 {
                     _panShots++;

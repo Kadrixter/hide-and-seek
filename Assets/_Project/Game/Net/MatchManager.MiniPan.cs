@@ -53,6 +53,7 @@ namespace HideAndSeek.Game.Net
             for (int s = 0; s < PanState.Seats; s++) _pan.Count[s] = PanCards.Bits(_panGame.Hand[s]);
             _pan.Pile = PanState.CardsText(_panGame.Pile);
             _pan.Left = _panGame.Left;
+            _pan.Aside = PanAsideText();
             string enc = _pan.Encode();
             try { PanNet.Value = new FixedString512Bytes(enc); }
             catch (System.ArgumentException)
@@ -80,6 +81,7 @@ namespace HideAndSeek.Game.Net
             _panGame.Out.Clear();
             _panGame.Active = _panGame.Dealt = _panGame.Left = 0;
             _panGame.Over = false;
+            _panGame.ClearAside();
             _panGame.Turn = _panGame.Pan = -1;
             _pan.Phase = PanState.Waiting;
             _pan.Dealt = 0;
@@ -150,6 +152,7 @@ namespace HideAndSeek.Game.Net
             _pan.ActCards = 0;
             _pan.Note = "";
             PublishPan();
+            if (_panGame.Over) EndPan(false);
             Debug.Log($"[Pan] round {_pan.Round}: {_pan.Seated} players, 9 kier: seat {_panGame.Turn} ({NickOf(_pan.Seat[Mathf.Max(0, _panGame.Turn)])})");
         }
 
@@ -167,7 +170,7 @@ namespace HideAndSeek.Game.Net
             }
             _panTimeouts[seat] = 0;
             bool over = _panGame.Play(seat, mask);
-            AfterPanMove(seat, PanState.ActPlay, mask, $"{pl.Nick}: {PanCards.Describe(mask)}");
+            AfterPanMove(seat, PanState.ActPlay, mask, $"{pl.Nick}: {PanCards.Describe(mask)}", PanAsideNote(pl.Nick) ?? "");
             if (over) EndPan(false);
         }
 
@@ -279,7 +282,7 @@ namespace HideAndSeek.Game.Net
             int before = _panGame.Hand[seat];
             int played = _panGame.AutoMove(seat);
             string nick = NickOf(_pan.Seat[seat]);
-            if (played != 0) AfterPanMove(seat, PanState.ActPlay, played, $"{nick} (time): {PanCards.Describe(played)}", $"{nick} - koniec czasu, kładzie najniższą");
+            if (played != 0) AfterPanMove(seat, PanState.ActPlay, played, $"{nick} (time): {PanCards.Describe(played)}", PanAsideNote(nick) ?? $"{nick} - koniec czasu, kładzie najniższą");
             else
             {
                 int taken = _panGame.Hand[seat] & ~before;

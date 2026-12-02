@@ -88,7 +88,7 @@ namespace HideAndSeek.Game.MiniGames
             _panPlayBtn.interactable = legal;
             int take = TakeCount(s);
             _panTakeBtn.interactable = myTurn && take > 0;
-            _panPlayText.text = _panSel == 0 ? "Połóż" : $"Połóż ({PanCards.Bits(_panSel)})";
+            _panPlayText.text = "Połóż";
             _panTakeText.text = take > 0 ? $"Biorę {take}" : "Biorę";
         }
 
@@ -142,9 +142,7 @@ namespace HideAndSeek.Game.MiniGames
         void PanCardClick(int card)
         {
             int bit = 1 << card;
-            if ((_panSel & bit) != 0) _panSel &= ~bit;
-            else if (_panSel != 0 && PanCards.Rank(PanCards.List(_panSel)[0]) != PanCards.Rank(card)) _panSel = bit;
-            else _panSel |= bit;
+            _panSel = (_panSel & bit) != 0 ? 0 : bit; // one card per move
             _panSel &= PanHand.Mask;
             if (_panTable != null) MiniGameSounds.Select(_panTable);
         }

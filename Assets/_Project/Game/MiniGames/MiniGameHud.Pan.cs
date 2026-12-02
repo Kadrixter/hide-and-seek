@@ -110,7 +110,7 @@ namespace HideAndSeek.Game.MiniGames
             PanFlashes(t, seat);
             _panSeenSeq = s.Seq;
             _seenVersion = t.Version;
-            _hints.text = inGame ? "LPM - wybierz kartę (1, 3 albo 4 tej samej wysokości)    Spacja - połóż    T - biorę    Esc - wstań"
+            _hints.text = inGame ? "LPM - wybierz kartę    Spacja - połóż    T - biorę    Esc - wstań"
                 : playing ? "Czekasz na następne rozdanie    Esc - wstań" : "R - gotowy    kółko - przybliż    Esc - wstań";
             // Keys (not while a dialog is open; MiniGameLocal handles Esc and R).
             var kb = Keyboard.current;
@@ -131,7 +131,7 @@ namespace HideAndSeek.Game.MiniGames
                 string nick = i == seat ? "Ty" : t.SeatNick(i);
                 if (string.IsNullOrEmpty(nick)) nick = "?";
                 bool left = (s.Left & (1 << i)) != 0;
-                sb.Append(nick).Append(left ? " - odszedł" : s.Count[i] == 0 ? " - wyszedł" : " " + s.Count[i]);
+                sb.Append(nick).Append(left ? " - odszedł" : " " + s.Count[i]);
             }
             return sb.ToString();
         }
@@ -171,9 +171,7 @@ namespace HideAndSeek.Game.MiniGames
             if (s.Phase == PanState.Over && _panSeenPhase == PanState.Playing)
                 Flash(s.Pan == seat ? "Jesteś PANEM!" : s.Pan >= 0 ? $"PAN: {(s.Seat[s.Pan] != PanState.Nobody ? t.SeatNick(s.Pan) : "ten, kto odszedł")}" : "Koniec rozdania",
                     3.5f, s.Pan == seat ? Bad : Gold);
-            else if (s.Phase == PanState.Playing && s.InGame(seat) && s.Count[seat] == 0 && (s.Left & (1 << seat)) == 0
-                     && s.OutOrder.Length > 0 && s.OutOrder[s.OutOrder.Length - 1] - '0' == seat && s.Seq != _panSeenSeq && s.ActSeat == seat)
-                Flash("Pozbyłeś się kart - nie jesteś PANEM!", 2.5f, Good);
+            // (no "you are not the PAN" flash when out of cards - removed 2026-12-02 at the user's request)
             _panSeenTurn = s.Turn;
             _panSeenPhase = s.Phase;
         }

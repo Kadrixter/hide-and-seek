@@ -30,6 +30,18 @@ namespace HideAndSeek.Game.MiniGames.Pan
         public byte Act;
         public int ActSeat = -1, ActCards;
         public string Note = "";
+        /// <summary>Aces laid aside on the table per seat (card letters, seats split by ','; empty = none).</summary>
+        public string Aside = "";
+
+        public int AsideCard(int seat, int i) => AsideText(seat)[i] - 'a';
+        public int AsideCount(int seat) => AsideText(seat).Length;
+
+        string AsideText(int seat)
+        {
+            if (string.IsNullOrEmpty(Aside)) return "";
+            var p = Aside.Split(',');
+            return seat < p.Length ? p[seat] : "";
+        }
 
         public PanState()
         {
@@ -89,6 +101,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
             sb.Append('|').Append(Ready).Append('|').Append(Dealt).Append('|').Append(Left).Append('|').Append(Pile).Append('|').Append(OutOrder);
             sb.Append('|').Append(Turn).Append('|').Append(Pan).Append('|').Append(TurnEnds.ToString("0.00", ic));
             sb.Append('|').Append(Act).Append('|').Append(ActSeat).Append('|').Append(ActCards).Append('|').Append(Note.Replace('|', '/'));
+            sb.Append('|').Append(Aside);
             return sb.ToString();
         }
 
@@ -124,6 +137,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
                 into.ActSeat = int.Parse(f[16], ic);
                 into.ActCards = int.Parse(f[17], ic);
                 into.Note = f[18];
+                into.Aside = f.Length > 19 ? f[19] : "";
                 return true;
             }
             catch (System.FormatException) { return false; }

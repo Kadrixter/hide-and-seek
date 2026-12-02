@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace HideAndSeek.Game.MiniGames.Pan
 {
     /// <summary>
-    /// The 24 cards of PAN: 9, 10, W (walet), D (dama), K, A in four suits. Card id 0..23 = rank * 4 + suit
+    /// The 24 cards of PAN: 9, 10, J (jopek), D (dama), K, A in four suits. Card id 0..23 = rank * 4 + suit
     /// (rank 0 = 9 ... 5 = A; suit 0 kier, 1 karo, 2 trefl, 3 pik), so the 9 of hearts is card 0. A hand is a bit mask.
     /// </summary>
     public static class PanCards
@@ -37,15 +37,15 @@ namespace HideAndSeek.Game.MiniGames.Pan
 
         /// <summary>
         /// Can <paramref name="mask"/> be laid from <paramref name="hand"/> on a pile whose top card is <paramref name="top"/>
-        /// (-1 = empty pile; then the 9 of hearts must be in the set while <paramref name="nineMustOpen"/>)? One card, three
-        /// or four of one rank, not lower than the top. Same check on the server and in the HUD.
+        /// (-1 = empty pile; then the 9 of hearts must be in the set while <paramref name="nineMustOpen"/>)? Exactly one card
+        /// (since 2026-12-02; threes / fours were allowed before), not lower than the top. Same check on the server and in the HUD.
         /// </summary>
         public static bool LegalSet(int mask, int hand, int top, bool nineMustOpen, out string why)
         {
             why = null;
             if (mask == 0 || (mask & ~hand) != 0) { why = "nie masz tych kart"; return false; }
             int n = Bits(mask);
-            if (n == 2) { why = "dwóch kart nie wolno położyć - jedna, trzy albo cztery"; return false; }
+            if (n != 1) { why = "można położyć tylko jedną kartę"; return false; } // 2026-12-02: user's rule, no threes / fours
             int rank = Rank(List(mask)[0]);
             if ((mask & ~RankMask(rank)) != 0) { why = "kilka kart naraz tylko tej samej wysokości"; return false; }
             if (top < 0)
@@ -69,20 +69,20 @@ namespace HideAndSeek.Game.MiniGames.Pan
 
         static string RankPlural(int rank, string fallback) => rank switch
         {
-            0 => "dziewiątki", 1 => "dziesiątki", 2 => "walety", 3 => "damy", 4 => "króle", 5 => "asy", _ => fallback,
+            0 => "dziewiątki", 1 => "dziesiątki", 2 => "jopki", 3 => "damy", 4 => "króle", 5 => "asy", _ => fallback,
         };
     }
 
     /// <summary>
     /// One game of PAN (pure rules, the server referees with it; tests simulate it). Seats 0..5 in table order.
-    /// The whole deck is dealt; the holder of the 9 of hearts starts and must lay it (alone, or with two / all three
-    /// other nines). Then each player in turn lays one card, three or four of one rank, not lower than the top card of
+    /// The whole deck is dealt; the holder of the 9 of hearts starts and must lay it (alone). Then each player in turn
+    /// lays one card, not lower than the top card of
     /// the pile (suits do not matter) - or takes the top three cards of the pile (fewer if it is shorter; the 9 of
     /// hearts at the bottom always stays) and loses the turn. Whoever runs out of cards is out of the game; the last
-    /// one holding cards is the PAN (the loser). A player who walks away drops out: the cards go out of the game; if
+    /// one holding cards is the PAN (the loser). Only aces left = laid aside on the table, out (PanGame.Aces.cs). A player who walks away drops out: the cards go out of the game; if
     /// that leaves only one player with cards, the one who walked away loses.
     /// </summary>
-    public sealed class PanGame
+    public sealed partial class PanGame
     {
         public const int Seats = 6;
         /// <summary>Cards in each seat's hand (bit mask).</summary>
@@ -110,6 +110,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
             for (int s = 0; s < Seats; s++) Hand[s] = 0;
             Pile.Clear();
             Out.Clear();
+            ClearAside();
             Active = Dealt = seats & ((1 << Seats) - 1);
             Left = 0;
             Over = false;
@@ -126,6 +127,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
             if (order.Count == 0) return;
             for (int i = 0; i < deck.Length; i++) Hand[order[i % order.Count]] |= 1 << deck[i];
             for (int s = 0; s < Seats; s++) if ((Hand[s] & 1) != 0) Turn = s;
+            AsideAfterDeal();
         }
 
         /// <summary>Active seats in table order starting at <paramref name="from"/>.</summary>
@@ -175,6 +177,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
         /// <summary>Lays the cards (legal move assumed checked); returns true when the game ended with it.</summary>
         public bool Play(int seat, int mask)
         {
+            LastAside = 0;
             Hand[seat] &= ~mask;
             foreach (int c in PanCards.List(mask)) if (c != PanCards.NineHearts) Pile.Add(c);
             if ((mask & 1) != 0) Pile.Insert(0, PanCards.NineHearts); // the 9 of hearts always lies at the bottom
@@ -183,6 +186,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
                 Active &= ~(1 << seat);
                 Out.Add(seat);
             }
+            else LayAsideAces(seat); // only aces left: onto the table, out of the game
             return AfterMove(seat);
         }
 

@@ -108,6 +108,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
             _hasState = true;
             Version++;
             ApplyState(old, first);
+            ApplyAside(!first);
         }
 
         static void Copy(PanState from, PanState to) => PanState.TryDecode(from.Encode(), to);
