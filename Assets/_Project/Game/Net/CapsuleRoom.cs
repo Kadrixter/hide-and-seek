@@ -71,6 +71,7 @@ namespace HideAndSeek.Game.Net
             if (c == null || c.isTrigger || c is CharacterController) return false;
             if (self != null && c.transform.IsChildOf(self)) return false;
             if (c.GetComponentInParent<NetPlayer>() != null) return false;
+            if (c.GetComponentInParent<ShoppingCart>() != null) return false; // carts move around players (pushed / rolling)
             var rb = c.attachedRigidbody;
             return rb == null || rb.isKinematic; // loose props get pushed away, they never trap anybody
         }
