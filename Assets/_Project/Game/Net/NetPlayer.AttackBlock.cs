@@ -13,7 +13,8 @@ namespace HideAndSeek.Game.Net
             {
                 var mm = MatchManager.Instance;
                 double now = mm != null ? mm.Now : 0d;
-                return now < BlindUntil.Value || Gooed || Stunned || FoamBlocksAttack; // + fire-extinguisher foam (NetPlayer.Extinguisher)
+                // Toy-gun goo only slows the seeker since 2026-12-02 (he can still attack).
+                return now < BlindUntil.Value || Stunned || FoamBlocksAttack; // + fire-extinguisher foam (NetPlayer.Extinguisher)
             }
         }
     }

@@ -35,7 +35,7 @@ namespace HideAndSeek.Game.Net
     /// Toy slime blasters: 1-2 per round on the floor next to racks / fences (different levels, never in the security
     /// rooms, away from the rods), picked up with E by alive hiders. The server simulates every goo blob (ballistic arc,
     /// level and seeker capsule tests); a hit seeker is covered in goo for <see cref="ToyTuning.GooTime"/> s: slowed and
-    /// no knife / chainsaw. Every client draws the blob (<see cref="ToyGooFx"/>) from the same start values.
+    /// (since 2026-12-02 only slowed - he can still attack). Every client draws the blob (<see cref="ToyGooFx"/>) from the same start values.
     /// </summary>
     public partial class MatchManager
     {

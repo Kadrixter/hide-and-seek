@@ -425,17 +425,9 @@ namespace HideAndSeek.Game
             _hurt.color = new Color(0.75f, 0f, 0f, _hurtLevel * 0.7f);
 
             // ---- dust in the eyes
-            double dustLeft = me.IsSeeker && mm != null ? me.BlindUntil.Value - mm.Now : 0d;
-            bool dusted = dustLeft > 0d && me.Life.Value == LifeState.Alive;
-            _dust.gameObject.SetActive(dusted);
-            if (dusted)
-            {
-                float a = Mathf.Clamp01((float)dustLeft / 1.2f);
-                float flick = 0.04f * Mathf.Sin(Time.time * 17f);
-                _dust.color = new Color(0.74f + flick, 0.66f + flick, 0.5f, Mathf.Clamp01(a * 0.97f));
-                _dustText.text = "";
-                _dustText.supportRichText = true;
-            }
+            // 2026-12-02: drawn by DustBlindOverlay (cloud, grit, blinking) instead of the flat tan rectangle.
+            DustBlindOverlay.Ensure();
+            _dust.gameObject.SetActive(false);
 
             // ---- ammo / status
             if (me.HasGlock.Value && me.Held.Value == HeldItem.Glock)

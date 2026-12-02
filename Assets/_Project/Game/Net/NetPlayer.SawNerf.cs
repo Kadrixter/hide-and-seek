@@ -79,7 +79,7 @@ namespace HideAndSeek.Game.Net
                 if (!IsSeeker || !HasChainsaw.Value || Life.Value != LifeState.Alive) return false;
                 var mm = MatchManager.Instance;
                 double now = mm != null ? mm.Now : 0d;
-                bool eyes = now < BlindUntil.Value || Gooed || Foamed;
+                bool eyes = now < BlindUntil.Value || Foamed; // goo only slows (2026-12-02)
                 return Stunned || (eyes && !Busy.Value); // busy without the stun = in the middle of a kill
             }
         }

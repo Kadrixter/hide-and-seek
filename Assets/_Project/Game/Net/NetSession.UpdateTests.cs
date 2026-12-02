@@ -28,6 +28,7 @@ namespace HideAndSeek.Game.Net
             if (has("-testglockfin")) StartCoroutine(GlockFinisherTest());
             StartCrateTests(has);
             StartMirrorQualityTests(has); // -testmirrorq (NetSession.MirrorQualityTests.cs)
+            StartFix1202Tests(has); // -test1202 / -fix1202watch (NetSession.Fix1202Tests.cs)
         }
 
         private static void Shot(string dir, string name)

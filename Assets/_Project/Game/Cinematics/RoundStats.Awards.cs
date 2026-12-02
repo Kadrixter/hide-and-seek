@@ -10,11 +10,14 @@ namespace HideAndSeek.Game.Cinematics
     {
         /// <summary>
         /// The awards of this round in display order. An award is only given when somebody really has a result
-        /// (> 0 or over a small threshold); ties share it (up to 3 nicks).
+        /// (> 0 or over a small threshold); ties share it (up to 3 nicks). Since 2026-12-02 one award per player at
+        /// most: the list goes in priority order and a player who already has one is skipped (the next best one, if
+        /// any, gets it instead).
         /// </summary>
         public List<AwardPack> ComputeAwards(bool seekersWon)
         {
             var list = new List<AwardPack>();
+            _awarded.Clear();
             var all = _e.Values.Where(e => NetPlayer.Find(e.Id) != null).ToList();
             var seekers = all.Where(e => e.Seeker).ToList();
             var hiders = all.Where(e => !e.Seeker).ToList();
@@ -43,22 +46,31 @@ namespace HideAndSeek.Game.Cinematics
             return list;
         }
 
-        static void Add(List<AwardPack> list, AwardId id, List<Entry> who, string value)
+        /// <summary>Players who already got an award this round (one each).</summary>
+        readonly HashSet<ulong> _awarded = new();
+
+        bool Free(Entry e) => !_awarded.Contains(e.Id);
+
+        void Add(List<AwardPack> list, AwardId id, List<Entry> who, string value)
         {
+            who = who.Where(Free).ToList();
             if (who.Count == 0) return;
+            foreach (var w in who.Take(3)) _awarded.Add(w.Id);
             var nicks = string.Join(", ", who.Take(3).Select(w => w.Nick));
             list.Add(new AwardPack { Id = (byte)id, Nicks = Clip128(nicks), Value = Clip64(value), Holder = who[0].Id });
         }
 
-        static void Most(List<AwardPack> list, AwardId id, List<Entry> from, Func<Entry, int> v, Func<int, string> text)
+        void Most(List<AwardPack> list, AwardId id, List<Entry> from, Func<Entry, int> v, Func<int, string> text)
         {
+            from = from.Where(Free).ToList();
             int best = from.Count > 0 ? from.Max(v) : 0;
             if (best <= 0) return;
             Add(list, id, from.Where(e => v(e) == best).ToList(), text(best));
         }
 
-        static void MostF(List<AwardPack> list, AwardId id, List<Entry> from, Func<Entry, float> v, float min, Func<float, string> text)
+        void MostF(List<AwardPack> list, AwardId id, List<Entry> from, Func<Entry, float> v, float min, Func<float, string> text)
         {
+            from = from.Where(Free).ToList();
             float best = from.Count > 0 ? from.Max(v) : 0f;
             if (best < min) return;
             Add(list, id, from.Where(e => v(e) >= best - 0.001f).ToList(), text(best));
@@ -67,6 +79,7 @@ namespace HideAndSeek.Game.Cinematics
         /// <summary>Longest alive; on a tie (within 2 s, e.g. several survived to the end) the one seekers saw least.</summary>
         void Ghost(List<AwardPack> list, List<Entry> hiders)
         {
+            hiders = hiders.Where(Free).ToList();
             if (hiders.Count == 0) return;
             float best = hiders.Max(e => e.AliveTime);
             if (best < 5f) return;
@@ -93,7 +106,7 @@ namespace HideAndSeek.Game.Cinematics
             if (alive.Count == 1) Add(list, AwardId.LastStand, alive, "jedyny przeżył do końca");
         }
 
-        static void Unlucky(List<AwardPack> list, List<Entry> hiders, double seekFrom)
+        void Unlucky(List<AwardPack> list, List<Entry> hiders, double seekFrom)
         {
             var caught = hiders.Where(e => e.CaughtAt >= 0d).OrderBy(e => e.CaughtAt).ToList();
             if (caught.Count == 0 || hiders.Count < 2) return;

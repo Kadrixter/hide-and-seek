@@ -245,7 +245,7 @@ namespace HideAndSeek.Game.Net
         public const float RcStompStandOff = 0.42f;    // seeker distance from the car during the stomp
 
         // Melee cooldown, chainsaw first hit, dust
-        public const float AttackCooldown = 13f;       // seconds between two melee attacks of the seeker
+        public const float AttackCooldown = 6f;        // seconds between two melee attacks of the seeker (2026-12-02: was 13)
         public const float AttackSlowScale = 0.5f;     // seeker speed right after an attack / a kill (hider can run away)
         public const float AttackSlowHold = 2.5f;      // full slowdown this long, then a smooth return
         public const float AttackSlowFade = 1.5f;
@@ -256,9 +256,10 @@ namespace HideAndSeek.Game.Net
         public const float GlockAimFovScale = 0.8f;
         public const float GlockAimSpeedScale = 0.75f;
         public const float HopSpeedScale = 0.34f;      // one-legged hider (leg cut off by the chainsaw)
-        public const float DustRange = 2.6f;           // hider throws dust at a seeker this close (in front)
+        public const float DustRange = 3.3f;           // hider throws dust at a seeker this close (in front; 2026-12-02: was 2.6)
         public const float DustBlindTime = 4f;
-        public const float DustCooldown = 20f;
+        public const float DustCooldown = 8f;          // 2026-12-02: was 20
+        public const float DustCone = 95f;             // half-angle of the throw cone in front of the hider (was 75)
 
         // Chainsaw
         public const float ChainsawContact = 1.3f;      // walk into a hider this close with F held

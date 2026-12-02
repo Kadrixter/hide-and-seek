@@ -41,6 +41,12 @@ namespace HideAndSeek.Game.Net
             if (Mathf.Abs(d.y) > 1.1f) return false;
             d.y = 0f;
             if (d.magnitude > Tuning.RescueRange + 0.6f) { why = dead ? "Ciało jest za daleko." : $"{target.Nick} jest za daleko."; return false; }
+            // Never through a wall (2026-12-02: lifting a body behind a wall pulled the carrier into it).
+            Vector3 eye = carrier.transform.position + Vector3.up * 1.0f;
+            Vector3 body = dead ? target.ChestPosition : target.transform.position + Vector3.up * (target.Life.Value == LifeState.Downed ? 0.35f : 1.0f);
+            if (CapsuleRoom.WallBetween(eye, body, carrier.transform, target.transform)
+                && CapsuleRoom.WallBetween(carrier.transform.position + Vector3.up * 0.45f, body, carrier.transform, target.transform))
+            { why = dead ? "Ciało jest za ścianą." : $"{target.Nick} jest za ścianą."; return false; }
             return true;
         }
 
@@ -109,6 +115,7 @@ namespace HideAndSeek.Game.Net
             float scale = Mathf.Clamp((room - 0.3f) / 0.5f, 0.15f, 1f);
             BodyCarryTimeline.EndFrame(transform.position, transform.rotation, v.Mirror, standing, scale, out var pos, out var rot);
             pos.y = FloorAt(pos, transform.position.y);
+            pos = FreeEndSpot(pos, standing ? 1.7f : 0.62f);
             v.Phase = (byte)phase;
             v.Start = MatchManager.Instance != null ? MatchManager.Instance.Now : 0d;
             v.Flags = (byte)((v.Flags & 3) | (standing ? 4 : 0));
@@ -160,6 +167,23 @@ namespace HideAndSeek.Game.Net
                 CarryVar.Value = default;
                 Debug.Log($"[Carry] {Nick}: {target.Nick} is down, carry over");
             }
+        }
+
+        /// <summary>
+        /// The put-down spot must hold the carried player's capsule (else he is teleported into the wall and frozen):
+        /// pulled back towards the carrier until it fits, else the carrier's own spot (2026-12-02).
+        /// </summary>
+        private Vector3 FreeEndSpot(Vector3 pos, float height)
+        {
+            Vector3 me = transform.position;
+            for (int i = 0; i <= 5; i++)
+            {
+                Vector3 p = Vector3.Lerp(pos, new Vector3(me.x, pos.y, me.z), i / 5f);
+                if (!CapsuleRoom.Blocked(p, height, transform) && !CapsuleRoom.WallBetween(me + Vector3.up * 0.5f, p + Vector3.up * 0.5f, transform))
+                    return p;
+            }
+            Debug.Log($"[Carry] {Nick}: no free spot to put the body down at {pos}, using the carrier's own");
+            return me;
         }
 
         private static readonly RaycastHit[] _carryHits = new RaycastHit[12];

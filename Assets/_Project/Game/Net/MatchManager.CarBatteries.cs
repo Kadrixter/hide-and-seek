@@ -13,9 +13,9 @@ namespace HideAndSeek.Game.Net
     public static class BatteryTuning
     {
         /// <summary>Share of the batteries that are flat (0 %) this round; the rest hold <see cref="ChargeMin"/>..<see cref="ChargeMax"/>.</summary>
-        public const double DeadShare = 0.5;
+        public const double DeadShare = 0.25; // 2026-12-02: was 0.5 (players found mostly flat ones on -1 / -2)
         /// <summary>Charge (per cent) of a working battery at the start of the round.</summary>
-        public const int ChargeMin = 65, ChargeMax = 100;
+        public const int ChargeMin = 70, ChargeMax = 100;
         /// <summary>Seconds a full battery runs the cameras of one room (they only drain while switched on).</summary>
         public const float FullLasts = 360f;
         /// <summary>Lifting the bonnet: 3 s for a clean car up to 7 s for a forgotten one (+ a little random).</summary>
@@ -231,8 +231,9 @@ namespace HideAndSeek.Game.Net
             {
                 var l = levels[lv];
                 for (int k = l.Count - 1; k > 0; k--) { int j = rnd.Next(k + 1); (l[k], l[j]) = (l[j], l[k]); }
-                // exactly half of each level flat (an odd one out decided by a coin)
-                int flat = (int)Math.Floor(l.Count * BatteryTuning.DeadShare) + (l.Count % 2 == 1 && rnd.Next(2) == 0 ? 1 : 0);
+                // DeadShare of each level flat (the fraction left over decided by a dice roll)
+                double want = l.Count * BatteryTuning.DeadShare;
+                int flat = (int)Math.Floor(want) + (rnd.NextDouble() < want - Math.Floor(want) ? 1 : 0);
                 int lvWork = 0;
                 for (int k = 0; k < l.Count; k++)
                 {

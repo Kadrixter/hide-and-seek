@@ -141,7 +141,7 @@ namespace HideAndSeek.Game.Net
             switch (phase)
             {
                 case MatchPhase.Hiding:
-                    if (FreeRoam.Value) { GameHud.Banner("ZWIEDZANIE MAPY", "Runda nie leci. Powrót: world tp lobby", 4f, UI.UiKit.HiderColor); break; }
+                    if (FreeRoam.Value) { GameHud.Banner("ZWIEDZANIE MAPY", "Runda nie leci. T - latarka, kółko myszy - regulacja. Powrót: world tp lobby", 5f, UI.UiKit.HiderColor); break; }
                     if (!IntroHoldsStart) HidingStartedLocal(); // with the round intro: at its end (MatchManager.Cinematics.cs)
                     break;
                 case MatchPhase.Seeking:
@@ -821,10 +821,12 @@ namespace HideAndSeek.Game.Net
             {
                 if (s == null || !s.IsSeeker || s.Life.Value != LifeState.Alive || s.Busy.Value) continue;
                 Vector3 d = s.transform.position - hider.transform.position;
+                if (Mathf.Abs(d.y) > 1.8f) continue; // another level
                 d.y = 0f;
-                float dist = d.magnitude;
+                // Body radius counts (2026-12-02: a slightly bigger hitbox - the cloud spreads out).
+                float dist = Mathf.Max(0f, d.magnitude - 0.35f);
                 if (dist > best) continue;
-                if (dist > 0.4f && Vector3.Angle(hider.transform.forward, d) > 75f) continue;
+                if (d.magnitude > 0.6f && Vector3.Angle(hider.transform.forward, d) > Tuning.DustCone) continue;
                 best = dist;
                 target = s;
             }

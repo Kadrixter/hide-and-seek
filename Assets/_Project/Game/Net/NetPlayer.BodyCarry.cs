@@ -240,6 +240,15 @@ namespace HideAndSeek.Game.Net
             Vector3 d = pos - transform.position;
             d.y = 0f;
             if (d.magnitude > 2.2f) return; // too far for a step: lift from where we are
+            // The step may not end in a wall or cross one (2026-12-02): then lift from where we are.
+            var to = new Vector3(pos.x, transform.position.y, pos.z);
+            float h = Motor != null && GetComponent<CharacterController>() is CharacterController cc ? cc.height : 1.8f;
+            if (CapsuleRoom.Blocked(to, h, transform) || CapsuleRoom.WallBetween(transform.position + Vector3.up * 0.5f, to + Vector3.up * 0.5f, transform, target.transform)
+                || CapsuleRoom.WallBetween(transform.position + Vector3.up * 1.2f, to + Vector3.up * 1.2f, transform, target.transform))
+            {
+                Debug.Log($"[Carry] {Nick}: no room for the step to the body, lifting from here");
+                return;
+            }
             _approachFrom = transform.position;
             _approachFromRot = transform.rotation;
             _approachTo = new Vector3(pos.x, transform.position.y, pos.z);

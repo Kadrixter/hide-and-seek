@@ -307,6 +307,7 @@ namespace HideAndSeek.Game.Net
                 InputReader.CrouchToggleMode = LocalProfile.CrouchToggle;
             }
             if (_steps != null) _steps.LocalPlayer = true;
+            if (GetComponent<StuckGuard>() == null) gameObject.AddComponent<StuckGuard>(); // out of walls (2026-12-02)
             if (Flashlight != null) Flashlight.Toggled += on => FlashOn.Value = on;
             ViewModel = ViewModelBridge.Create(Camera != null ? Camera.transform : transform, SkinVar.Value, Nick);
             gameObject.AddComponent<LocalPlayerController>();
@@ -1306,6 +1307,10 @@ namespace HideAndSeek.Game.Net
             Character.SetFirstPersonMode(fp);
             Character.SetHeadHidden(!showAll && OwnBodyShown);
             _shoulderLamp?.SetFirstPerson(fp);
+            // Own lights skip the own body (SetupLocal). With the camera out of the eyes (emotes, cinematics) the body
+            // was drawn black in the dark garage while everybody else saw it lit by the same flashlight: a soft fill
+            // light for the own body only (the lamp itself would blow out the arms dancing right in front of it). 2026-12-02.
+            if (showAll && GetComponent<OwnBodyFill>() == null) gameObject.AddComponent<OwnBodyFill>();
         }
 
         [Rpc(SendTo.Everyone)]

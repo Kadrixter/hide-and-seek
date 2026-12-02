@@ -34,6 +34,10 @@ namespace HideAndSeek.Game.Voice
                 var mm = MatchManager.Instance;
                 if (mm == null || mm.RaceMode) return false;
                 var ph = mm.Phase.Value;
+                // 2026-12-02: also the minibus films - the lobby start film, the arrival on every map (school / mall
+                // walk-arounds run in the Seeking phase) and the outro in the lobby. The camera is on the film there,
+                // far from the bodies, so the 3D voice was quiet or cut by walls for most of the players.
+                if (mm.VanFilmHolds) return true;
                 return ph == MatchPhase.Ended || (ph == MatchPhase.Hiding && mm.IntroHoldsStart);
             }
         }

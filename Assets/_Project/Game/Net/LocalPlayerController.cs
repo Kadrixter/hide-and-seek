@@ -382,8 +382,15 @@ namespace HideAndSeek.Game.Net
                 else if (phase == MatchPhase.Lobby) GameHud.Toast("Nie masz latarki. Weź ją z pudełka przy lustrze (E).", 2.5f);
             }
 
-            // ---- seeker: flashlight focus with the mouse wheel
-            if (_p.IsSeeker && _p.Flashlight != null)
+            // ---- seeker (and everybody while walking around a map, 2026-12-02): flashlight focus with the mouse wheel
+            bool canFocus = _p.IsSeeker || (MatchManager.Instance != null && MatchManager.Instance.FreeRoam.Value && phase != MatchPhase.Lobby);
+            if (!canFocus && _focus > 0f && _p.Flashlight != null)
+            {
+                _focus = 0f; // a hider never keeps the focused beam from the walk-around
+                _p.Flashlight.SetFocus(0f);
+                _p.FlashFocus.Value = 0;
+            }
+            if (canFocus && _p.Flashlight != null)
             {
                 float wheel = KeyOrPad.ScrollY; // pad: L1 + D-pad up / down
                 if (Mathf.Abs(wheel) > 0.01f)
