@@ -282,7 +282,9 @@ namespace HideAndSeek.Map.Editor
             var t = p.Go.transform;
             t.SetPositionAndRotation(t.position + Vector3.down * (d * 0.5f), t.rotation * Quaternion.Euler(pitch, 0f, roll));
 
-            var rubber = _lib.Dusty(M("Rubber"), DustPreset.Heavy, p.Level);
+            // the cover uses the car's own tyre rubber (clean or as dusty as the car), not a fixed heavy dust
+            var tyreMat = p.Go.GetComponent<MeshRenderer>().sharedMaterials.FirstOrDefault(m => m != null && m.name.StartsWith("Rubber"));
+            var rubber = _lib.FlatTyre(tyreMat);
             var verts = new List<Vector3>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();

@@ -108,7 +108,7 @@ namespace HideAndSeek.Map.Editor
         }
 
         public static CarLoft Cabin(IList<CabinKey> keys, IEnumerable<float> breaks, float roofRound = 1f, float step = 0.03f,
-            float roofDip = 0f, float sideFullness = 0f)
+            float roofDip = 0f, float sideFullness = 0f, float frameH = 0f)
         {
             var k = keys.OrderBy(q => q.Z).ToArray();
             float[] xs = k.Select(q => q.Z).ToArray();
@@ -119,7 +119,7 @@ namespace HideAndSeek.Map.Editor
             {
                 float yB = F(q => q.YBelt, z), wB = F(q => q.WBelt, z), yR = Mathf.Max(F(q => q.YRoof, z), yB), wR = F(q => q.WRoof, z);
                 float h = yR - yB;
-                float seal = Mathf.Min(0.022f, h * 0.15f), frame = Mathf.Min(0.03f, h * 0.15f), edge = Mathf.Min(0.03f * roofRound, h * 0.12f);
+                float seal = Mathf.Min(0.022f, h * 0.15f), frame = frameH > 0f ? Mathf.Min(frameH, h * 0.25f) : Mathf.Min(0.03f, h * 0.15f), edge = Mathf.Min(0.03f * roofRound, h * 0.12f);
                 float wTop = wR + 0.012f * roofRound;
                 var p = new Vector2[8];
                 p[CBelt] = new Vector2(wB, yB);

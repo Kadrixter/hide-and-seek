@@ -45,6 +45,8 @@ namespace HideAndSeek.Map.Editor
         protected virtual float RoofRound => 1f;
         protected virtual float RoofDip => 0f;
         protected virtual float SideFullness => 0f;
+        /// <summary>Height of the band between the top of the side glass and the roof edge (0 = a thin frame).</summary>
+        protected virtual float CabinFrame => 0f;
         /// <summary>Lift of the deck line at 70 % width along z (soft bonnet creases); 0 = none.</summary>
         protected virtual float DeckRidge(float z) => 0f;
         /// <summary>Radius of a rolled lip round the wheel arches (0 = none).</summary>
@@ -111,7 +113,7 @@ namespace HideAndSeek.Map.Editor
             CKeys = CabinKeys();
             if (CKeys != null)
             {
-                Cabin = CarShapes.Cabin(CKeys, CabinBreaks, RoofRound, CabinStep, RoofDip, SideFullness);
+                Cabin = CarShapes.Cabin(CKeys, CabinBreaks, RoofRound, CabinStep, RoofDip, SideFullness, CabinFrame);
                 ShapeCabin();
                 Cabin.Emit(mb, (i, j) => CabinMat(i, Mid(Cabin, j)));
                 Cabin.Emit(mb, (i, j) => CabinInner(i, Mid(Cabin, j)), inner: true);

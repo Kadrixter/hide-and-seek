@@ -94,10 +94,13 @@ namespace HideAndSeek.Map.Editor
         protected override void BuildWheel(Vector3 c, float side) =>
             ParkedWheel.Build(Mb, c, side, TireR, TireW, RimR, RimKind, Lib[RimMaterial]);
 
-        private static BodyKey K(float z, float yBot, float wBot, float wMax, float yMax, float wSh, float ySh, float yTop,
+        protected static BodyKey K(float z, float yBot, float wBot, float wMax, float yMax, float wSh, float ySh, float yTop,
             float tub = 0f, float round = 0.55f) => new BodyKey(z, yBot, wBot, wMax, yMax, wSh, ySh, yTop, round, tub);
 
-        protected override BodyKey[] BodyKeys()
+        protected override BodyKey[] BodyKeys() => ParkedBodyKeys();
+
+        /// <summary>The shared body keys of the parked cars (models with their own shape start from these).</summary>
+        protected BodyKey[] ParkedBodyKeys()
         {
             float s = Sill, w = W, ym = Sill + 0.37f, bt = Sill + 0.29f;
             var k = new List<BodyKey>
@@ -141,7 +144,9 @@ namespace HideAndSeek.Map.Editor
             return outList.ToArray();
         }
 
-        protected override CabinKey[] CabinKeys()
+        protected override CabinKey[] CabinKeys() => ParkedCabinKeys();
+
+        protected CabinKey[] ParkedCabinKeys()
         {
             float wb = W - 0.085f, wr = wb - Tumble;
             var c = new List<CabinKey>
