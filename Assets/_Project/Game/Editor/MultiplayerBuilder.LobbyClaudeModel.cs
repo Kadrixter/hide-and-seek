@@ -4,11 +4,13 @@ namespace HideAndSeek.Game.Editor
 {
     /// <summary>
     /// Claude in the lobby corner: a blocky orange mascot (wide body, two tall black eyes, stub arms, four short legs),
-    /// about 0.9 m tall. Built as a rig of named pivots that <see cref="LobbyClaude"/> animates at runtime
+    /// about 0.84 m tall in model units, scaled by ClaudeScale. Built as a rig of named pivots that <see cref="LobbyClaude"/> animates at runtime
     /// (Rig = hop / turn, Body = breathing, ArmL / ArmR, Leg0-3, EyeL / EyeR = blinks).
     /// </summary>
     public static partial class MultiplayerBuilder
     {
+        /// <summary>2026-12-02: 1.5x smaller than the first model (about 0.56 m tall).</summary>
+        private const float ClaudeScale = 1f / 1.5f;
         private const float ClaudeLeg = 0.22f, ClaudeBodyW = 1.0f, ClaudeBodyH = 0.62f, ClaudeBodyD = 0.5f;
 
         private static void BuildLobbyClaude(Transform parent)
@@ -21,6 +23,7 @@ namespace HideAndSeek.Game.Editor
             root.SetParent(parent, false);
             root.position = LobbyLayout.Claude.pos;
             root.rotation = Quaternion.Euler(0f, LobbyLayout.Claude.yaw, 0f);
+            root.localScale = Vector3.one * ClaudeScale; // pivot at the floor: stays standing where it stood
 
             var rig = Pivot(root, "Rig", Vector3.zero);
 

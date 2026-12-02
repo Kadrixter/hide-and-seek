@@ -23,6 +23,14 @@ namespace HideAndSeek.Game.Editor
             RenderLobbyViews(dir);
         });
 
+        /// <summary>Rebuilds and saves only the lobby scene (used by LobbyMarkShots).</summary>
+        internal static void BuildLobbyForShots()
+        {
+            Directory.CreateDirectory(LobbyArtDir);
+            BuildLobbyScene();
+            AssetDatabase.SaveAssets();
+        }
+
         private static string CmdArg(string name)
         {
             var a = System.Environment.GetCommandLineArgs();

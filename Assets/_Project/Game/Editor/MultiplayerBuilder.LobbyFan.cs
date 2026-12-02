@@ -48,6 +48,8 @@ namespace HideAndSeek.Game.Editor
                 // paddle pitched 12 degrees
                 MeshObj("Paddle", arm, paddle, walnut, new Vector3(0f, -0.032f, 0.2f), Quaternion.Euler(0f, 0f, 12f));
             }
+            // LocalBox marks its boxes static: static batching would freeze the irons while the rest spins
+            foreach (var t in rotor.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
             // light kit under the motor (does not spin)
             var bowlMat = Emissive("LobbyFanBowl", new Color(1f, 0.93f, 0.8f), new Color(1f, 0.8f, 0.55f) * 1.3f);
             MeshObj("LightFitter", f, LatheSaved("FanFitter", new[] { new Vector2(0.07f, -0.035f), new Vector2(0.075f, -0.02f), new Vector2(0.07f, 0f) }, 32, false, false), Brass, new Vector3(0f, my - 0.145f, 0f));

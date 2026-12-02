@@ -37,7 +37,8 @@ namespace HideAndSeek.Game.Editor
             var pieces = new List<(GameObject go, int layer, MeshCollider col)>();
             foreach (var mf in t.GetComponentsInChildren<MeshFilter>())
             {
-                if (System.Array.IndexOf(FabricPieces, mf.gameObject.name) < 0 || mf.sharedMesh == null) continue;
+                bool blocker = mf.gameObject.name == "Piping"; // piping / buttons: a hole must not run under them
+                if ((!blocker && System.Array.IndexOf(FabricPieces, mf.gameObject.name) < 0) || mf.sharedMesh == null) continue;
                 var col = mf.gameObject.AddComponent<MeshCollider>();
                 col.sharedMesh = mf.sharedMesh;
                 pieces.Add((mf.gameObject, mf.gameObject.layer, col));
@@ -74,12 +75,15 @@ namespace HideAndSeek.Game.Editor
                 if (!Physics.Raycast(from, dir, out var hit, 6f, mask, QueryTriggerInteraction.Collide)) continue;
                 if (Vector3.Dot(hit.normal, -dir) < 0.35f) continue; // grazing
                 if (hit.point.y < t.position.y + 0.12f) continue;
+                if (hit.collider.gameObject.name == "Piping") continue;
+                float radius = R(sofa ? 0.04f : 0.032f, sofa ? 0.078f : 0.052f);
+                if (!HoleFits(hit, radius * 1.75f, mask)) continue; // the foam would hang over an edge / a seam
                 bool near = false;
                 foreach (var sp in spots) if ((sp - hit.point).sqrMagnitude < 0.2f * 0.2f) near = true;
                 if (near) continue;
                 spots.Add(hit.point);
                 rimMat ??= hit.collider.GetComponent<MeshRenderer>().sharedMaterial;
-                Hole(t, hit.point, hit.normal, R(sofa ? 0.04f : 0.032f, sofa ? 0.078f : 0.052f), rnd, mask, foam, foamTri, shadowV, shadowN, shadowTri, rimV, rimN, rimUv, rimTri);
+                Hole(t, hit.point, hit.normal, radius, rnd, mask, foam, foamTri, shadowV, shadowN, shadowTri, rimV, rimN, rimUv, rimTri);
                 made++;
             }
             foreach (var (go, layer, col) in pieces)
@@ -106,6 +110,29 @@ namespace HideAndSeek.Game.Editor
             rm.SetVertices(rimV); rm.SetNormals(rimN); rm.SetUVs(0, rimUv); rm.SetTriangles(rimTri, 0); rm.RecalculateBounds();
             Piece(t, "WearRim", rm, rimMat, key + "_Rim");
             Debug.Log($"[LobbySeats] {t.name} at {t.position}: {made} torn holes with foam");
+        }
+
+        /// <summary>
+        /// 2026-12-02: a tear only where the fabric round it is one smooth surface: rays round the spot (out to the
+        /// widest frayed rim) must land on the same piece, at about the same depth, facing the same way. Before this a
+        /// tear on a cushion edge had its foam projected past the edge, so it stuck out of the sofa.
+        /// </summary>
+        private static bool HoleFits(RaycastHit hit, float reach, int mask)
+        {
+            Vector3 nrm = hit.normal;
+            Vector3 tx = Vector3.Cross(nrm, Mathf.Abs(nrm.y) < 0.9f ? Vector3.up : Vector3.forward).normalized;
+            Vector3 ty = Vector3.Cross(nrm, tx);
+            for (int i = 0; i < 16; i++)
+            {
+                float a = i / 16f * Mathf.PI * 2f;
+                foreach (float k in new[] { 0.5f, 1f })
+                {
+                    Vector3 o = hit.point + (tx * Mathf.Cos(a) + ty * Mathf.Sin(a)) * reach * k;
+                    if (!Physics.Raycast(o + nrm * 0.06f, -nrm, out var h, 0.14f, mask, QueryTriggerInteraction.Collide)) return false;
+                    if (h.collider != hit.collider || Vector3.Dot(h.normal, nrm) < 0.8f || Mathf.Abs(h.distance - 0.06f) > 0.02f) return false;
+                }
+            }
+            return true;
         }
 
         /// <summary>Every triangle faces the way its vertex normals point (the rings are built in either order).</summary>
