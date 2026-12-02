@@ -9,7 +9,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
     public static class PanCards
     {
         public const int Count = 24, NineHearts = 0, AllMask = (1 << Count) - 1;
-        static readonly string[] RankNames = { "9", "10", "W", "D", "K", "A" };
+        static readonly string[] RankNames = { "9", "10", "J", "D", "K", "A" }; // J = jopek
         static readonly string[] SuitNames = { "kier", "karo", "trefl", "pik" };
 
         public static int Rank(int card) => card >> 2;

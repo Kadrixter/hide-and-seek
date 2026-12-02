@@ -4,7 +4,9 @@ using UnityEngine;
 namespace HideAndSeek.Game.MiniGames.Pan
 {
     /// <summary>
-    /// The cards' look, made once at runtime: one atlas texture (5 x 5 tiles: the 24 faces, then the back) painted
+    /// The cards' look: one atlas texture (5 x 5 tiles: the 24 faces, then the back). Since 2026-12-02 the "Krolewski"
+    /// deck (ivory + gold, black faces, J = jopek) from Resources/PanCards.png (generator: Source~/pan_cards_gen.py,
+    /// rounded corners in alpha -> cutout material). Fallback if the PNG is missing: the old deck painted
     /// with <see cref="TextureBaker"/> - rank in the corners, suit pips drawn from circles and triangles (no font
     /// glyphs needed), face cards in a coloured frame; the back is dark red with a white frame and a diamond lattice.
     /// Two-sided card meshes (face + back from the same atlas, so one material draws every card) and UV rects for the
@@ -21,7 +23,14 @@ namespace HideAndSeek.Game.MiniGames.Pan
         static readonly Dictionary<int, Mesh> Meshes = new();
         static readonly Color Red = new(0.78f, 0.08f, 0.1f), Black = new(0.08f, 0.08f, 0.1f), Paper = new(0.97f, 0.96f, 0.92f);
 
-        public static Texture2D Atlas => _atlas != null ? _atlas : (_atlas = Bake());
+        public static Texture2D Atlas => _atlas != null ? _atlas : (_atlas = Load() ?? Bake());
+
+        static Texture2D Load()
+        {
+            var t = Resources.Load<Texture2D>("PanCards");
+            if (t == null) Debug.LogWarning("[Pan] Resources/PanCards.png missing - baking the old deck");
+            return t;
+        }
 
         /// <summary>UV rect of a tile (card id 0..23, or <see cref="Back"/>).</summary>
         public static Rect Uv(int tile)
@@ -168,10 +177,18 @@ namespace HideAndSeek.Game.MiniGames.Pan
             return m;
         }
 
-        /// <summary>Card material: the atlas, a touch of emission so the faces stay readable in the dim garage.</summary>
+        /// <summary>
+        /// Card material: the atlas, a touch of emission so the faces stay readable in the dim garage; alpha cutout
+        /// for the rounded corners (Standard "Cutout" mode).
+        /// </summary>
         public static Material CardMaterial(TableKit kit)
         {
             var m = kit.Mat(Color.white, 0f, 0.35f, Atlas);
+            m.SetFloat("_Mode", 1f);
+            m.SetFloat("_Cutoff", 0.5f);
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor", new Color(0.16f, 0.16f, 0.15f));
             m.SetTexture("_EmissionMap", Atlas);
