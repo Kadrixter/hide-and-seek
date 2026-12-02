@@ -66,6 +66,8 @@ namespace HideAndSeek.Game.Net
         CamSwitch,      // E at a security room's camera power switch
         LobbyPhone,     // E at the rotary phone by the lobby exit door (LocalPlayerController.LobbyPhone.cs)
         JoinDance,      // E near a player doing a group emote: join it (LocalPlayerController.GroupDance.cs)
+        CartRide,       // E at a free shopping cart's basket: sit in it (LocalPlayerController.Cart.cs)
+        CartPush,       // E at a shopping cart's handle from behind: push it
     }
 
     /// <summary>
@@ -305,7 +307,7 @@ namespace HideAndSeek.Game.Net
             bool poseWheel = PoseWheel.IsOpen || EmoteWheel.IsOpen; // K wheels: the mouse points at a slice instead of turning the head
             _p.Motor.LookEnabled = !locked && !arcade && !rc && !poseWheel && !collapsed && !_p.EmoteViewActive;
             var cc = _p.GetComponent<CharacterController>();
-            bool ccOn = !dead && _p.Seat.Value < 0 && !_p.BodyCarriedNow && SecurityChairDriver.LocalChair < 0;
+            bool ccOn = !dead && _p.Seat.Value < 0 && !_p.BodyCarriedNow && SecurityChairDriver.LocalChair < 0 && ShoppingCart.LocalRide == null;
             if (cc != null && cc.enabled != ccOn) cc.enabled = ccOn;
             if (_p.Flashlight != null)
             {
@@ -339,6 +341,7 @@ namespace HideAndSeek.Game.Net
                 return;
             }
             if (KartTick(kb)) { CancelHold(); return; } // lobby go-kart: driving owns the input (LocalPlayerController.Kart.cs)
+            if (CartTick(kb)) { CancelHold(); return; } // sitting in a shopping cart (LocalPlayerController.Cart.cs)
 
             // ---- lobby toy bricks: while building the mouse / E / 1-5 belong to the bricks.
             if (phase != MatchPhase.Lobby && LobbyBricks.Building) LobbyBricks.StopBuilding();
@@ -898,6 +901,8 @@ namespace HideAndSeek.Game.Net
             if (TryKartPrompt(eye, fwd, phase, out var kaPos, out var kaText, out float kaD)) Offer(PromptKind.Kart, kaPos, kaText, kaD); // lobby go-kart
             if (phase == MatchPhase.Lobby && TryArcLinkPrompt(eye, fwd, out var alPos, out var alText, out float alD)) Offer(PromptKind.ArcLink, alPos, alText, alD); // KABELKI cabinet
 
+            if (TryCartPrompt(eye, fwd, phase, out var crKind, out var crPos, out var crText, out float crD)) Offer(crKind, crPos, crText, crD); // shopping carts
+
             // Toy slime blasters (hiders): MatchManager.ToyGuns.
             if ((phase == MatchPhase.Seeking || phase == MatchPhase.Hiding) && _p.IsAliveHider && MatchManager.Instance != null &&
                 MatchManager.Instance.TryToyGunPrompt(eye, fwd, _p, out int toyId, out var toyPos, out string toyText, out float toyD) && toyD < best)
@@ -1231,6 +1236,10 @@ namespace HideAndSeek.Game.Net
                 case PromptKind.FuseRemove:
                     FusePromptE((KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) || TestPressE);
                     TestPressE = false;
+                    break;
+                case PromptKind.CartRide:
+                case PromptKind.CartPush:
+                    if ((KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) || TestCartE) { TestCartE = false; CartPromptE(Prompt); }
                     break;
                 case PromptKind.Kart:
                     if ((KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) || TestKartE) { TestKartE = false; KartPromptE(); }

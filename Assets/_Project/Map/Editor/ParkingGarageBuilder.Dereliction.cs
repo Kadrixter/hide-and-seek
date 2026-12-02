@@ -46,6 +46,9 @@ namespace HideAndSeek.Map.Editor
             var dripGo = new GameObject("CeilingDrips");
             dripGo.transform.SetParent(_root, false);
             int carts = 0, spalls = 0;
+            // Shopping carts are runtime entities now (Game/Cart, MatchManager.Carts): only their spots are left here.
+            _cartSpots = new GameObject("CartSpots").transform;
+            _cartSpots.SetParent(_root, false);
             for (int lv = 0; lv < Levels; lv++)
             {
                 string t = Tag(lv);
@@ -306,17 +309,15 @@ namespace HideAndSeek.Map.Editor
             float Rn(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
 
             int carts = 0;
-            // shopping cart: the box covers the upright and the tipped footprint
-            if (Take(new Vector3(0.75f, 0.5f, 0.75f), out var cp, out var cb))
+            // Shopping carts (2.12): a spot marker each (the cart itself is spawned by the server at runtime, it can be
+            // pushed and ridden - Game/Cart). The box covers a standing cart turned any way.
+            for (int k = 0; k < CartsPerLevel; k++)
             {
+                if (!Take(new Vector3(0.75f, 0.55f, 0.75f), out var cp, out var cb)) break;
                 float yaw = Quaternion.LookRotation(cb.Inward).eulerAngles.y + Rn(-35f, 35f);
-                bool tipped = lv == 2;
-                var go = PlaceProp(ShoppingCart(), $"ShoppingCart_{Tag(lv)}", _tPropsLv[lv], cp, yaw);
-                if (tipped)
-                {
-                    var rot = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, 90f);
-                    go.transform.SetPositionAndRotation(cp + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0.5f, 0.3f, 0f), rot);
-                }
+                var spot = new GameObject($"CartSpot_{Tag(lv)}_{k + 1}").transform;
+                spot.SetParent(_cartSpots, false);
+                spot.SetPositionAndRotation(cp, Quaternion.Euler(0f, yaw, 0f));
                 carts++;
             }
             // two knocked-over cones (no collider: a player kicks through them rather than snagging)
@@ -429,50 +430,8 @@ namespace HideAndSeek.Map.Editor
                 new Vector3(dir.z, 0f, -dir.x) + Vector3.forward * 0.01f, 0.55f, 0.45f, M("Glass_Shards"));
         }
 
-        /// <summary>Old wire shopping cart, length along Z (handle at -Z), pivot on the floor; one box collider.</summary>
-        private PropMesh ShoppingCart() => _props.Get("ShoppingCart", (mb, pm) =>
-        {
-            var steel = M("Metal_Steel");
-            var mesh = M("Wire_Mesh");
-            var black = M("Plastic_Black");
-            // castors
-            foreach (float x in new[] { -0.2f, 0.2f })
-                foreach (float z in new[] { -0.32f, 0.36f })
-                {
-                    mb.Cylinder(new Vector3(x - 0.015f, 0.05f, z), new Vector3(x + 0.015f, 0.05f, z), 0.05f, 10, black);
-                    mb.Box(new Vector3(x, 0.105f, z), new Vector3(0.05f, 0.03f, 0.06f), steel);
-                }
-            // chassis rails and legs
-            foreach (float x in new[] { -0.2f, 0.2f })
-            {
-                mb.Cylinder(new Vector3(x, 0.13f, -0.4f), new Vector3(x, 0.13f, 0.42f), 0.012f, 6, steel);
-                mb.Cylinder(new Vector3(x, 0.13f, -0.4f), new Vector3(x * 1.3f, 0.46f, -0.42f), 0.012f, 6, steel, false);
-                mb.Cylinder(new Vector3(x, 0.13f, 0.4f), new Vector3(x, 0.5f, 0.4f), 0.012f, 6, steel, false);
-            }
-            mb.Cylinder(new Vector3(-0.2f, 0.13f, 0.42f), new Vector3(0.2f, 0.13f, 0.42f), 0.012f, 6, steel);
-            // basket: wider and lower at the back
-            Vector3 bbl = new Vector3(-0.26f, 0.46f, -0.42f), bbr = new Vector3(0.26f, 0.46f, -0.42f);
-            Vector3 btl = new Vector3(-0.28f, 0.96f, -0.44f), btr = new Vector3(0.28f, 0.96f, -0.44f);
-            Vector3 fbl = new Vector3(-0.2f, 0.5f, 0.42f), fbr = new Vector3(0.2f, 0.5f, 0.42f);
-            Vector3 ftl = new Vector3(-0.24f, 0.96f, 0.46f), ftr = new Vector3(0.24f, 0.96f, 0.46f);
-            void Panel(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
-            {
-                var n = Vector3.Cross(b - a, d - a).normalized;
-                mb.Quad(a, b, c, d, n, n, n, n, mesh);
-                mb.Quad(a, b, c, d, -n, -n, -n, -n, mesh);
-            }
-            Panel(bbl, bbr, fbr, fbl);  // bottom
-            Panel(bbl, fbl, ftl, btl);  // left
-            Panel(bbr, fbr, ftr, btr);  // right
-            Panel(fbl, fbr, ftr, ftl);  // front
-            Panel(bbl, bbr, btr, btl);  // back (the flap)
-            foreach (var (a, b) in new[] { (btl, btr), (btr, ftr), (ftr, ftl), (ftl, btl), (bbl, fbl), (bbr, fbr), (fbl, fbr), (bbl, bbr), (bbl, btl), (bbr, btr), (fbl, ftl), (fbr, ftr) })
-                mb.Cylinder(a, b, 0.008f, 5, steel, false);
-            // handle with its red plastic grip
-            mb.Cylinder(btl, new Vector3(-0.28f, 1.0f, -0.55f), 0.01f, 6, steel, false);
-            mb.Cylinder(btr, new Vector3(0.28f, 1.0f, -0.55f), 0.01f, 6, steel, false);
-            mb.Cylinder(new Vector3(-0.29f, 1.0f, -0.55f), new Vector3(0.29f, 1.0f, -0.55f), 0.016f, 8, M("PM_Red"));
-            pm.Colliders.Add(new Bounds(new Vector3(0f, 0.52f, -0.04f), new Vector3(0.6f, 1.0f, 1.04f)));
-        });
+        /// <summary>Shopping cart spots per level and their parent (found by name at runtime: "CartSpots").</summary>
+        private const int CartsPerLevel = 3;
+        private Transform _cartSpots;
     }
 }

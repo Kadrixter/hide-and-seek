@@ -101,6 +101,7 @@ namespace HideAndSeek.Game.Net
             InitRods();
             InitDrops();
             InitToyGuns();
+            InitCarts(); // shopping carts on the garage map (MatchManager.Carts.cs)
             InitPhones();
             InitExtinguishers();
         }
@@ -525,6 +526,7 @@ namespace HideAndSeek.Game.Net
             Step(_stepLegs ??= UpdateLegs, "legs");
             Step(_stepFlashBox ??= UpdateFlashBox, "flash box");
             Step(_stepToyGuns ??= UpdateToyGuns, "toy guns");
+            Step(_stepCarts ??= UpdateCarts, "carts"); // shopping carts (MatchManager.Carts.cs)
             Step(_stepRcWire ??= UpdateRcWire, "rc wire"); // fence wire / RC antenna upgrade (MatchManager.RcWire.cs)
             Step(_stepCarBatteries ??= UpdateCarBatteries, "car batteries"); // bonnets, batteries, camera power (MatchManager.CarBatteries.cs / CamPower.cs)
             Step(_stepFuses ??= UpdateFuses, "fuses"); // escape objective: fuses and fuse boxes (MatchManager.Fuses.cs)
