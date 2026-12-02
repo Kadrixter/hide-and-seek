@@ -39,6 +39,13 @@ namespace HideAndSeek.Game.Net
                 Vector3 d = Quaternion.Euler(0f, k * 15f, 0f) * Vector3.forward;
                 if (!Physics.Raycast(from + Vector3.up, d, out var h, 9f, BodyRoom.Mask, QueryTriggerInteraction.Ignore)) continue;
                 if (Mathf.Abs(h.normal.y) > 0.3f || h.collider.GetComponentInParent<NetPlayer>() != null) continue;
+                // a real wall, not a column / pipe: rays 0.7 m to both sides hit the same plane
+                Vector3 sd = Vector3.Cross(Vector3.up, d).normalized * 0.7f;
+                bool wide = true;
+                foreach (float sg in new[] { -1f, 1f })
+                    if (!Physics.Raycast(from + Vector3.up + sd * sg, d, out var hs, 10f, BodyRoom.Mask, QueryTriggerInteraction.Ignore) || Mathf.Abs(hs.distance - h.distance) > 0.25f)
+                        wide = false;
+                if (!wide) continue;
                 Vector3 back = h.point + d * 1.2f;
                 if (!Physics.Raycast(back, -d, out var h2, 1.2f, BodyRoom.Mask, QueryTriggerInteraction.Ignore)) continue;
                 float thick = 1.2f - h2.distance;
@@ -174,7 +181,7 @@ namespace HideAndSeek.Game.Net
                 bool started = me.StartSoloEmote(EmoteId.DanceDisco);
                 yield return new WaitForSeconds(2.2f);
                 var fill = me.GetComponentInChildren<OwnBodyFill>(true);
-                Light fl = fill != null ? fill.GetComponentInChildren<Light>(true) : null;
+                Light fl = fill != null ? fill.Light : null;
                 int bit = 1 << PlayerAvatarBinder.LocalBodyLayer;
                 bool lit = fl != null && fl.enabled && fl.intensity > 0.5f && (fl.cullingMask & bit) != 0;
                 bool lampClean = lamp == null || (lamp.cullingMask & bit) == 0;

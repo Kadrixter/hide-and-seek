@@ -17,6 +17,9 @@ namespace HideAndSeek.Game.Net
         private Light _light;
         private float _k;
 
+        /// <summary>The fill light (tests).</summary>
+        public Light Light => _light;
+
         private void Awake()
         {
             _p = GetComponent<NetPlayer>();
@@ -42,6 +45,8 @@ namespace HideAndSeek.Game.Net
             float want = outOfEyes ? (lamp ? 1f : 0.35f) : 0f;
             _k = Mathf.MoveTowards(_k, want, Time.deltaTime * 3f);
             _light.enabled = _k > 0.01f;
+            // LevelLighting (LateUpdate, order 0) adds the level bits to every light it finds - this one stays on the body.
+            _light.cullingMask = 1 << PlayerAvatarBinder.LocalBodyLayer;
             if (!_light.enabled) return;
             var cam = _p.Camera != null ? _p.Camera.transform : null;
             Vector3 at = cam != null ? cam.position : transform.position + Vector3.up * 1.6f;
