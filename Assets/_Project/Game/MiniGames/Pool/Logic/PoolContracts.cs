@@ -48,6 +48,12 @@ namespace HideAndSeek.Game.MiniGames.Pool
         public const float FrameDt = 1f / 60f;
         /// <summary>Ball centres per frame (16 each, pocketed balls keep their last spot on the cloth).</summary>
         public readonly List<Vector2[]> Frames = new();
+        /// <summary>
+        /// Spin of every ball per frame (same count as <see cref="Frames"/>): x, y = rolling velocity of the ball's
+        /// surface (m/s, equal to the velocity when it rolls), z = side spin (rad/s, + = counter-clockwise from above).
+        /// The view turns the balls by it, so sliding, draw and english show on the ball.
+        /// </summary>
+        public readonly List<Vector3[]> Spins = new();
         /// <summary>Pocketed-mask per frame (bit i = ball i is down).</summary>
         public readonly List<ushort> DownMask = new();
         public readonly List<PoolEvent> Events = new();

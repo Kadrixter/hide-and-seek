@@ -41,6 +41,8 @@ namespace HideAndSeek.Game.MiniGames.Pool
         public bool BallInHand, Kitchen;
         /// <summary>The next shot is the break.</summary>
         public bool Break;
+        /// <summary>"Wspomaganie": the shooters see the aim guide (lines, ghost ball). Picked at the table between games.</summary>
+        public bool Assist = true;
         /// <summary>Winner team (255 = none) and <see cref="EndReason"/> of the last game.</summary>
         public byte Winner = 255, EndReason;
         /// <summary>Games won by team A / B with the current line-up.</summary>
@@ -221,6 +223,7 @@ namespace HideAndSeek.Game.MiniGames.Pool
             BallInHand = o.BallInHand;
             Kitchen = o.Kitchen;
             Break = o.Break;
+            Assist = o.Assist;
             Winner = o.Winner;
             EndReason = o.EndReason;
             WinsA = o.WinsA;

@@ -22,6 +22,8 @@ namespace HideAndSeek.Game
         private ArcadeGame Game => ArcadeState.Of(cab);
 
         private Texture2D _tex;
+        /// <summary>The 256x192 screen texture (tests save it).</summary>
+        public Texture2D ScreenTexture => _tex;
         private readonly SnakeScreen _screen = new();
         private readonly SnakeAttract _attract = new();
         private readonly SnakeView _live = new();
@@ -63,7 +65,8 @@ namespace HideAndSeek.Game
             if (!live) _attract.Tick(Time.deltaTime);
             if (cab == 0) SnakeSounds.Tick();
             _redraw += Time.deltaTime;
-            if (_redraw >= 1f / 30f)
+            // 60 fps while somebody plays, so the gliding snake moves pixel by pixel; the demo is fine at 30.
+            if (_redraw >= (live ? 1f / 60f : 1f / 30f))
             {
                 _redraw = 0f;
                 _screen.Draw(live ? FillLive() : AttractView(), Time.time);
@@ -93,6 +96,8 @@ namespace HideAndSeek.Game
             var g = Game;
             v.Body.Clear();
             v.Body.AddRange(g.Body);
+            v.Progress = g.StepProgress;
+            v.TailFrom = g.TailFrom;
             v.Food = g.Food;
             v.HasBonus = g.HasBonus;
             v.Bonus = g.Bonus;

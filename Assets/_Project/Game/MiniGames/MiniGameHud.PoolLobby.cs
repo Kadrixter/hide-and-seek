@@ -18,8 +18,8 @@ namespace HideAndSeek.Game.MiniGames
         Text _lobbyTitle, _lobbyStatus;
         readonly Button[] _slotBtn = new Button[4];
         readonly Text[] _slotText = new Text[4];
-        Button _readyBtn, _leaveBtn;
-        Text _readyText;
+        Button _readyBtn, _leaveBtn, _assistBtn;
+        Text _readyText, _assistText;
 
         /// <summary>The join panel is up (tests).</summary>
         public static bool PoolLobbyShown { get; private set; }
@@ -31,7 +31,7 @@ namespace HideAndSeek.Game.MiniGames
         {
             var h = _lobbyHud;
             if (h == null || h._lobby == null || !h._lobby.activeInHierarchy) return false;
-            Button b = what == "ready" ? h._readyBtn : what == "leave" ? h._leaveBtn
+            Button b = what == "ready" ? h._readyBtn : what == "leave" ? h._leaveBtn : what == "assist" ? h._assistBtn
                 : what.StartsWith("place") && int.TryParse(what.Substring(5), out int p) && p >= 0 && p < 4 ? h._slotBtn[p] : null;
             if (b == null || !b.interactable) return false;
             b.onClick.Invoke();
@@ -43,7 +43,7 @@ namespace HideAndSeek.Game.MiniGames
             UiKit.EnsureEventSystem();
             _lobbyHud = this;
             var panel = UiStyle.Panel("PoolLobby", root, new Color(0.05f, 0.055f, 0.06f, 0.9f));
-            panel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(660, 300));
+            panel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(660, 350));
             _lobby = panel.gameObject;
             _lobbyTitle = UiKit.Label("Title", panel.transform, "", 26, TextAnchor.MiddleCenter, UiKit.Text, FontStyle.Bold);
             _lobbyTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(-30, 36));
@@ -63,6 +63,10 @@ namespace HideAndSeek.Game.MiniGames
             }
             _lobbyStatus = UiKit.Label("Status", panel.transform, "", 20, TextAnchor.MiddleCenter, UiKit.TextDim);
             _lobbyStatus.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 66), new Vector2(-30, 28));
+            // "Wspomaganie": aim guide lines for this table's next game (shared, any seated player switches it).
+            _assistBtn = UiKit.BoxButton("Assist", panel.transform, "", ClickAssist, 21);
+            ((RectTransform)_assistBtn.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 104), new Vector2(420, 44));
+            _assistText = _assistBtn.GetComponentInChildren<Text>();
             _readyBtn = UiKit.BoxButton("Ready", panel.transform, "Gotowy", ClickReady, 24);
             ((RectTransform)_readyBtn.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-100, 12), new Vector2(220, 48));
             _readyText = _readyBtn.GetComponentInChildren<Text>();
@@ -78,6 +82,13 @@ namespace HideAndSeek.Game.MiniGames
             var me = NetPlayer.Local;
             if (me == null || _lobbyTable == null || _lobbyTable.SeatPlayer(place) != PoolState.Nobody) return;
             me.MiniSitRpc(MatchManager.GamePool, (byte)place);
+        }
+
+        void ClickAssist()
+        {
+            var me = NetPlayer.Local;
+            if (me == null || _lobbyTable == null || _lobbyTable.LocalSeat < 0) return;
+            me.PoolAssistRpc(!_lobbyTable.State.Assist);
         }
 
         void ClickReady()
@@ -110,6 +121,8 @@ namespace HideAndSeek.Game.MiniGames
                 _slotText[p].color = id == PoolState.Nobody ? UiKit.TextDim : ready ? Good : UiKit.Text;
                 _slotBtn[p].interactable = id == PoolState.Nobody;
             }
+            _assistText.text = s.Assist ? "Wspomaganie: WŁĄCZONE" : "Wspomaganie: WYŁĄCZONE";
+            _assistText.color = s.Assist ? Good : UiKit.TextDim;
             bool meReady = place >= 0 && (s.Ready & (1 << place)) != 0;
             _readyText.text = meReady ? "Nie gotowy" : s.Phase == PoolState.Over ? "Gotowy - rewanż" : "Gotowy";
             bool solo = s.Members(0) == 0 || s.Members(1) == 0;

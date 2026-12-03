@@ -121,6 +121,7 @@ namespace HideAndSeek.Game
             yield return new WaitForSeconds(0.4f);
 
             mm.ServerArcadeDir(me, 1);
+            StartCoroutine(Glide());
             yield return Play(mm, me, other, 42f);
 
             // Crash on purpose for the GAME OVER screen.

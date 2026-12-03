@@ -52,6 +52,18 @@ namespace HideAndSeek.Game.MiniGames
             {
                 for (float w = 0f; w < 40f && pool.State.Seated < expect; w += Time.deltaTime) yield return null;
                 Log($"lobby: seated {pool.State.Seated} of {expect}, panel shown {MiniGameHud.PoolLobbyShown} => {(pool.State.Seated >= expect && MiniGameHud.PoolLobbyShown ? "OK" : "FAIL")}");
+                if (place == 0)
+                {
+                    // "Wspomaganie" (2026-12-03): off and on again from the panel, synced through the state.
+                    bool off = MiniGameHud.TestClick("assist");
+                    yield return new WaitForSeconds(0.5f);
+                    bool wasOff = !pool.State.Assist;
+                    Shot(Prefix() + "01_assist_off");
+                    bool on = MiniGameHud.TestClick("assist");
+                    yield return new WaitForSeconds(0.5f);
+                    Log($"assist toggle: clicked {off}/{on}, off {wasOff}, on again {pool.State.Assist} => {(off && on && wasOff && pool.State.Assist ? "OK" : "FAIL")}");
+                }
+                else yield return new WaitForSeconds(1.5f); // after the host's assist toggles (they take everybody's "Gotowy" back)
                 yield return new WaitForSeconds(0.6f + place * 0.5f);
                 Shot(Prefix() + "01_lobby");
                 Log($"before my ready: phase={pool.State.Phase} ready={pool.State.Ready} => {(pool.State.Phase == PoolState.Waiting ? "OK" : "FAIL")}");

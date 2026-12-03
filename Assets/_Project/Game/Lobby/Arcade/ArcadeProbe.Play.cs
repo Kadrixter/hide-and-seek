@@ -6,6 +6,29 @@ namespace HideAndSeek.Game
 {
     public sealed partial class ArcadeProbe
     {
+        /// <summary>
+        /// Smooth snake (2026-12-03): for 1 s while playing, the step progress must take in-between values (the head
+        /// glides between cells), and a few consecutive screen textures are saved as glide_N.png.
+        /// </summary>
+        private IEnumerator Glide()
+        {
+            yield return new WaitForSeconds(2f);
+            var g = ArcadeState.Cab[0];
+            int mid = 0, frames = 0, saved = 0;
+            float t0 = Time.time;
+            while (Time.time - t0 < 1f)
+            {
+                float k = g.StepProgress;
+                frames++;
+                if (g.State == ArcadeState.Playing && k > 0.15f && k < 0.85f) mid++;
+                var tex = LobbyArcade.Instance != null ? LobbyArcade.Instance.ScreenTexture : null;
+                if (_dir != null && tex != null && saved < 8 && frames % 2 == 0)
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(_dir, $"glide_{saved++}.png"), tex.EncodeToPNG());
+                yield return null;
+            }
+            Log($"glide: {mid}/{frames} frames between cells, level {g.Level} -> {(mid * 3 > frames ? "OK" : "FAIL")}");
+        }
+
         /// <summary>Autopilot game: turn buffer check, periodic screenshots, occluder check while the client stands in view.</summary>
         private IEnumerator Play(MatchManager mm, NetPlayer me, NetPlayer other, float seconds)
         {

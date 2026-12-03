@@ -50,9 +50,14 @@ namespace HideAndSeek.Game.MiniGames.Pool
             }
         }
 
+        /// <summary>Cushion nose above the ball centre: sin of the contact angle (nose 36.3 mm, ball centre 28.6 mm over the cloth).</summary>
+        const float NoseSin = (PoolDims.NoseH - R) / R;
+
         /// <summary>
         /// Ball i hits a cushion / jaw with normal n (towards the ball): speed-dependent restitution along n, cushion
-        /// friction along it (side spin turns into a sideways kick), the rolling spin into the cushion is absorbed.
+        /// friction along it (side spin turns into a sideways kick). The nose touches the ball above its centre, so the
+        /// impulse also turns the ball: follow into the cushion is mostly taken out and a stun ball comes off with a
+        /// little roll (never more than its rebound speed) - a rolling ball now leaves the cushion at ~0.6 of its speed.
         /// </summary>
         void Bounce(int i, Vector2 n, bool jaw, float te)
         {
@@ -65,7 +70,9 @@ namespace HideAndSeek.Game.MiniGames.Pool
             float jt = Mathf.Clamp(slip / 3.5f, -MuCushion * jn, MuCushion * jn);
             v[i] += n * jn - t * jt;
             wz[i] += 2.5f * jt / R;
-            w[i] -= n * Vector2.Dot(w[i], n);
+            float wn = Vector2.Dot(w[i], n), vout = Vector2.Dot(v[i], n);
+            float wn2 = Mathf.Min(wn + 2.5f * NoseSin * jn, Mathf.Max(0f, vout));
+            w[i] += n * (wn2 - wn);
             railed[i] = true;
             if (res.FirstHit >= 0) res.RailAfterContact = true;
             if (vin >= SoundMin && te - lastRail[i] >= SoundGap)

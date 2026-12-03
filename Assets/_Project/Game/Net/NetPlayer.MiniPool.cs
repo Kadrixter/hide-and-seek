@@ -11,5 +11,9 @@ namespace HideAndSeek.Game.Net
         [Rpc(SendTo.Server)]
         public void PoolShotRpc(float angle, float power, float spinX, float spinY, float cueX, float cueZ) =>
             MatchManager.Instance?.ServerPoolShot(this, new PoolShot(angle, power, spinX, spinY), new Vector2(cueX, cueZ));
+
+        /// <summary>"Wspomaganie" (aim guide) on / off for the next game - between games, by any seated player.</summary>
+        [Rpc(SendTo.Server)]
+        public void PoolAssistRpc(bool on) => MatchManager.Instance?.ServerPoolAssist(this, on);
     }
 }

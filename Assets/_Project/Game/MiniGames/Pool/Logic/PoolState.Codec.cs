@@ -37,7 +37,7 @@ namespace HideAndSeek.Game.MiniGames.Pool
             sb.Append(Tag).Append('|').Append(Inv(Phase)).Append('|').Append(Id(A)).Append('|').Append(Id(B)).Append('|')
                 .Append(Id(A2)).Append('|').Append(Id(B2)).Append('|')
                 .Append(Inv(Turn)).Append('|').Append(Inv(Up)).Append('|').Append(Inv(Groups)).Append('|')
-                .Append(Inv((BallInHand ? 1 : 0) | (Kitchen ? 2 : 0) | (Break ? 4 : 0))).Append('|')
+                .Append(Inv((BallInHand ? 1 : 0) | (Kitchen ? 2 : 0) | (Break ? 4 : 0) | (Assist ? 0 : 8))).Append('|')
                 .Append(Inv(Winner)).Append('|').Append(Inv(EndReason)).Append('|').Append(Inv(WinsA)).Append('|')
                 .Append(Inv(WinsB)).Append('|').Append(Inv(Round)).Append('|').Append(Inv(ShotNo)).Append('|')
                 .Append(Inv(Ready)).Append('|').Append(Down.ToString("X", CultureInfo.InvariantCulture)).Append('|');
@@ -99,7 +99,7 @@ namespace HideAndSeek.Game.MiniGames.Pool
             if (f.Length != Fields || f[0] != Tag) return false;
             if (!Byte(f[1], 2, out byte phase) || !Ulong(f[2], out ulong a) || !Ulong(f[3], out ulong b)) return false;
             if (!Ulong(f[4], out ulong a2) || !Ulong(f[5], out ulong b2)) return false;
-            if (!Byte(f[6], 1, out byte turn) || !Byte(f[7], 3, out byte up) || !Byte(f[8], 2, out byte groups) || !Byte(f[9], 7, out byte flags)) return false;
+            if (!Byte(f[6], 1, out byte turn) || !Byte(f[7], 3, out byte up) || !Byte(f[8], 2, out byte groups) || !Byte(f[9], 15, out byte flags)) return false;
             if (!Byte(f[10], 255, out byte winner) || (winner > 1 && winner != 255)) return false;
             if (!Byte(f[11], EndLeft, out byte end) || !Byte(f[12], 255, out byte winsA) || !Byte(f[13], 255, out byte winsB)) return false;
             if (!int.TryParse(f[14], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int round)) return false;
@@ -135,6 +135,7 @@ namespace HideAndSeek.Game.MiniGames.Pool
             into.BallInHand = (flags & 1) != 0;
             into.Kitchen = (flags & 2) != 0;
             into.Break = (flags & 4) != 0;
+            into.Assist = (flags & 8) == 0;
             into.Winner = winner;
             into.EndReason = end;
             into.WinsA = winsA;

@@ -44,6 +44,7 @@ namespace HideAndSeek.Game.Editor
             Breaks();
             RandomShots();
             StraightPots();
+            PocketLips();
             Determinism();
             Codec();
             Rules();
@@ -258,6 +259,7 @@ namespace HideAndSeek.Game.Editor
                 s.BallInHand = k % 2 == 0;
                 s.Kitchen = k % 4 == 0;
                 s.Break = k % 3 == 0;
+                s.Assist = k % 5 != 2;
                 s.Winner = k % 7 == 0 ? (byte)1 : (byte)255;
                 s.EndReason = (byte)(k % 5);
                 s.WinsA = (byte)(k % 256);
@@ -274,7 +276,7 @@ namespace HideAndSeek.Game.Editor
                 maxBytes = Math.Max(maxBytes, bytes);
                 var o = new PoolState();
                 bool ok = PoolState.TryDecode(t, o) && o.Encode() == t && o.Phase == s.Phase && o.A == s.A && o.B == s.B && o.A2 == s.A2 && o.B2 == s.B2 && o.Up == s.Up && o.Turn == s.Turn
-                          && o.Groups == s.Groups && o.BallInHand == s.BallInHand && o.Kitchen == s.Kitchen && o.Break == s.Break && o.Winner == s.Winner
+                          && o.Groups == s.Groups && o.BallInHand == s.BallInHand && o.Kitchen == s.Kitchen && o.Break == s.Break && o.Assist == s.Assist && o.Winner == s.Winner
                           && o.EndReason == s.EndReason && o.WinsA == s.WinsA && o.WinsB == s.WinsB && o.Round == s.Round && o.ShotNo == s.ShotNo
                           && o.Ready == s.Ready && o.Down == s.Down;
                 for (int i = 0; ok && i < 16; i++) ok = o.Pos[i] == s.Pos[i];

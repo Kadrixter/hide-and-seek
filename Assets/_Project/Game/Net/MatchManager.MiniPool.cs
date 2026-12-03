@@ -90,6 +90,7 @@ namespace HideAndSeek.Game.Net
                 _pool.WinsA = _pool.WinsB = 0;
                 _poolNextBreaker = -1;
                 _poolBreakUp = _poolOpenUp = 0;
+                _pool.Assist = true; // new players: the guide is on again
             }
             _pool.Phase = PoolState.Waiting;
             RackPool(); // a tidy table for the next players

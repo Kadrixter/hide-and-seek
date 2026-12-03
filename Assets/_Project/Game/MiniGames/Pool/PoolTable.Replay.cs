@@ -114,8 +114,12 @@ namespace HideAndSeek.Game.MiniGames
             ushort mask = f0 < _rep.DownMask.Count ? _rep.DownMask[f0] : (ushort)0;
             Vector2 sum = Vector2.zero;
             float speedSum = 0f;
+            var sa = f0 < _rep.Spins.Count ? _rep.Spins[f0] : null;
+            var sb = f1 < _rep.Spins.Count ? _rep.Spins[f1] : sa;
             for (int i = 0; i < 16; i++)
             {
+                _spinOn[i] = sa != null && sb != null;
+                if (_spinOn[i]) _ballSpin[i] = Vector3.Lerp(sa[i], sb[i], k);
                 if (_ret[i] >= 0) continue;
                 if ((mask & (1 << i)) != 0)
                 {

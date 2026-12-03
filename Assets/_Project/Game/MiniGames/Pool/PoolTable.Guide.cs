@@ -125,7 +125,8 @@ namespace HideAndSeek.Game.MiniGames
         {
             int seat = LocalSeat;
             bool holding = LocalHolding;
-            bool aim = seat >= 0 && LocalTurn && !_awaitShot && !holding && _view[seat].StrokeT < 0f;
+            // "Wspomaganie" off: no lines and no ghost ball (the hand ring for ball in hand stays).
+            bool aim = seat >= 0 && LocalTurn && !_awaitShot && !holding && _view[seat].StrokeT < 0f && State.Assist;
             if (_guideRoot == null && !aim && !holding) return;
             EnsureGuide();
             Show(_handRing, holding);

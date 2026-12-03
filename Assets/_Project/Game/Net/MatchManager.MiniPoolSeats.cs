@@ -63,6 +63,21 @@ namespace HideAndSeek.Game.Net
         }
 
         /// <summary>
+        /// "Wspomaganie" (aim guide lines) for the table, set between games by a seated player. Everybody's "Gotowy"
+        /// is taken back, so nobody starts a game with a setting he did not see.
+        /// </summary>
+        public void ServerPoolAssist(NetPlayer pl, bool on)
+        {
+            if (pl == null || !IsServer) return;
+            if (_pool.PlaceOf(pl.NetworkObjectId) < 0 || _pool.Phase == PoolState.Playing || _pool.Assist == on) return;
+            _pool.Assist = on;
+            _pool.Ready = 0;
+            _pool.Note = $"{pl.Nick}: wspomaganie {(on ? "włączone" : "wyłączone")}";
+            PublishPool();
+            Debug.Log($"[Pool] {pl.Nick} sets assist {(on ? "on" : "off")}");
+        }
+
+        /// <summary>
         /// Starts a game once every seated player is ready (one team alone plays solo, see PoolSoloAfterShot); else
         /// just publishes.
         /// </summary>

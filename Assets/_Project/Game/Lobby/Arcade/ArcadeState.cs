@@ -62,6 +62,9 @@ namespace HideAndSeek.Game.Net
         public bool Live;
         public byte State = ArcadeState.Idle;
         public readonly List<Vector2Int> Body = new();
+        /// <summary>Tail cell before the last step and when that step arrived (the screen glides head and tail between steps).</summary>
+        public Vector2Int TailFrom;
+        public float MovedAt = -10f;
         public Vector2Int Food;
         public bool HasBonus;
         public Vector2Int Bonus;
@@ -84,6 +87,10 @@ namespace HideAndSeek.Game.Net
         /// <summary>"+1" / "+5" popups over eaten food (cell, text, time).</summary>
         public readonly List<(Vector2Int cell, string text, float t)> Popups = new();
 
+        /// <summary>0..1 of the way through the current step (1 = the snake stands exactly on its cells).</summary>
+        public float StepProgress => State != ArcadeState.Playing || MovedAt < 0f ? 1f
+            : Mathf.Clamp01((Time.time - MovedAt) / SnakeRules.Step(Level));
+
         public float BonusRemaining => HasBonus ? Mathf.Max(0f, BonusLeft - (Time.time - Updated)) : 0f;
 
         public void Apply(byte[] body, byte fx, byte fy, byte bx, byte by, byte bonusTenths, ushort score, byte dir, byte state, byte level, byte evt)
@@ -94,9 +101,21 @@ namespace HideAndSeek.Game.Net
             State = state;
             if (prev != state) StateSince = Time.time;
             Vector2Int oldFood = Food, oldBonus = Bonus;
+            bool hadBody = Body.Count > 0;
+            Vector2Int oldHead = hadBody ? Body[0] : default, oldTail = hadBody ? Body[^1] : default;
+            int oldCount = Body.Count;
             Body.Clear();
             if (body != null)
                 for (int i = 0; i + 1 < body.Length; i += 2) Body.Add(new Vector2Int(body[i], body[i + 1]));
+            // One step forward (head moved to a neighbour cell): glide from the old tail. Anything else shows at once.
+            bool stepped = hadBody && Body.Count > 1 && state == ArcadeState.Playing && prev == ArcadeState.Playing
+                           && Body[1] == oldHead && Body.Count >= oldCount;
+            if (stepped)
+            {
+                TailFrom = Body.Count > oldCount ? Body[^1] : oldTail;
+                MovedAt = Time.time;
+            }
+            else if (!hadBody || Body.Count == 0 || Body[0] != oldHead) MovedAt = -10f;
             Food = new Vector2Int(fx, fy);
             HasBonus = bx != 255;
             Bonus = new Vector2Int(bx, by);

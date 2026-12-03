@@ -94,6 +94,9 @@ namespace HideAndSeek.Game.MiniGames.Pool
         public void AddFrame()
         {
             res.Frames.Add((Vector2[])p.Clone());
+            var spin = new Vector3[N];
+            for (int i = 0; i < N; i++) spin[i] = new Vector3(w[i].x, w[i].y, wz[i]);
+            res.Spins.Add(spin);
             res.DownMask.Add(down);
         }
 
@@ -113,6 +116,7 @@ namespace HideAndSeek.Game.MiniGames.Pool
         {
             System.Array.Copy(p, prev, N);
             Friction(Dt);
+            Lips(Dt);
             float left = Dt;
             int events = 0;
             while (left > 0f)
@@ -195,6 +199,8 @@ namespace HideAndSeek.Game.MiniGames.Pool
                 }
                 Vector2 vi = v[i], wi = w[i], u = vi - wi;
                 float us = u.magnitude;
+                // On a pocket lip a ball never comes to rest (PoolWorld.Lip pulls it into the hole).
+                bool lip = OnLip(i, out _, out _) >= 0;
                 if (us > 1e-5f)
                 {
                     // Sliding: the contact point slips; friction slows the slip at 3.5 mu g until the ball rolls.
@@ -203,7 +209,7 @@ namespace HideAndSeek.Game.MiniGames.Pool
                     vi += dv;
                     wi -= 2.5f * dv;
                     if (f < 1f) wi = vi;
-                    if (vi.sqrMagnitude < StopV * StopV && wi.sqrMagnitude < StopV * StopV)
+                    if (!lip && vi.sqrMagnitude < StopV * StopV && wi.sqrMagnitude < StopV * StopV)
                     {
                         Stop(i);
                         continue;
@@ -212,12 +218,13 @@ namespace HideAndSeek.Game.MiniGames.Pool
                 else
                 {
                     float sp = vi.magnitude, dec = (MuRoll * G + Drag * sp) * dt;
-                    if (sp - dec < StopV)
+                    if (lip) vi = sp > dec ? vi * ((sp - dec) / sp) : Vector2.zero;
+                    else if (sp - dec < StopV)
                     {
                         Stop(i);
                         continue;
                     }
-                    vi *= (sp - dec) / sp;
+                    else vi *= (sp - dec) / sp;
                     wi = vi;
                 }
                 v[i] = vi;

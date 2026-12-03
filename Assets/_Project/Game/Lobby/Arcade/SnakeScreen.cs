@@ -8,6 +8,9 @@ namespace HideAndSeek.Game
     public sealed class SnakeView
     {
         public List<Vector2Int> Body = new();
+        /// <summary>Glide between steps: the head is drawn <see cref="Progress"/> of the way from Body[1] to Body[0], the tail end from <see cref="TailFrom"/> to the last cell.</summary>
+        public float Progress = 1f;
+        public Vector2Int TailFrom;
         public Vector2Int Food;
         public bool HasBonus;
         public Vector2Int Bonus;
@@ -52,7 +55,7 @@ namespace HideAndSeek.Game
             float dim = idle ? 0.55f : 1f;
             if (!over || (int)(t * 3f) % 2 == 0 || v.StateAge > 1.5f) DrawFood(v.Food, t);
             if (v.HasBonus && !over) DrawBonus(v.Bonus, v.BonusLeft, t);
-            DrawSnake(v.Body, v.Dir, over, t, dim);
+            DrawSnake(v.Body, v.Dir, over, t, dim, over ? 1f : v.Progress, v.TailFrom);
             if (v.Popups != null)
                 foreach (var (cell, text, pt) in v.Popups)
                 {

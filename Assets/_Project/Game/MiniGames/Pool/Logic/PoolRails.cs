@@ -14,6 +14,8 @@ namespace HideAndSeek.Game.MiniGames.Pool
         public const float BedX = PoolTableGeom.BedX, BedZ = PoolTableGeom.BedZ;
         /// <summary>Limits of a ball centre on the open cloth (touching the cushion noses).</summary>
         public const float FieldX = HalfL - R, FieldY = HalfW - R;
+        /// <summary>Width of the rounded lip round each hole (PoolWorld.Lip): a little under a ball radius.</summary>
+        public const float LipW = R * 0.7f;
 
         struct Seg
         {
@@ -151,6 +153,18 @@ namespace HideAndSeek.Game.MiniGames.Pool
             for (int i = 0; i < 6; i++)
                 if ((p - Hole[i]).sqrMagnitude < HoleR[i] * HoleR[i]) return i;
             return -1;
+        }
+
+        /// <summary>How far a ball centre is onto a pocket's rounded lip (0 = not on a lip, 1 = at the hole edge); see PoolWorld.Lip.</summary>
+        public static float LipDepth(Vector2 p)
+        {
+            if (Mathf.Abs(p.x) <= FieldX && Mathf.Abs(p.y) <= FieldY) return 0f;
+            for (int k = 0; k < 6; k++)
+            {
+                float l = (Hole[k] - p).magnitude, outer = HoleR[k] + LipW;
+                if (l < outer) return Mathf.Clamp01((outer - l) / LipW);
+            }
+            return 0f;
         }
 
         /// <summary>Nearest pocket (by hole centre) and the distance to it.</summary>

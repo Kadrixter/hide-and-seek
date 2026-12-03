@@ -26,6 +26,9 @@ namespace HideAndSeek.Game.MiniGames
         readonly Vector3[] _placed = new Vector3[16];
         readonly bool[] _hasPlaced = new bool[16];
         readonly float[] _pop = new float[16];
+        /// <summary>During a replay: each ball's spin from the simulation (x, y = surface rolling velocity, z = side spin rad/s).</summary>
+        readonly Vector3[] _ballSpin = new Vector3[16];
+        readonly bool[] _spinOn = new bool[16];
 
         /// <summary>All sixteen balls exist.</summary>
         public bool BallsReady => _built >= 16;
@@ -84,7 +87,12 @@ namespace HideAndSeek.Game.MiniGames
             return best;
         }
 
-        Vector3 ClothPos(Vector2 p) => new Vector3(p.x, PoolDims.ClothY + PoolDims.BallR, p.y);
+        /// <summary>A ball on the cloth; on a pocket's rounded lip it sinks a little, tipping into the hole.</summary>
+        Vector3 ClothPos(Vector2 p)
+        {
+            float lip = PoolRails.LipDepth(p);
+            return new Vector3(p.x, PoolDims.ClothY + PoolDims.BallR - lip * lip * 0.009f, p.y);
+        }
 
         /// <summary>Where ball i is drawn right now (table space).</summary>
         Vector3 CurrentLocal(int i)
@@ -156,7 +164,17 @@ namespace HideAndSeek.Game.MiniGames
                 var b = _balls[i];
                 if (b == null) continue;
                 Vector3 p = CurrentLocal(i);
-                if (_hasPlaced[i])
+                if (_hasPlaced[i] && Rolling && _spinOn[i] && _ret[i] < 0)
+                {
+                    // Replay: turn the ball by its simulated spin - a sliding ball skids, draw spins backwards, english turns it on the spot.
+                    Vector3 roll = new Vector3(_ballSpin[i].x, 0f, _ballSpin[i].y);
+                    float rs = roll.magnitude;
+                    if (rs > 1e-5f)
+                        _rot[i] = Quaternion.AngleAxis(rs * dt / PoolDims.BallR * Mathf.Rad2Deg, Vector3.Cross(Vector3.up, roll / rs)) * _rot[i];
+                    if (Mathf.Abs(_ballSpin[i].z) > 1e-4f)
+                        _rot[i] = Quaternion.AngleAxis(-_ballSpin[i].z * dt * Mathf.Rad2Deg, Vector3.up) * _rot[i];
+                }
+                else if (_hasPlaced[i])
                 {
                     Vector3 d = p - _placed[i];
                     d.y = 0f;
