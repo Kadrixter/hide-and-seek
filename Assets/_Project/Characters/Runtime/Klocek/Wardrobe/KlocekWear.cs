@@ -21,7 +21,7 @@ namespace HideAndSeek.Characters
     {
         public const int SlotCount = 4;
         /// <summary>Wearables per slot (item ids 1..13; 0 = nothing; ids 1..8 are the first batch, kept for old saves).</summary>
-        public const int ItemsPerSlot = 13;
+        public const int ItemsPerSlot = 21;
         /// <summary>Wearables really available in a slot (<see cref="ItemsPerSlot"/> is only the upper bound of the ids).</summary>
         public static int ItemCount(WearSlot slot) => KlocekWearCatalog.Count(slot);
         public const int AtlasWidth = 16, AtlasHeight = SlotCount;
