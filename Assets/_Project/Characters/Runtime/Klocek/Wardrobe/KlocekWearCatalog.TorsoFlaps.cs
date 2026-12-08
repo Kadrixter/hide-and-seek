@@ -6,61 +6,163 @@ namespace HideAndSeek.Characters
 {
     /// <summary>
     /// Torso wearables with cloth hanging from the hips (<see cref="WearJoint.Flap"/>, moved by
-    /// <see cref="KlocekWearFlapSim"/>): the butcher's apron (item 5) and the wizard robe (item 21).
+    /// <see cref="KlocekWearFlapSim"/>): the butcher's apron (item 5) and the wizard robe (item 21). The pieces they
+    /// are made of (panels on the front of a shell, cords) are in .TorsoFlapParts.cs.
     /// </summary>
     public static partial class KlocekWearCatalog
     {
         static void Apron(KlocekWearBuilder b)
         {
-            // Striped butcher's apron (bib, neck strap, ties with a bow at the back, skirt that moves with the legs) over a white tee.
+            // Butcher's bib apron over a white tee: a striped bib (narrow on the chest, wider over the belly, hemmed
+            // bands on top of both), a neck cord and waist cords running through metal eyelets, a bow with two tails
+            // at the back, a chest pocket with a pen, blood stains - and below the hips a sheet of the same cloth that
+            // hangs free: the legs push it, it swings and falls back (WearJoint.Flap).
             var t = TorsoRings(0.665f);
             b.Tex(WearTex.Cotton, null, 1.2f);
             TorsoShell(b, WearTone.White, t);
             UpperSleeves(b, WearTone.White, 1.08f, 0.088f, 0.004f);
             RibCollar(b, WearTone.White);
+
+            const float G = 0.008f, Thick = 0.012f, Hem = G + 0.003f, Belly = 0.176f, Cr = 0.0045f;
             b.Tex(WearTex.Pinstripe, WearTone.Deep, 1.2f);
-            Patch(b, WearTone.Main, t, 0f, 1.04f, 0.22f, 0.37f, 0.008f, 0.014f, 0.006f);
-            Patch(b, WearTone.Main, t, 0f, 0.765f, 0.41f, 0.2f, 0.012f, 0.014f, 0.006f);
-            b.Pair(UpperLeg, 0.1f, 0.535f, 0.144f, 0.205f, 0.29f, 0.012f, 0.005f, WearTone.Main);
+            FrontPanel(b, Body, WearTone.Main, t, G, Thick, 16, (0.672f, Belly), (0.893f, Belly));
+            FrontPanel(b, Body, WearTone.Main, t, G, Thick, 12, (0.915f, 0.114f), (1.195f, 0.096f));
+            // The sheet: the same outline as the belly, 3 mm in front of it, from just under its lower edge to the knees.
+            const float Top = 0.70f, Bottom = 0.365f;
+            var rows = new List<(float, float)>();
+            const int Lv = KlocekWearFlapSim.Levels;
+            for (int i = 0; i <= Lv; i++) rows.Add((Mathf.Lerp(Bottom, Top, i / (float)Lv), Belly));
+            rows.Add((Top + 0.006f, Belly));
+            FrontPanel(b, Flap, WearTone.Main, t, Hem, Thick, 16, rows.ToArray());
+            float sheet = Fz(t, 0f, 0.68f) + Hem; // its face; the inner face is Thick behind
+            b.Flap = new WearFlap { Ring = false, Top = Top, Bottom = Bottom, TopX = Belly, BottomX = Belly, TopZ = sheet - Thick, BottomZ = sheet - Thick, Sway = 0.012f };
+
             b.Tex(WearTex.Canvas, null, 0.6f);
-            BandOn(b, WearTone.Main, t, 0.84f, 0.862f, 0.003f, 24, 0f);
+            FrontPanel(b, Body, WearTone.Dark, t, Hem, Thick, 12, (0.893f, Belly + 0.003f), (0.915f, Belly + 0.003f));
+            FrontPanel(b, Body, WearTone.Dark, t, Hem, Thick, 8, (1.195f, 0.099f), (1.217f, 0.098f));
+            FrontPanel(b, Flap, WearTone.Dark, t, Hem + 0.003f, Thick, 14, (Bottom - 0.004f, Belly + 0.003f), (Bottom + 0.018f, Belly + 0.003f));
+            // Chest pocket (plain canvas on the stripes) with a hemmed top and a pen.
+            Patch(b, WearTone.Main, t, 0f, 1.085f, 0.1f, 0.085f, G + 0.005f, 0.012f, 0.004f);
+            Patch(b, WearTone.Dark, t, 0f, 1.122f, 0.104f, 0.014f, G + 0.008f, 0.012f, 0.003f);
+            b.Tex(WearTex.Plastic);
+            float pz = Fz(t, 0.025f, 1.13f) + G + 0.009f;
+            b.Tube(Body, WearTone.Black, 6, new[] { 0.005f }, new[] { TV(0.025f, 1.115f, pz), TV(0.025f, 1.168f, pz) }, false, 2);
+            b.Tex(WearTex.Metal);
+            b.Box(Body, 0.025f, 1.142f, pz + 0.006f, 0.004f, 0.04f, 0.003f, 0.001f, WearTone.Silver);
+
+            // Eyelets: the neck cord leaves the corners of the bib, the waist cords the ends of the belly band.
+            float wy = 0.904f;
+            float ez = Fz(t, 0.078f, 1.206f) + Hem, wz = Fz(t, 0.156f, wy) + Hem;
             for (int s = -1; s <= 1; s += 2)
             {
-                var path = new System.Collections.Generic.List<Vector3> { TV(s * 0.095f, 1.205f, Fz(t, s * 0.095f, 1.205f) + 0.009f) };
-                var nrm = new System.Collections.Generic.List<Vector3> { Vector3.forward };
-                for (int d = 30; d <= 150; d += 30)
-                {
-                    Vector3 dir = TV(0f, Mathf.Sin(d * Mathf.Deg2Rad), Mathf.Cos(d * Mathf.Deg2Rad));
-                    path.Add(Surf(t, TV(s * 0.15f, 1.22f, 0f), dir, 0.001f));
-                    nrm.Add(dir);
-                }
-                path.Add(TV(s * 0.02f, 1.29f, Fz(t, 0f, 1.29f, -1f) - 0.001f));
-                nrm.Add(Vector3.back);
-                FlatStrip(b, Body, WearTone.Main, path, nrm, new[] { 0.009f }, 0.004f);
+                b.Ball(Body, WearTone.Silver, s * 0.078f, 1.206f, ez, 0.0105f, 0.0105f, 0.004f, 8, 2);
+                b.Ball(Body, WearTone.Silver, s * 0.156f, wy, wz, 0.0105f, 0.0105f, 0.004f, 8, 2);
             }
-            float zb = Fz(t, 0f, 0.85f, -1f) - 0.01f;
-            b.Ball(Body, WearTone.Main, 0.03f, 0.855f, zb, 0.03f, 0.018f, 0.01f, 8, 3, 2f, true);
-            b.Pair(Body, 0.02f, 0.80f, zb, 0.016f, 0.09f, 0.008f, 0.003f, WearTone.Main);
-            b.Tex(WearTex.Canvas, null, 0.6f);
-            Patch(b, WearTone.Main, t, -0.045f, 1.10f, 0.08f, 0.085f, 0.013f, 0.012f, 0.004f);
-            b.Tex(WearTex.Plastic);
-            b.Tube(Body, WearTone.Black, 6, new[] { 0.0055f }, new[] { TV(-0.025f, 1.12f, Fz(t, -0.025f, 1.12f) + 0.012f), TV(-0.025f, 1.18f, Fz(t, -0.025f, 1.18f) + 0.012f) }, false, 2);
+            b.Tex(WearTex.Canvas, null, 0.5f);
+            // Neck cord: out of the eyelet, over the edge of the bib, up over the shoulder beside the collar and round
+            // the back of the neck below it (both halves meet at the spine).
+            var neck = new List<Vector3> { TV(0.078f, 1.206f, ez + 0.003f), TV(0.079f, 1.22f, ez + 0.002f) };
+            foreach (float d in new[] { 29f, 40f, 53f, 66f, 78f, 90f, 100f })
+                neck.Add(Over(t, Mathf.Lerp(0.08f, 0.15f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(29f, 78f, d))), 1.15f, d, Cr + 0.0005f));
+            for (int i = 1; i <= 5; i++)
+            {
+                float u = i / 5f;
+                neck.Add(Over(t, Mathf.Lerp(0.15f, 0f, u), 1.15f, Mathf.Lerp(100f, 135f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.4f))), Cr + 0.0005f));
+            }
+            b.Tube(Body, WearTone.Tan, 8, new[] { Cr }, neck.ToArray(), true, 0);
+            // Waist cords: round the sides to a bow on the back.
+            float zb = Fz(t, 0f, wy, -1f);
+            var waist = new List<Vector3> { TV(0.156f, wy, wz + 0.003f), TV(0.183f, wy, Fz(t, 0.183f, wy) + Hem + 0.002f) };
+            foreach (float a in new[] { 30f, 16f, 0f, -18f, -36f, -54f, -70f, -83f })
+                waist.Add(Surf(t, TV(0f, wy, 0f), TV(Mathf.Cos(a * Mathf.Deg2Rad), 0f, Mathf.Sin(a * Mathf.Deg2Rad)), Cr + 0.0005f));
+            waist.Add(TV(0.006f, wy, zb - 0.008f));
+            b.Tube(Body, WearTone.Tan, 6, new[] { Cr }, waist.ToArray(), true, 0);
+            var loop = new List<Vector3>();
+            for (int i = 0; i <= 7; i++)
+            {
+                float u = i / 7f, s1 = Mathf.Sin(Mathf.PI * u);
+                loop.Add(TV(0.008f + 0.062f * s1, wy + 0.004f + 0.02f * Mathf.Sin(2f * Mathf.PI * u) + 0.01f * s1, zb - 0.009f - 0.012f * s1));
+            }
+            b.Tube(Body, WearTone.Tan, 6, new[] { Cr }, loop.ToArray(), true, 0);
+            b.Ball(Body, WearTone.Tan, 0f, wy + 0.004f, zb - 0.011f, 0.015f, 0.013f, 0.011f, 8, 3);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                float len = s > 0 ? 1f : 0.72f; // tails of different length
+                var tail = new[]
+                {
+                    TV(s * 0.006f, wy, zb - 0.011f), TV(s * 0.018f, wy - 0.035f * len, zb - 0.013f), TV(s * 0.028f, wy - 0.08f * len, zb - 0.0115f),
+                    TV(s * 0.033f, wy - 0.125f * len, zb - 0.0105f), TV(s * 0.031f, wy - 0.165f * len, zb - 0.011f),
+                };
+                b.Tube(Body, WearTone.Tan, 6, new[] { Cr }, tail, false, 0);
+                b.Ball(Body, WearTone.Tan, tail[4].x, tail[4].y - 0.004f, tail[4].z, 0.0075f, 0.0085f, 0.0075f, 6, 2);
+            }
+            // Blood: on the bib and on the sheet (those move with the cloth).
             b.Plain();
-            foreach (var (x, y, r) in new[] { (0.09f, 0.97f, 0.022f), (-0.12f, 0.82f, 0.015f), (0.05f, 1.15f, 0.01f), (0.14f, 0.74f, 0.012f) })
-                b.Ball(Body, WearTone.Red, x, y, Fz(t, x, y) + 0.01f + (y < 0.865f ? 0.004f : 0f), r, r * 0.8f, 0.003f, 8, 3);
-            b.Ball(UpperLeg, WearTone.Red, 0.07f, 0.48f, 0.15f, 0.02f, 0.014f, 0.003f, 8, 3);
+            foreach (var (x, y, rx, ry) in new[] { (0.085f, 0.985f, 0.024f, 0.017f), (-0.105f, 0.80f, 0.015f, 0.021f), (-0.05f, 1.165f, 0.01f, 0.008f), (0.125f, 0.745f, 0.011f, 0.014f) })
+                b.Ball(Body, WearTone.Red, x, y, Fz(t, x, y) + G + 0.001f, rx, ry, 0.0035f, 9, 3);
+            foreach (var (x, y, rx, ry) in new[] { (0.065f, 0.56f, 0.02f, 0.027f), (-0.09f, 0.47f, 0.016f, 0.012f) })
+                b.Ball(Flap, WearTone.Red, x, y, Fz(t, x, 0.68f) + Hem + 0.001f, rx, ry, 0.0035f, 9, 3);
+        }
+
+        /// <summary>
+        /// The skirt of the wizard robe: a light cone of the robe's cloth from inside the hem of the body down to below
+        /// the knees, dark inside, with a gold border and the gold front band running on down it.
+        /// </summary>
+        static void RobeSkirt(KlocekWearBuilder b)
+        {
+            const float Top = 0.70f, Hem = 0.27f, Th = 0.006f, N = 4.6f;
+            // Slim inside the body's hem (y 0.64), then flaring.
+            TRing At(float y, float g)
+            {
+                float rx, rz;
+                if (y > 0.646f)
+                {
+                    float k = Mathf.InverseLerp(Top, 0.646f, y);
+                    rx = Mathf.Lerp(0.222f, 0.228f, k);
+                    rz = Mathf.Lerp(0.145f, 0.151f, k);
+                }
+                else
+                {
+                    float k = Mathf.InverseLerp(0.646f, Hem, y);
+                    rx = Mathf.Lerp(0.228f, 0.284f, k);
+                    rz = Mathf.Lerp(0.151f, 0.224f, k);
+                }
+                return TR(y, rx + g, rz + g, N);
+            }
+            var outer = new List<TRing> { At(Hem, -Th), At(Hem, 0f) };
+            var front = new List<TRing>();
+            const int Lv = KlocekWearFlapSim.Levels;
+            for (int i = 0; i <= Lv; i++)
+            {
+                float y = Mathf.Lerp(Hem, Top, i / (float)Lv);
+                outer.Add(At(y, 0f));
+                front.Add(At(y, 0.004f).Wall(86.6f, 93.4f, 0.006f));
+            }
+            outer.Add(At(Top, -Th));
+            b.Tex(WearTex.Stars, WearTone.Gold, 0.9f);
+            b.Loft(Flap, WearTone.Main, 24, outer);
+            var inner = new List<TRing>();
+            for (int i = 0; i <= Lv; i++) inner.Add(At(Mathf.Lerp(Hem, Top, i / (float)Lv), -Th));
+            b.Tex(WearTex.Cotton, null, 1.2f);
+            b.Loft(Flap, WearTone.Deep, 24, inner, false, true);
+            b.Tex(WearTex.Felt);
+            b.Loft(Flap, WearTone.Gold, 24, new[] { At(Hem - 0.004f, -0.002f), At(Hem - 0.004f, 0.004f), At(Hem + 0.03f, 0.004f), At(Hem + 0.03f, -0.002f) });
+            WallLoft(b, Flap, WearTone.Gold, 6, front);
+            TRing top = At(Top, -Th), hem = At(Hem, -Th);
+            b.Flap = new WearFlap { Ring = true, Top = Top, Bottom = Hem, TopX = top.Rx, TopZ = top.Rz, BottomX = hem.Rx, BottomZ = hem.Rz, N = N, Wave = 0.012f, Sway = 0.022f };
         }
 
         static void WizardRobe(KlocekWearBuilder b)
         {
             // Wizard robe: star-strewn cloth, wide bell sleeves with gold trim, gold-edged front and neckline, a rope
-            // belt with a tassel, the robe running on over the thighs.
+            // belt with a tassel, and a light skirt below the hips that the legs push about (RobeSkirt).
             var t = TorsoRings(0.64f, 0.008f, 0.004f);
             b.Tex(WearTex.Stars, WearTone.Gold, 0.9f);
             TorsoShell(b, WearTone.Main, t);
             UpperSleeves(b, WearTone.Main, 0.995f, 0.092f);
             LowerSleeves(b, WearTone.Main, 0.79f, 0.086f, 0.05f);
-            CoatSkirt(b, WearTone.Main, 0.58f, 0.44f, 0.01f);
+            RobeSkirt(b);
+            b.Tex(WearTex.Stars, WearTone.Gold, 0.9f);
             b.Tex(WearTex.Felt);
             Band(b, LowerArm, WearTone.Gold, 12, ArmX, 0f, 0.784f, 0.804f, 0.14f, 0.14f, 4f, 0.007f, true);
             Strip(b, WearTone.Gold, t, new[] { new Vector2(0f, 0.645f), new Vector2(0f, 1.15f) }, new[] { 0.014f }, 0.002f, 1f, 0.001f);

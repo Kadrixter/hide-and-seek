@@ -15,7 +15,7 @@ namespace HideAndSeek.Characters
     /// </summary>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(2010)] // after KlocekSkin
-    public class KlocekDresser : MonoBehaviour
+    public partial class KlocekDresser : MonoBehaviour
     {
         /// <summary>Front shell of the head a little in front of the face photo shell.</summary>
         const float FaceProud = 0.007f; // 7 mm: well apart from the head and from the photo shell (2 mm), no z-fighting in the mirror
@@ -115,6 +115,7 @@ namespace HideAndSeek.Characters
             if (builtVersion != lookVersion) BuildWear();
             UpdateAtlas();
             SyncWear();
+            StepFlaps();
             UpdateFace(skin);
         }
 
@@ -178,6 +179,7 @@ namespace HideAndSeek.Characters
             builtVersion = lookVersion;
             foreach (var r in wear) if (r != null) Destroy(r.gameObject);
             wear.Clear();
+            ClearFlaps();
             wearSources.Clear();
             wearArms.Clear();
             if (look == null) return;
@@ -196,13 +198,15 @@ namespace HideAndSeek.Characters
                     go.transform.SetParent(holder, false);
                     // Bibs and braces of trousers lie on whatever top is worn.
                     if (s == (int)WearSlot.Legs && j == (int)WearJoint.Body) go.transform.localScale = KlocekWearCatalog.BodyFit(look.Items[(int)WearSlot.Torso]);
-                    go.AddComponent<MeshFilter>().sharedMesh = meshes[j];
+                    var filter = go.AddComponent<MeshFilter>();
+                    filter.sharedMesh = meshes[j];
                     var r = go.AddComponent<MeshRenderer>();
                     r.sharedMaterial = wearMaterial;
                     r.receiveShadows = true;
                     r.lightProbeUsage = LightProbeUsage.BlendProbes;
                     r.reflectionProbeUsage = ReflectionProbeUsage.Off;
                     wear.Add(r);
+                    if (j == (int)WearJoint.Flap) AddFlap(filter, r, (WearSlot)s, look.Items[s]);
                     wearSources.Add(Source((WearJoint)j));
                     wearArms.Add(ArmOf((WearJoint)j));
                 }
@@ -353,6 +357,7 @@ namespace HideAndSeek.Characters
         void OnDestroy()
         {
             foreach (var r in wear) if (r != null) Destroy(r.gameObject);
+            ClearFlaps();
             if (face != null) Destroy(face.gameObject);
             if (wearMaterial != null) Destroy(wearMaterial);
             if (wearAtlas != null) Destroy(wearAtlas);

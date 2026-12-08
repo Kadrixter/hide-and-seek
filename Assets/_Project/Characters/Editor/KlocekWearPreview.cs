@@ -16,11 +16,12 @@ namespace HideAndSeek.Characters.Editor
     /// the triangle and renderer counts. Command line (no -nographics):
     ///   Unity.exe -batchmode -quit -projectPath . -executeMethod HideAndSeek.Characters.Editor.KlocekWearPreview.Run
     ///       -kwpout DIR [-kwpslot Head|Torso|Legs|Feet|all] [-kwpitems 1,2,5] [-kwpsize 512] [-kwpcolor RRGGBB] [-kwpoutfit h,t,l,f]
-    ///       [-kwpfocus x,y,z,size]
+    ///       [-kwpfocus x,y,z,size] [-kwpmotion]
     /// -kwpoutfit renders one whole outfit (item numbers of the four slots) instead of single items.
     /// -kwpfocus frames a cube of that size round that point (root space, metres) instead of the whole item: close-ups.
+    /// -kwpmotion renders eight frames of a run and of the stop after it (hanging cloth simulated) instead of the stills.
     /// </summary>
-    public static class KlocekWearPreview
+    public static partial class KlocekWearPreview
     {
         static readonly Color32 SkinTone = new Color32(0xdd, 0xb0, 0x8c, 255);
 
@@ -29,6 +30,7 @@ namespace HideAndSeek.Characters.Editor
             public GameObject Root;
             public Transform Pelvis, Torso, Head, ShoulderR, ElbowR, ShoulderL, ElbowL, HipR, KneeR, HipL, KneeL;
             public readonly List<(Transform t, Transform joint, int arm)> ArmParts = new List<(Transform, Transform, int)>();
+            public readonly List<(KlocekWearFlapSim sim, Transform t)> Flaps = new List<(KlocekWearFlapSim, Transform)>();
 
             public Transform Joint(WearJoint j) => j switch
             {
@@ -132,7 +134,11 @@ namespace HideAndSeek.Characters.Editor
                             Color32? color = null;
                             if (!string.IsNullOrEmpty(colorArg) && ColorUtility.TryParseHtmlString("#" + colorArg, out var cc)) color = cc;
                             string name = $"{slot}_{item:00}_{Safe(KlocekWear.ItemName(slot, item))}";
-                            try { RenderBoard(cam, dir, name, look, color, size, slot, false, stats); }
+                            try
+                            {
+                                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-kwpmotion") >= 0) RenderMotion(cam, dir, name, look, color, size, stats);
+                                else RenderBoard(cam, dir, name, look, color, size, slot, false, stats);
+                            }
                             catch (Exception e) { Debug.LogException(e); stats.AppendLine($"{name}: EXCEPTION {e.Message}"); }
                         }
                     }
@@ -254,6 +260,13 @@ namespace HideAndSeek.Characters.Editor
                     if (s == (int)WearSlot.Legs && j == (int)WearJoint.Body) t.localScale = KlocekWearCatalog.BodyFit(look[(int)WearSlot.Torso]);
                     int arm = (WearJoint)j is WearJoint.UpperArmR or WearJoint.LowerArmR ? 0 : (WearJoint)j is WearJoint.UpperArmL or WearJoint.LowerArmL ? 1 : -1;
                     if (arm >= 0) rig.ArmParts.Add((t, joint, arm));
+                    var flap = j == (int)WearJoint.Flap ? KlocekWearCatalog.FlapOf((WearSlot)s, look[s]) : null;
+                    if (flap.HasValue)
+                    {
+                        var sim = new KlocekWearFlapSim(flap.Value, meshes[j]);
+                        t.GetComponent<MeshFilter>().sharedMesh = sim.Mesh;
+                        rig.Flaps.Add((sim, t));
+                    }
                     tris += meshes[j].triangles.Length / 3;
                     renderers++;
                 }
@@ -283,6 +296,8 @@ namespace HideAndSeek.Characters.Editor
                 rig.Pelvis.localPosition = BlockyCharacter.PelvisRest + new Vector3(0f, 0.06f, 0f);
             }
             rig.SyncArms();
+            // Hanging cloth as it comes to rest in this pose.
+            foreach (var (sim, t) in rig.Flaps) sim.Simulate(t, rig.HipR, rig.KneeR, rig.HipL, rig.KneeL, 0.02f, true);
         }
 
         // ------------------------------------------------------------------ rendering
@@ -301,8 +316,12 @@ namespace HideAndSeek.Characters.Editor
                 foreach (var r in rig.Root.GetComponentsInChildren<MeshRenderer>())
                 {
                     if (!r.name.StartsWith("W_")) continue;
-                    if (!any) { b = r.bounds; any = true; }
-                    else b.Encapsulate(r.bounds);
+                    var rb = r.bounds;
+                    // Hanging cloth: its bounds at rest, not the room its mesh keeps for swinging.
+                    foreach (var (sim, t) in rig.Flaps)
+                        if (t == r.transform) rb = new Bounds(t.TransformPoint(sim.RestBounds.center), sim.RestBounds.size);
+                    if (!any) { b = rb; any = true; }
+                    else b.Encapsulate(rb);
                 }
                 Vector3 min = slot == WearSlot.Head ? new Vector3(0.6f, 0.62f, 0.6f) : slot == WearSlot.Feet ? new Vector3(0.5f, 0.3f, 0.5f) : new Vector3(0.7f, 0.6f, 0.5f);
                 b.size = Vector3.Max(b.size, min);
@@ -339,6 +358,7 @@ namespace HideAndSeek.Characters.Editor
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), board.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(board);
             stats.AppendLine($"{name}: {tris} tris, {renderers} renderers");
+            foreach (var (sim, _) in rig.Flaps) UnityEngine.Object.DestroyImmediate(sim.Mesh);
             UnityEngine.Object.DestroyImmediate(rig.Root);
             UnityEngine.Object.DestroyImmediate(wearMat);
             UnityEngine.Object.DestroyImmediate(atlas);
