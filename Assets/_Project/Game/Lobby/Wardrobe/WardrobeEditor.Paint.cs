@@ -47,6 +47,7 @@ namespace HideAndSeek.Game
         private Slider _r, _g, _b;
 
         private readonly List<KlocekLook> _undo = new List<KlocekLook>(), _redo = new List<KlocekLook>();
+        private int _undoPushes;
 
         // ================================================================ page
 
@@ -193,6 +194,7 @@ namespace HideAndSeek.Game
 
         private void FaceEdited()
         {
+            MarkDirty();
             RedrawCanvas();
             if (_me != null && _me.Character != null) KlocekDresser.For(_me.Character)?.FaceChanged();
         }
@@ -297,6 +299,7 @@ namespace HideAndSeek.Game
         {
             if (_work == null) return;
             _undo.Add(_work.Clone());
+            _undoPushes++;
             if (_undo.Count > 60) _undo.RemoveAt(0);
             _redo.Clear();
         }

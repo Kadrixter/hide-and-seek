@@ -9,8 +9,8 @@ namespace HideAndSeek.Game
 {
     /// <summary>
     /// Wardrobe editor UI (uGUI in the game's dark style): the panel on the right with the five tabs and the page of
-    /// the current tab, the title and hints top left, Zapisz / Anuluj / Domyślne bottom left; the rest of the screen
-    /// is the 3D view of the character.
+    /// the current tab, the title and hints top left, Domyślne / Wyjdź and the autosave state bottom left; the colour
+    /// palette pops up over the panel (WardrobeEditor.Palette.cs); the rest of the screen is the 3D view of the character.
     /// </summary>
     public partial class WardrobeEditor
     {
@@ -99,7 +99,7 @@ namespace HideAndSeek.Game
             sub.font = UiFonts.SemiBold;
             sub.AddDrop(2f, 0.6f);
             sub.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(60, -118), new Vector2(700, 40));
-            var hint = UiKit.Label("Hint", root, "Przeciągnij myszą - obrót postaci      Kółko - przybliżenie      Esc - wyjdź bez zapisu", 20, TextAnchor.UpperLeft, UiKit.TextDim, FontStyle.Normal);
+            var hint = UiKit.Label("Hint", root, "Przeciągnij myszą - obrót postaci      Kółko - przybliżenie      Esc - wyjdź", 20, TextAnchor.UpperLeft, UiKit.TextDim, FontStyle.Normal);
             hint.font = UiFonts.Medium;
             hint.AddDrop(2f, 0.6f);
             hint.rectTransform.Place(new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(60, -160), new Vector2(1100, 34));
@@ -109,14 +109,16 @@ namespace HideAndSeek.Game
             _status.AddDrop(2f, 0.6f);
             _status.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(60, 130), new Vector2(900, 40));
 
-            // Zapisz / Anuluj / Domyślne, bottom left.
-            var save = Card(root, "ZAPISZ", 0, 0, 230, 64, Save, 26);
-            save.Bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(56, 48), new Vector2(230, 64));
-            Highlight(save, true);
-            var cancel = Card(root, "ANULUJ", 0, 0, 200, 64, Cancel, 24);
-            cancel.Bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(302, 48), new Vector2(200, 64));
+            // Domyślne / Wyjdź + the autosave state, bottom left.
             var defaults = Card(root, "DOMYŚLNE", 0, 0, 220, 64, ResetDefaults, 24);
-            defaults.Bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(518, 48), new Vector2(220, 64));
+            defaults.Bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(56, 48), new Vector2(220, 64));
+            var exit = Card(root, "WYJDŹ", 0, 0, 200, 64, Exit, 26);
+            exit.Bg.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(292, 48), new Vector2(200, 64));
+            Highlight(exit, true);
+            _saveLabel = UiKit.Label("SaveState", root, "", 20, TextAnchor.MiddleLeft, UiKit.TextDim, FontStyle.Normal);
+            _saveLabel.font = UiFonts.Medium;
+            _saveLabel.AddDrop(2f, 0.6f);
+            _saveLabel.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 0), new Vector2(0, 0), new Vector2(516, 48), new Vector2(420, 64));
 
             // Right panel with the tabs.
             var panelImg = UiStyle.Panel("Panel", root, UiKit.Panel);
@@ -136,12 +138,15 @@ namespace HideAndSeek.Game
             BuildFacePage(_facePage);
             BuildWearPage(_wearPage);
             UiFonts.Apply(root);
+            RefreshSaveLabel();
         }
 
         private void DestroyUi()
         {
             if (_canvas != null) Destroy(_canvas.gameObject);
             _canvas = null;
+            _saveLabel = null;
+            DestroyPalette();
             DestroyTiles();
             _tabCards.Clear();
         }

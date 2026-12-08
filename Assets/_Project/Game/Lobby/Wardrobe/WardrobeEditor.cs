@@ -12,8 +12,9 @@ namespace HideAndSeek.Game
     /// in front of him. Tabs Twarz / Głowa / Tułów / Spodnie / Buty (WardrobeEditor.Ui.cs): face drawing
     /// (WardrobeEditor.Paint.cs) and the 13 wearables (3D tiles) + colour of each slot (WardrobeEditor.Wear.cs); the camera
     /// closes in on the part being edited and the body looks at it (<see cref="WardrobeFocus"/>, seen by everybody).
-    /// Dragging the mouse over the 3D view turns the character, the wheel zooms. Zapisz = save to the player's file +
-    /// send to everybody, Anuluj / Esc = drop the changes, Domyślne = nothing worn, face from the skin.
+    /// Dragging the mouse over the 3D view turns the character, the wheel zooms. Every change saves itself
+    /// (WardrobeEditor.Autosave.cs: the player's file + everybody, throttled, flushed on close); Wyjdź / Esc = leave,
+    /// Domyślne = nothing worn, face from the skin. The colour of a wearable comes from a palette popup (WardrobeEditor.Palette.cs).
     /// </summary>
     [DefaultExecutionOrder(135)] // after the player camera / EmoteCamera (130): the camera is placed for rendering only
     public partial class WardrobeEditor : MonoBehaviour
@@ -28,7 +29,7 @@ namespace HideAndSeek.Game
         private KlocekLook _work;
         private Tab _tab = Tab.Torso;
         private float _yaw, _zoom = 1f, _openT;
-        private bool _dragging;
+        private bool _dragging, _inputWasDown;
         private Vector2 _lastMouse;
         private Light _keyLight;
 
@@ -52,7 +53,7 @@ namespace HideAndSeek.Game
         private void OnDestroy()
         {
             Camera.onPostRender -= OnAnyPostRender;
-            if (_open) Close(false, "destroyed");
+            if (_open) Close("destroyed");
             RestoreCamera();
             if (Instance == this) Instance = null;
         }
@@ -66,14 +67,16 @@ namespace HideAndSeek.Game
             bool mine = me != null && mm != null && mm.WardrobePhase && mm.WardrobeUser.Value == me.OwnerClientId;
             if (!mine) _leaveSent = false;
             if (mine && !_open && !_leaveSent) Open(me);
-            else if (!mine && _open) Close(false, "server");
+            else if (!mine && _open) Close("server");
             if (!_open) return;
             _openT += Time.unscaledDeltaTime;
             TickInput();
             TickPaint();
             TickPreview();
+            TickPalette();
             RefreshUi();
             TickTiles();
+            TickAutosave();
         }
 
         private void Open(NetPlayer me)
@@ -88,6 +91,10 @@ namespace HideAndSeek.Game
             _work = me.Look != null ? me.Look.Clone() : new KlocekLook();
             _undo.Clear();
             _redo.Clear();
+            ResetAutosave();
+            _undoPushes = 0;
+            _inputWasDown = true;
+            _fakeItems = FakeAllowed ? KlocekWear.ItemsPerSlot : -1;
             LocalPlayerController.MenuOpen = true;
             if (me.InputReader != null) me.InputReader.SetCursorLocked(false);
             _yaw = w.StandYaw;
@@ -117,19 +124,16 @@ namespace HideAndSeek.Game
             Debug.Log($"[Wardrobe] editor opened ({_work})");
         }
 
-        /// <summary>Leaves the editor; <paramref name="save"/> keeps the changes (file + everybody).</summary>
-        public void Close(bool save, string why)
+        /// <summary>Leaves the editor; whatever was not saved yet is saved now (file + everybody).</summary>
+        public void Close(string why)
         {
             if (!_open) return;
+            ClosePalette();
+            FlushSave(why);
             _open = false;
             var me = _me;
             if (me != null)
             {
-                if (save)
-                {
-                    KlocekLookStore.Save(_work);
-                    me.PublishLook(_work);
-                }
                 me.LookPreviewing = false;
                 var d = me.Character != null ? KlocekDresser.For(me.Character, false) : null;
                 if (d != null)
@@ -150,17 +154,19 @@ namespace HideAndSeek.Game
             if (_keyLight != null) _keyLight.enabled = false;
             DestroyUi();
             RestoreCamera();
-            Debug.Log($"[Wardrobe] editor closed ({why}, {(save ? "saved" : "not saved")})");
+            Debug.Log($"[Wardrobe] editor closed ({why})");
         }
 
-        /// <summary>Esc in the editor (GameHud): same as Anuluj.</summary>
+        /// <summary>Esc in the editor (GameHud): closes the colour palette if it is open, otherwise leaves (= Wyjdź).</summary>
         public static void EscPressed()
         {
-            if (Instance != null && Instance._open) Instance.Close(false, "esc");
+            if (Instance == null || !Instance._open) return;
+            if (Instance.PaletteOpen) Instance.ClosePalette();
+            else Instance.Close("esc");
         }
 
-        public void Save() => Close(true, "save");
-        public void Cancel() => Close(false, "cancel");
+        /// <summary>Wyjdź: leave the editor (the look is already saved / saved now).</summary>
+        public void Exit() => Close("exit");
 
         public void ResetDefaults()
         {
@@ -173,6 +179,7 @@ namespace HideAndSeek.Game
         /// <summary>The working look changed (wearables / colours / whole face): show it on the body.</summary>
         private void LookChanged()
         {
+            MarkDirty();
             if (_me == null || _me.Character == null) return;
             var d = KlocekDresser.For(_me.Character);
             if (d != null) d.Preview(_work);
@@ -180,6 +187,7 @@ namespace HideAndSeek.Game
 
         public void SetTab(Tab tab)
         {
+            ClosePalette();
             _tab = tab;
             var f = tab switch
             {
@@ -199,20 +207,27 @@ namespace HideAndSeek.Game
         private void TickInput()
         {
             var mouse = Mouse.current;
-            if (mouse == null || _me == null) return;
-            Vector2 mp = mouse.position.ReadValue();
-            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-            if (mouse.leftButton.wasPressedThisFrame && !overUi && !OverCanvas(mp)) { _dragging = true; _lastMouse = mp; }
-            if (!mouse.leftButton.isPressed) _dragging = false;
+            if (_me == null || (mouse == null && !TestPointer.HasValue)) return;
+            // Tests drive the same path with TestPointer / TestPress.
+            Vector2 mp = TestPointer ?? mouse.position.ReadValue();
+            bool down = TestPress ?? (mouse != null && mouse.leftButton.isPressed);
+            bool pressed = down && !_inputWasDown;
+            _inputWasDown = down;
+            bool overUi = PaletteOpen || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
+            if (pressed && !overUi && !OverCanvas(mp)) { _dragging = true; _lastMouse = mp; }
+            if (!down) _dragging = false;
             if (_dragging)
             {
                 float dx = mp.x - _lastMouse.x;
                 _lastMouse = mp;
                 if (Mathf.Abs(dx) > 0.01f) TurnBy(-dx * 0.35f);
             }
-            float wheel = mouse.scroll.ReadValue().y;
+            float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
             if (Mathf.Abs(wheel) > 0.01f && !overUi) _zoom = Mathf.Clamp(_zoom * (wheel > 0f ? 0.9f : 1.11f), 0.55f, 1.7f);
         }
+
+        /// <summary>Character yaw on the mat (tests: the palette drag must not turn him).</summary>
+        public float Yaw => _yaw;
 
         /// <summary>Turns the character on the mat (also used by tests).</summary>
         public void TurnBy(float degrees)

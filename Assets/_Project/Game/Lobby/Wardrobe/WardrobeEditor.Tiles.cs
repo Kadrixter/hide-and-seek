@@ -11,7 +11,8 @@ namespace HideAndSeek.Game
     /// <see cref="WardrobeThumbs"/>, always in the item's own colour) with a small caption; "Brak" is a crossed-out
     /// box. Under the cursor a tile smoothly grows ~12 % and turns 35 degrees to the left, and smoothly comes back
     /// when the cursor leaves; each tile springs on its own (SmoothDamp, so a reversal mid-way stays smooth) and is
-    /// re-rendered only while it moves or when its colour / slot changes.
+    /// re-rendered only while it moves or when its slot changes. Test switch <c>-szafafake21</c>: the slot shows
+    /// <see cref="KlocekWear.ItemsPerSlot"/> tiles, repeating the wearables it really has (layout check only).
     /// </summary>
     public partial class WardrobeEditor
     {
@@ -37,6 +38,34 @@ namespace HideAndSeek.Game
         public Vector2? TestPointer;
 
         public int TileCount => _tiles.Length;
+        /// <summary>Tiles shown for the current slot ("Brak" included).</summary>
+        public int VisibleTiles => SlotItems(CurrentSlot) + 1;
+
+        /// <summary>Test switch -szafafake21 given: the editor may fake a fuller catalogue (never without it).</summary>
+        public static readonly bool FakeAllowed = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-szafafake21") >= 0;
+        private int _fakeItems = -1;
+
+        /// <summary>Tests (only with -szafafake21): show <paramref name="n"/> wearables per slot (repeating the real ones); -1 = the real catalogue.</summary>
+        public void TestFakeItems(int n)
+        {
+            if (!FakeAllowed) return;
+            _fakeItems = Mathf.Min(n, KlocekWear.ItemsPerSlot);
+            if (_canvas != null && _tab != Tab.Face) ShowTiles(CurrentSlot);
+        }
+
+        /// <summary>Wearables shown in a slot.</summary>
+        private int SlotItems(WearSlot slot)
+        {
+            int real = KlocekWear.ItemCount(slot);
+            return _fakeItems >= 0 && real > 0 ? _fakeItems : Mathf.Min(real, KlocekWear.ItemsPerSlot);
+        }
+
+        /// <summary>The wearable a tile stands for (fake tiles repeat the real ones).</summary>
+        private static int TileItem(WearSlot slot, int tile)
+        {
+            int real = KlocekWear.ItemCount(slot);
+            return tile <= real || real <= 0 ? tile : (tile - 1) % real + 1;
+        }
         /// <summary>Hover progress of a tile, 0 = at rest .. 1 = fully hovered.</summary>
         public float TileHover(int i) => _tiles[i] != null ? _tiles[i].Hover : 0f;
         public float TileScale(int i) => Mathf.LerpUnclamped(1f, HoverScale, TileHover(i));
@@ -57,9 +86,9 @@ namespace HideAndSeek.Game
             {
                 int item = i;
                 var t = new Tile();
-                t.Card = Card(page, null, x0 + (i % cols) * (w + gap), y0 + (i / cols) * (h + gap), w, h, () => PickItem(item));
+                t.Card = Card(page, null, x0 + (i % cols) * (w + gap), y0 + (i / cols) * (h + gap), w, h, () => PickItem(TileItem(CurrentSlot, item)));
                 var bg = t.Card.Bg.transform;
-                const float caption = 30f;
+                const float caption = 38f;
                 float art = Mathf.Min(w - 6f, h - caption - 4f);
                 if (i == 0)
                 {
@@ -82,11 +111,11 @@ namespace HideAndSeek.Game
                     t.Art = t.Image.rectTransform;
                     t.Art.Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -2f - art * 0.5f), new Vector2(art, art));
                 }
-                t.Card.Label = UiKit.Label("Caption", bg, "", 15, TextAnchor.MiddleCenter, UiKit.TextDim, FontStyle.Bold);
+                t.Card.Label = UiKit.Label("Caption", bg, "", 17, TextAnchor.MiddleCenter, UiKit.TextDim, FontStyle.Bold);
                 t.Card.Label.font = UiFonts.SemiBold;
                 t.Card.Label.resizeTextForBestFit = true;
-                t.Card.Label.resizeTextMinSize = 10;
-                t.Card.Label.resizeTextMaxSize = 15;
+                t.Card.Label.resizeTextMinSize = 12;
+                t.Card.Label.resizeTextMaxSize = 17;
                 t.Card.Label.raycastTarget = false;
                 t.Card.Label.verticalOverflow = VerticalWrapMode.Truncate; // best fit shrinks long names into the strip
                 t.Card.Label.lineSpacing = 0.85f;
@@ -132,8 +161,12 @@ namespace HideAndSeek.Game
             for (int i = 0; i < _tiles.Length; i++)
             {
                 var t = _tiles[i];
-                if (i > KlocekWear.ItemCount(slot)) continue;
-                bool over = shown && RectTransformUtility.RectangleContainsScreenPoint(t.Card.Bg.rectTransform, pointer, null);
+                if (i > SlotItems(slot))
+                {
+                    t.Hover = t.HoverVel = 0f; // hidden tiles rest (shown again at scale 1)
+                    continue;
+                }
+                bool over = shown && !PaletteOpen && RectTransformUtility.RectangleContainsScreenPoint(t.Card.Bg.rectTransform, pointer, null);
                 float target = over ? 1f : 0f;
                 t.Hover = Mathf.SmoothDamp(t.Hover, target, ref t.HoverVel, HoverTime, Mathf.Infinity, dt);
                 if (Mathf.Abs(t.Hover - target) < 0.0005f && Mathf.Abs(t.HoverVel) < 0.01f)
@@ -149,7 +182,8 @@ namespace HideAndSeek.Game
                     continue;
                 }
                 if (!shown || (!t.Dirty && Mathf.Abs(t.Hover - t.Rendered) < 0.0005f)) continue;
-                _thumbs.Render(t.Rt, slot, i, KlocekWear.DefaultColor(slot, i), skin, TileScale(i), TileYaw(i));
+                int item = TileItem(slot, i);
+                _thumbs.Render(t.Rt, slot, item, KlocekWear.DefaultColor(slot, item), skin, TileScale(i), TileYaw(i));
                 t.Rendered = t.Hover;
                 t.Dirty = false;
             }
@@ -185,8 +219,8 @@ namespace HideAndSeek.Game
             for (int i = 0; i < _tiles.Length; i++)
             {
                 if (_tiles[i] == null) continue;
-                _tiles[i].Card.Bg.gameObject.SetActive(i <= KlocekWear.ItemCount(slot)); // slots with fewer wearables show fewer tiles
-                _tiles[i].Card.Label.text = KlocekWear.ItemName(slot, i);
+                _tiles[i].Card.Bg.gameObject.SetActive(i <= SlotItems(slot)); // slots with fewer wearables show fewer tiles
+                _tiles[i].Card.Label.text = KlocekWear.ItemName(slot, TileItem(slot, i));
                 _tiles[i].Dirty = true;
             }
         }
