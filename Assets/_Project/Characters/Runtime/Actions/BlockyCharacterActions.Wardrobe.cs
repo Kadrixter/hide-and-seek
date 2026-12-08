@@ -7,14 +7,15 @@ namespace HideAndSeek.Characters
     public enum WardrobeFocus : sbyte { None = -1, Browse = 0, Face, Head, Torso, Legs, Feet }
 
     /// <summary>
-    /// Klocek 2.0 standing life (BlockyCharacterActions.Wardrobe.cs):
+    /// Klocek 2.0 standing life (BlockyCharacterActions.Wardrobe*.cs):
     /// <list type="bullet">
-    /// <item>Idle fidgets: a Klocek standing still with empty hands now and then checks his watch, scratches his
-    /// head, stretches his neck, scuffs a foot, looks over his shoulder, rubs his hands or stretches with a yawn
-    /// (every 5-11 s), on top of the animator's breathing / weight shift / look-around. Other models are untouched.</item>
-    /// <item>Wardrobe poses (<see cref="WardrobePose"/>): hands on the hips while browsing, a hand at the chin for the
-    /// face, adjusting the hat, smoothing the shirt and looking at a sleeve, patting the trousers, lifting one foot
-    /// after the other to look at the shoes. Cross-faded when the focus changes.</item>
+    /// <item>Idle fidgets (<c>.Wardrobe.Fidgets.cs</c>): a Klocek standing still with empty hands now and then checks
+    /// his watch, scratches his head (not with a hat on), stretches his neck, scuffs a foot, looks over his shoulder,
+    /// rubs his hands or stretches (every 5-11 s), on top of the animator's breathing / weight shift / look-around.</item>
+    /// <item>Wardrobe poses (<see cref="WardrobePose"/>, <c>.Wardrobe.Poses.cs</c>): a calm held pose per tab that
+    /// shows the edited part to the camera, with one short gesture when the tab is entered or something new is put on
+    /// (<see cref="WardrobeGesture"/>), then only breathing and a slow, small weight shift. Cross-faded when the focus
+    /// changes; a restarted gesture cross-fades from the one still playing, so nothing ever jumps.</item>
     /// </list>
     /// Runs first in the action layer, so items, emotes, sitting and every other layer still win over it.
     /// </summary>
@@ -23,15 +24,41 @@ namespace HideAndSeek.Characters
         /// <summary>Lobby wardrobe pose (<see cref="WardrobeFocus"/>), None when not in the wardrobe.</summary>
         public WardrobeFocus WardrobePose { get; set; } = WardrobeFocus.None;
 
+        const float GestureFade = 0.45f;
+
         readonly float[] wardW = new float[6];
-        float wardClock, idleGate, fidgetT = 99f, fidgetDur = 1f, fidgetNext = 4f, fidgetSide = 1f;
+        readonly float[] wardG = new float[6];
+        readonly float[] wardV = new float[6];
+        readonly byte[] wardItems = new byte[KlocekWear.SlotCount];
+        WardrobeFocus wardShown = WardrobeFocus.None;
+        float wardClock, wardOldG, wardFadeT = 1f, wardSince = 99f;
+        bool wardItemsKnown, wardGestureAsked;
+        float idleGate, fidgetT = 99f, fidgetDur = 1f, fidgetNext = 4f, fidgetSide = 1f;
         int fidgetKind = -1, lastFidget = -1;
+        bool fidgetHat;
         KlocekSkin klocekSkin;
+        KlocekDresser klocekDresser;
 
         /// <summary>Fidget playing now (-1 = none) - tests.</summary>
         public int KlocekFidget => fidgetT < fidgetDur ? fidgetKind : -1;
         /// <summary>Fidgets started so far - tests.</summary>
         public int KlocekFidgets { get; private set; }
+        /// <summary>Wardrobe gestures started so far (tab entered, <see cref="WardrobeGesture"/>, new item worn) - tests.</summary>
+        public int WardrobeGestures { get; private set; }
+
+        /// <summary>
+        /// Plays the gesture of the current wardrobe pose again from its start (the trouser step is skipped, the feet
+        /// already stand apart), e.g. when the player puts on something new. Safe to call any number of times: the
+        /// body fades from wherever it is into the restarted gesture. Ignored outside the wardrobe. Also happens by
+        /// itself on every instance when the worn items of a character standing in the wardrobe change.
+        /// </summary>
+        public void WardrobeGesture() => wardGestureAsked = true;
+
+        /// <summary>Summed weight of the wardrobe poses now (0 = the plain animator, about 1 = a wardrobe pose) - tests.</summary>
+        public float WardrobeWeight { get; private set; }
+
+        /// <summary>Length of the gesture of a wardrobe pose (entering the tab), seconds - tests.</summary>
+        public static float WardrobeGestureLength(WardrobeFocus f) => f < 0 ? 0f : GestureDelay + GestureLen[(int)f];
 
         void ApplyKlocekIdle(ref CharacterPose p, float dt, bool standing, float speed, HeldItem show)
         {
@@ -40,20 +67,43 @@ namespace HideAndSeek.Characters
             var focus = klocek && standing ? WardrobePose : WardrobeFocus.None;
 
             // ---- wardrobe poses
+            UpdateWardrobeGesture(focus);
             float wsum = 0f;
             for (int k = 0; k < wardW.Length; k++)
             {
-                wardW[k] = Damp(wardW[k], (int)focus == k ? 1f : 0f, 4.5f, dt);
+                // Critically damped spring, not exponential damping: leaving a tab while it still fades in turns the
+                // weight round smoothly instead of reversing its speed at once.
+                float goal = (int)focus == k ? 1f : 0f, x = wardW[k] - goal;
+                StepSpring(ref x, ref wardV[k], 49f, 1f, dt);
+                wardW[k] = Mathf.Clamp01(goal + x);
+                wardG[k] += dt;
                 wsum += wardW[k];
             }
+            wardOldG += dt;
+            wardSince += dt;
+            if (wardFadeT < GestureFade) wardFadeT += dt;
+            WardrobeWeight = wsum;
             if (wsum > 0.001f)
             {
                 wardClock += dt;
                 var basePose = p;
                 for (int k = 0; k < wardW.Length; k++)
-                    if (wardW[k] > 0.001f) p = CharacterPose.Lerp(p, WardrobeTarget((WardrobeFocus)k, basePose, wardClock), ActionTimeline.SmoothStep01(wardW[k]));
+                {
+                    if (wardW[k] <= 0.001f) continue;
+                    var target = WardrobeTarget((WardrobeFocus)k, basePose, wardG[k], wardClock);
+                    // A restarted gesture: the old one goes on and fades out (no stop, no jump).
+                    if (k == (int)wardShown && wardFadeT < GestureFade)
+                        target = CharacterPose.Lerp(WardrobeTarget((WardrobeFocus)k, basePose, wardOldG, wardClock), target, Smoother01(wardFadeT / GestureFade));
+                    p = CharacterPose.Lerp(p, target, ActionTimeline.SmoothStep01(wardW[k]));
+                }
+                // Two stances blended joint by joint can tip a shoe into the floor half way: lift the body clear.
+                float sink = 0.001f - Mathf.Min(ShoeLow(p, 0), ShoeLow(p, 1));
+                if (sink > 0f) p.PelvisPos.y += sink * ActionTimeline.SmoothStep01(Mathf.Clamp01(wsum));
             }
-            else wardClock = 0f;
+            else
+            {
+                wardClock = 0f;
+            }
 
             // ---- idle fidgets (not in the wardrobe)
             bool idle = klocek && focus == WardrobeFocus.None && standing && speed < 0.05f && show == HeldItem.None && action == ActionKind.None
@@ -69,20 +119,69 @@ namespace HideAndSeek.Characters
             {
                 int kind;
                 do kind = (int)(NextRand() * 7f) % 7; while (kind == lastFidget);
-                lastFidget = fidgetKind = kind;
-                fidgetT = 0f;
-                fidgetDur = kind switch { 0 => 2.2f, 1 => 2.4f, 2 => 2.6f, 3 => 1.7f, 4 => 2.4f, 5 => 2.0f, _ => 2.5f };
-                fidgetSide = NextRand() < 0.5f ? -1f : 1f;
+                lastFidget = kind;
+                StartFidget(kind, NextRand() < 0.5f ? -1f : 1f);
                 fidgetNext = 5f + NextRand() * 6f;
-                KlocekFidgets++;
             }
             if (fidgetT < fidgetDur)
             {
                 fidgetT += dt;
                 float u = Mathf.Clamp01(fidgetT / fidgetDur);
-                float w = Smooth(u / 0.22f) * Smooth((1f - u) / 0.25f);
+                float rampIn = fidgetKind == 1 || fidgetKind >= 6 ? 0.32f : 0.22f; // the arms going up travel far: slower
+                float w = Smooth(u / rampIn) * Smooth((1f - u) / (rampIn + 0.03f));
                 p = CharacterPose.Lerp(p, FidgetTarget(fidgetKind, p, fidgetT, fidgetSide), w);
             }
+        }
+
+        /// <summary>Tab changes, gesture requests and worn-item changes: restarts the gesture of the shown pose.</summary>
+        void UpdateWardrobeGesture(WardrobeFocus focus)
+        {
+            if (focus == WardrobeFocus.None)
+            {
+                wardShown = focus;
+                wardItemsKnown = false;
+                wardGestureAsked = false;
+                return;
+            }
+            int f = (int)focus;
+            if (focus != wardShown)
+            {
+                // Coming back to a pose that is still partly shown: it simply goes on (restarting would jump).
+                if (wardW[f] < 0.02f) wardG[f] = 0f;
+                wardShown = focus;
+                wardSince = 0f;
+                wardFadeT = 1f;
+                WardrobeGestures++;
+            }
+
+            // Something new worn (the local editor's preview or a look received over the network): gesture again.
+            if (klocekDresser == null) klocekDresser = KlocekDresser.For(character, false);
+            var look = klocekDresser != null ? klocekDresser.Look : null;
+            if (look != null)
+            {
+                bool changed = false;
+                for (int s = 0; s < wardItems.Length; s++)
+                    if (wardItems[s] != look.Items[s]) { changed = true; wardItems[s] = look.Items[s]; }
+                if (changed && wardItemsKnown) wardGestureAsked = true;
+                wardItemsKnown = true;
+            }
+
+            if (!wardGestureAsked) return;
+            wardGestureAsked = false;
+            // Asked again right after a (re)start: the gesture that has just begun already answers it.
+            if (wardSince < 0.6f) return;
+            wardOldG = wardG[f];
+            wardFadeT = 0f;
+            wardSince = 0f;
+            wardG[f] = GestureRepeatStart[f];
+            WardrobeGestures++;
+        }
+
+
+        static float Smoother01(float x)
+        {
+            x = Mathf.Clamp01(x);
+            return x * x * x * (x * (6f * x - 15f) + 10f);
         }
 
         float NextRand()
@@ -91,168 +190,6 @@ namespace HideAndSeek.Characters
             rng ^= rng >> 17;
             rng ^= rng << 5;
             return (rng & 0xFFFFFF) / 16777216f;
-        }
-
-        // ------------------------------------------------------------------ poses
-
-        static Vector3 ArmPole(in CharacterPose p, int arm, float outward = 1f, float down = -0.6f, float back = -0.4f) =>
-            p.TorsoRoot * new Vector3(arm == 0 ? outward : -outward, down, back);
-
-        static void ArmAt(ref CharacterPose p, int arm, Vector3 hand, Vector3 pole) => p.SolveArm(arm, hand, pole);
-
-        static Vector3 Sole(int leg) => new Vector3(leg == 0 ? 0.1125f : -0.1125f, 0f, 0f);
-
-        static void Legs(ref CharacterPose p, Vector3 soleR, Vector3 soleL)
-        {
-            p.SolveLeg(0, soleR, p.Pelvis * Vector3.forward);
-            p.SolveLeg(1, soleL, p.Pelvis * Vector3.forward);
-        }
-
-        static Quaternion Look(float pitch, float yaw, float roll = 0f) => Quaternion.Euler(pitch, yaw, roll);
-
-        CharacterPose WardrobeTarget(WardrobeFocus f, CharacterPose b, float t)
-        {
-            var p = b;
-            switch (f)
-            {
-                case WardrobeFocus.Browse:
-                {
-                    // Hands on the hips, a slow sway, looking at himself.
-                    p.Torso = b.Torso * Quaternion.Euler(-2f, 6f * Mathf.Sin(t * 0.6f), 0f);
-                    for (int arm = 0; arm < 2; arm++)
-                        ArmAt(ref p, arm, p.TorsoPoint(new Vector3(arm == 0 ? 0.25f : -0.25f, 0.13f, 0.03f)), ArmPole(p, arm, 1f, 0f, -0.6f));
-                    p.Head = b.Head * Look(4f, 8f * Mathf.Sin(t * 0.45f), 3f * Mathf.Sin(t * 0.3f));
-                    break;
-                }
-                case WardrobeFocus.Face:
-                {
-                    // Face to the camera (the player paints it): leaning in a little, hands on the hips, the head only
-                    // tilting gently so the drawing stays readable.
-                    p.Torso = b.Torso * Quaternion.Euler(4f, 0f, 0f);
-                    p.Head = b.Head * Look(-2f + 1.5f * Mathf.Sin(t * 0.9f), 4f * Mathf.Sin(t * 0.5f), 4f * Mathf.Sin(t * 0.35f));
-                    for (int arm = 0; arm < 2; arm++)
-                        ArmAt(ref p, arm, p.TorsoPoint(new Vector3(arm == 0 ? 0.25f : -0.25f, 0.13f, 0.03f)), ArmPole(p, arm, 1f, 0f, -0.6f));
-                    break;
-                }
-                case WardrobeFocus.Head:
-                {
-                    // Adjusting the hat: right hand at the brim, the head tilting into it.
-                    float nudge = 0.03f * Mathf.Sin(t * 3.2f);
-                    ArmAt(ref p, 0, p.TorsoPoint(new Vector3(0.2f, 1.0f, 0.15f + nudge)), ArmPole(p, 0, 1f, -0.2f, -0.2f));
-                    ArmAt(ref p, 1, p.TorsoPoint(new Vector3(-0.25f, 0.13f, 0.03f)), ArmPole(p, 1, 1f, 0f, -0.6f));
-                    p.Head = b.Head * Look(6f + 3f * Mathf.Sin(t * 1.3f), 6f * Mathf.Sin(t * 0.7f), -9f);
-                    break;
-                }
-                case WardrobeFocus.Torso:
-                {
-                    // Smoothing the shirt (hands sweeping down and back, a sine so there is no jump), then holding the
-                    // right arm out to look at the sleeve; the two are cross-faded by one weight, so every value is
-                    // continuous over the whole 4.4 s cycle (a hard switch used to snap the arms and the head).
-                    float c = Mathf.Repeat(t, 4.4f);
-                    float s = c > 2.2f ? Smooth((c - 2.2f) / 0.5f) * Smooth((4.4f - c) / 0.5f) : 0f;
-                    float sweep = 0.5f + 0.5f * Mathf.Cos(c / 1.1f * Mathf.PI * 2f);
-                    float y = Mathf.Lerp(0.2f, 0.5f, sweep);
-                    var pa = p; // smoothing
-                    for (int arm = 0; arm < 2; arm++)
-                        ArmAt(ref pa, arm, p.TorsoPoint(new Vector3(arm == 0 ? 0.1f : -0.1f, y, 0.2f)), ArmPole(p, arm, 1f, -0.5f, -0.5f));
-                    pa.Head = b.Head * Look(28f, 0f);
-                    pa.Torso = b.Torso * Quaternion.Euler(4f, 0f, 0f);
-                    var pb = p; // looking at the sleeve
-                    ArmAt(ref pb, 0, p.TorsoPoint(new Vector3(0.34f, 0.45f, 0.36f)), ArmPole(p, 0, 1f, -0.7f, 0f));
-                    ArmAt(ref pb, 1, p.TorsoPoint(new Vector3(-0.25f, 0.13f, 0.03f)), ArmPole(p, 1, 1f, 0f, -0.6f));
-                    pb.Head = b.Head * Look(22f, 32f, -4f);
-                    pb.Torso = b.Torso * Quaternion.Euler(0f, 8f, 0f);
-                    p = CharacterPose.Lerp(pa, pb, s);
-                    break;
-                }
-                case WardrobeFocus.Legs:
-                {
-                    // Bent forward looking at the trousers, patting the thighs, turning to see the sides.
-                    p.Torso = b.Torso * Quaternion.Euler(14f, 16f * Mathf.Sin(t * 0.5f), 0f);
-                    p.Head = b.Head * Look(21f, 10f * Mathf.Sin(t * 0.5f));
-                    float pat = Mathf.Abs(Mathf.Sin(t * 4.2f)) * 0.03f;
-                    for (int arm = 0; arm < 2; arm++)
-                    {
-                        Vector3 hand = new Vector3(arm == 0 ? 0.17f : -0.17f, 0.58f + pat, 0.16f);
-                        ArmAt(ref p, arm, hand, ArmPole(p, arm, 1f, -0.2f, -0.8f));
-                    }
-                    p.PelvisPos = b.PelvisPos + new Vector3(0f, -0.025f, -0.02f);
-                    Legs(ref p, Sole(0), Sole(1));
-                    break;
-                }
-                case WardrobeFocus.Feet:
-                {
-                    // Looking down at the shoes, lifting one foot after the other and turning it.
-                    float c = Mathf.Repeat(t, 5.2f);
-                    int leg = c < 2.6f ? 0 : 1;
-                    float lc = c - leg * 2.6f;
-                    float lift = Smooth(lc / 0.5f) * Smooth((2.4f - lc) / 0.5f);
-                    float side = leg == 0 ? 1f : -1f;
-                    p.Torso = b.Torso * Quaternion.Euler(12f, 6f * side * lift, 0f);
-                    p.Head = b.Head * Look(27f, 14f * side * lift);
-                    p.PelvisPos = b.PelvisPos + new Vector3(-0.045f * side * lift, -0.02f * lift, -0.01f);
-                    Vector3 up = Sole(leg) + new Vector3(0.03f * side * Mathf.Sin(lc * 4f), 0.17f, 0.2f) * lift;
-                    Legs(ref p, leg == 0 ? up : Sole(0), leg == 1 ? up : Sole(1));
-                    for (int arm = 0; arm < 2; arm++)
-                    {
-                        float out_ = arm == leg ? 0.1f : 0.32f;
-                        ArmAt(ref p, arm, p.TorsoPoint(new Vector3((arm == 0 ? 1f : -1f) * (0.24f + out_ * lift), 0.05f + 0.1f * lift, 0.04f)), ArmPole(p, arm, 1f, -0.3f, -0.5f));
-                    }
-                    break;
-                }
-            }
-            return p;
-        }
-
-        CharacterPose FidgetTarget(int kind, CharacterPose b, float t, float side)
-        {
-            var p = b;
-            switch (kind)
-            {
-                case 0: // a look at the watch
-                    ArmAt(ref p, 1, p.TorsoPoint(new Vector3(-0.06f, 0.44f, 0.3f)), ArmPole(p, 1, 1f, -0.4f, -0.2f));
-                    p.Head = b.Head * Look(26f, -14f);
-                    break;
-                case 1: // scratching the side of the head
-                {
-                    float s = 0.015f * Mathf.Sin(t * 42f);
-                    ArmAt(ref p, 0, p.TorsoPoint(new Vector3(0.18f, 0.98f + s, -0.02f)), ArmPole(p, 0, 1f, 0.1f, 0f));
-                    p.Head = b.Head * Look(6f, -6f, -10f);
-                    break;
-                }
-                case 2: // neck stretch to both sides
-                    p.Head = b.Head * Look(4f, 0f, 16f * Mathf.Sin(t / 2.6f * Mathf.PI * 2f));
-                    p.Torso = b.Torso * Quaternion.Euler(0f, 0f, -2f * Mathf.Sin(t / 2.6f * Mathf.PI * 2f));
-                    break;
-                case 3: // scuffing the floor with one foot
-                {
-                    int leg = side > 0f ? 0 : 1;
-                    float k = Mathf.Sin(Mathf.Clamp01(t / 1.7f) * Mathf.PI * 3f);
-                    Vector3 sole = Sole(leg) + new Vector3(0f, 0.04f + 0.03f * Mathf.Abs(k), 0.08f * k);
-                    Legs(ref p, leg == 0 ? sole : Sole(0), leg == 1 ? sole : Sole(1));
-                    p.Head = b.Head * Look(24f, 8f * side);
-                    break;
-                }
-                case 4: // looking over the shoulder
-                    p.Torso = b.Torso * Quaternion.Euler(0f, 20f * side, 0f);
-                    p.Head = b.Head * Look(-2f, 46f * side);
-                    break;
-                case 5: // rubbing the hands
-                {
-                    float r = 0.025f * Mathf.Sin(t * 13f);
-                    ArmAt(ref p, 0, p.TorsoPoint(new Vector3(0.035f + r, 0.3f, 0.23f)), ArmPole(p, 0, 1f, -0.8f, -0.3f));
-                    ArmAt(ref p, 1, p.TorsoPoint(new Vector3(-0.035f + r, 0.3f, 0.23f)), ArmPole(p, 1, 1f, -0.8f, -0.3f));
-                    p.Head = b.Head * Look(14f, 0f);
-                    break;
-                }
-                default: // stretching with a yawn: arms up, head back
-                    ArmAt(ref p, 0, p.TorsoPoint(new Vector3(0.2f, 1.12f, 0.04f)), ArmPole(p, 0, 1f, 0.2f, -0.6f));
-                    ArmAt(ref p, 1, p.TorsoPoint(new Vector3(-0.2f, 1.12f, 0.04f)), ArmPole(p, 1, 1f, 0.2f, -0.6f));
-                    p.Head = b.Head * Look(-18f, 0f);
-                    p.Torso = b.Torso * Quaternion.Euler(-5f, 0f, 0f);
-                    break;
-            }
-            return p;
         }
     }
 }
