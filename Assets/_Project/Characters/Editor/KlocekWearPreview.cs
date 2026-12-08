@@ -16,7 +16,9 @@ namespace HideAndSeek.Characters.Editor
     /// the triangle and renderer counts. Command line (no -nographics):
     ///   Unity.exe -batchmode -quit -projectPath . -executeMethod HideAndSeek.Characters.Editor.KlocekWearPreview.Run
     ///       -kwpout DIR [-kwpslot Head|Torso|Legs|Feet|all] [-kwpitems 1,2,5] [-kwpsize 512] [-kwpcolor RRGGBB] [-kwpoutfit h,t,l,f]
+    ///       [-kwpfocus x,y,z,size]
     /// -kwpoutfit renders one whole outfit (item numbers of the four slots) instead of single items.
+    /// -kwpfocus frames a cube of that size round that point (root space, metres) instead of the whole item: close-ups.
     /// </summary>
     public static class KlocekWearPreview
     {
@@ -31,7 +33,7 @@ namespace HideAndSeek.Characters.Editor
             public Transform Joint(WearJoint j) => j switch
             {
                 WearJoint.Body => Torso,
-                WearJoint.Pelvis => Pelvis,
+                WearJoint.Pelvis or WearJoint.Flap => Pelvis,
                 WearJoint.Head => Head,
                 WearJoint.UpperArmR => ShoulderR,
                 WearJoint.LowerArmR => ElbowR,
@@ -74,6 +76,14 @@ namespace HideAndSeek.Characters.Editor
                 string itemsArg = Arg("-kwpitems");
                 string colorArg = Arg("-kwpcolor");
                 string outfit = Arg("-kwpoutfit");
+                focus = null;
+                string focusArg = Arg("-kwpfocus");
+                if (!string.IsNullOrEmpty(focusArg))
+                {
+                    var f = focusArg.Split(',');
+                    float F(int i) => float.Parse(f[i].Trim(), CultureInfo.InvariantCulture);
+                    if (f.Length >= 4) focus = new Bounds(new Vector3(F(0), F(1), F(2)), Vector3.one * F(3));
+                }
                 ShaderUtil.allowAsyncCompilation = false;
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 RenderSettings.ambientMode = AmbientMode.Flat;
@@ -278,6 +288,7 @@ namespace HideAndSeek.Characters.Editor
         // ------------------------------------------------------------------ rendering
 
         static GameObject floorObject;
+        static Bounds? focus;
 
         static void RenderBoard(Camera cam, string dir, string name, byte[] look, Color32? color, int size, WearSlot slot, bool whole, StringBuilder stats)
         {
@@ -297,6 +308,7 @@ namespace HideAndSeek.Characters.Editor
                 b.size = Vector3.Max(b.size, min);
                 if (slot == WearSlot.Head) b.Encapsulate(new Bounds(new Vector3(0f, 1.57f, 0f), new Vector3(0.46f, 0.46f, 0.42f)));
             }
+            if (focus.HasValue) b = focus.Value;
             float radius = b.extents.magnitude * 1.02f;
             float dist = radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
 

@@ -10,6 +10,8 @@ namespace HideAndSeek.Characters
         Body, Pelvis, Head,
         UpperArmR, LowerArmR, UpperArmL, LowerArmL,
         UpperLegR, LowerLegR, UpperLegL, LowerLegL,
+        /// <summary>Cloth hanging from the hips (apron skirt, robe skirt): bent at run time, see <see cref="WearFlap"/>.</summary>
+        Flap,
         Count,
     }
 
@@ -25,6 +27,9 @@ namespace HideAndSeek.Characters
         readonly WearSlot slot;
 
         public KlocekWearBuilder(WearSlot slot) => this.slot = slot;
+
+        /// <summary>How the shapes on <see cref="WearJoint.Flap"/> hang and move (set by the item that has any).</summary>
+        public WearFlap? Flap;
 
         /// <summary>Every box added so far, in root space (centre, size, bevel): the z-fighting check reads these.</summary>
         public readonly List<(Vector3 center, Vector3 size, float bevel, WearJoint joint, WearTone tone)> Placed = new List<(Vector3, Vector3, float, WearJoint, WearTone)>();

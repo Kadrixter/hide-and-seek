@@ -247,15 +247,17 @@ namespace HideAndSeek.Characters
         /// <summary>
         /// Turned-down collar lying on the shoulders: a flat band round the back of the neck outside the head's underside
         /// (x +-0.16, z +-0.14 at y 1.35), its ends running down to points on the chest at (tipX, tipY).
+        /// <paramref name="from"/> = where the band starts on each side (degrees: -90 = at the spine, the two halves meet
+        /// behind the neck; 0 = at the side of the neck, nothing shows from behind).
         /// </summary>
-        static void ShirtCollar(KlocekWearBuilder b, WearTone tone, IReadOnlyList<TRing> rings, float tipX = 0.085f, float tipY = 1.255f, float halfW = 0.02f, float halfT = 0.0035f, float lift = 0.002f)
+        static void ShirtCollar(KlocekWearBuilder b, WearTone tone, IReadOnlyList<TRing> rings, float tipX = 0.085f, float tipY = 1.255f, float halfW = 0.02f, float halfT = 0.0035f, float lift = 0.002f, float from = -90f)
         {
             var ring = TR(0f, 0.185f, 0.16f, 4f, 0f, -0.006f);
             var path = new List<Vector3>();
             var nrm = new List<Vector3>();
             for (int i = 0; i <= 4; i++)
             {
-                Vector3 q = KlocekMeshBuilder.RingPoint(ring, Mathf.Lerp(-90f, 30f, i / 4f) * Mathf.Deg2Rad);
+                Vector3 q = KlocekMeshBuilder.RingPoint(ring, Mathf.Lerp(from, 30f, i / 4f) * Mathf.Deg2Rad);
                 Vector3 n = TV(q.x * 5f, 1f, q.z * 5f).normalized;
                 path.Add(Surf(rings, TV(q.x * 0.85f, 1.26f, q.z * 0.85f), n, lift));
                 nrm.Add(n);

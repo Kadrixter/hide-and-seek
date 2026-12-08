@@ -146,7 +146,7 @@ namespace HideAndSeek.Characters
         Transform Holder(WearJoint j) => j switch
         {
             WearJoint.Body => character.BodyMesh,
-            WearJoint.Pelvis => character.Pelvis,
+            WearJoint.Pelvis or WearJoint.Flap => character.Pelvis,
             WearJoint.Head => character.Head,
             WearJoint.UpperArmR => character.ShoulderRight,
             WearJoint.LowerArmR => character.ElbowRight,
@@ -169,7 +169,7 @@ namespace HideAndSeek.Characters
         /// <summary>Renderer whose state a part on joint <paramref name="j"/> copies (the hips follow the body).</summary>
         Renderer Source(WearJoint j)
         {
-            var t = j == WearJoint.Pelvis ? character.BodyMesh : Holder(j);
+            var t = j == WearJoint.Pelvis || j == WearJoint.Flap ? character.BodyMesh : Holder(j);
             return t != null ? t.GetComponent<Renderer>() : null;
         }
 

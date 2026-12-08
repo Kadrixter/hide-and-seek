@@ -114,46 +114,7 @@ namespace HideAndSeek.Characters
                 for (int i = 0; i < 6; i++) Button(b, WearTone.Cream, t, 0f, 0.72f + i * 0.105f, 0.0085f, 0.01f);
                 for (int s = -1; s <= 1; s += 2) Button(b, WearTone.Cream, t, s * 0.1f, 1.165f, 0.007f, 0.014f);
             }),
-            I("Fartuch rzeźnika", 0xececec, b =>
-            {
-                // Striped butcher's apron (bib, neck strap, ties with a bow at the back, skirt that moves with the legs) over a white tee.
-                var t = TorsoRings(0.665f);
-                b.Tex(WearTex.Cotton, null, 1.2f);
-                TorsoShell(b, WearTone.White, t);
-                UpperSleeves(b, WearTone.White, 1.08f, 0.088f, 0.004f);
-                RibCollar(b, WearTone.White);
-                b.Tex(WearTex.Pinstripe, WearTone.Deep, 1.2f);
-                Patch(b, WearTone.Main, t, 0f, 1.04f, 0.22f, 0.37f, 0.008f, 0.014f, 0.006f);
-                Patch(b, WearTone.Main, t, 0f, 0.765f, 0.41f, 0.2f, 0.012f, 0.014f, 0.006f);
-                b.Pair(UpperLeg, 0.1f, 0.535f, 0.144f, 0.205f, 0.29f, 0.012f, 0.005f, WearTone.Main);
-                b.Tex(WearTex.Canvas, null, 0.6f);
-                BandOn(b, WearTone.Main, t, 0.84f, 0.862f, 0.003f, 24, 0f);
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    var path = new System.Collections.Generic.List<Vector3> { TV(s * 0.095f, 1.205f, Fz(t, s * 0.095f, 1.205f) + 0.009f) };
-                    var nrm = new System.Collections.Generic.List<Vector3> { Vector3.forward };
-                    for (int d = 30; d <= 150; d += 30)
-                    {
-                        Vector3 dir = TV(0f, Mathf.Sin(d * Mathf.Deg2Rad), Mathf.Cos(d * Mathf.Deg2Rad));
-                        path.Add(Surf(t, TV(s * 0.15f, 1.22f, 0f), dir, 0.001f));
-                        nrm.Add(dir);
-                    }
-                    path.Add(TV(s * 0.02f, 1.29f, Fz(t, 0f, 1.29f, -1f) - 0.001f));
-                    nrm.Add(Vector3.back);
-                    FlatStrip(b, Body, WearTone.Main, path, nrm, new[] { 0.009f }, 0.004f);
-                }
-                float zb = Fz(t, 0f, 0.85f, -1f) - 0.01f;
-                b.Ball(Body, WearTone.Main, 0.03f, 0.855f, zb, 0.03f, 0.018f, 0.01f, 8, 3, 2f, true);
-                b.Pair(Body, 0.02f, 0.80f, zb, 0.016f, 0.09f, 0.008f, 0.003f, WearTone.Main);
-                b.Tex(WearTex.Canvas, null, 0.6f);
-                Patch(b, WearTone.Main, t, -0.045f, 1.10f, 0.08f, 0.085f, 0.013f, 0.012f, 0.004f);
-                b.Tex(WearTex.Plastic);
-                b.Tube(Body, WearTone.Black, 6, new[] { 0.0055f }, new[] { TV(-0.025f, 1.12f, Fz(t, -0.025f, 1.12f) + 0.012f), TV(-0.025f, 1.18f, Fz(t, -0.025f, 1.18f) + 0.012f) }, false, 2);
-                b.Plain();
-                foreach (var (x, y, r) in new[] { (0.09f, 0.97f, 0.022f), (-0.12f, 0.82f, 0.015f), (0.05f, 1.15f, 0.01f), (0.14f, 0.74f, 0.012f) })
-                    b.Ball(Body, WearTone.Red, x, y, Fz(t, x, y) + 0.01f + (y < 0.865f ? 0.004f : 0f), r, r * 0.8f, 0.003f, 8, 3);
-                b.Ball(UpperLeg, WearTone.Red, 0.07f, 0.48f, 0.15f, 0.02f, 0.014f, 0.003f, 8, 3);
-            }),
+            I("Fartuch rzeźnika", 0xececec, Apron),
             I("Garnitur", 0x1b2a4a, b =>
             {
                 // Tailored suit jacket: notched lapels over a white shirt and tie, two buttons, breast pocket with a square,

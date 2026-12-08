@@ -59,7 +59,17 @@ namespace HideAndSeek.Characters
             Slot(slot)[item - 1].Build(b);
             m = b.ToMeshes("Wear_" + slot + "_" + item);
             Cache[key] = m;
+            Flaps[key] = b.Flap;
             return m;
+        }
+
+        static readonly Dictionary<int, WearFlap?> Flaps = new Dictionary<int, WearFlap?>();
+
+        /// <summary>How the item's cloth on <see cref="WearJoint.Flap"/> hangs (null = the item has none).</summary>
+        public static WearFlap? FlapOf(WearSlot slot, int item)
+        {
+            if (Meshes(slot, item) == null) return null;
+            return Flaps.TryGetValue((int)slot * 64 + item, out var f) ? f : null;
         }
 
         /// <summary>A fresh builder with the item's boxes (not cached, not turned into meshes): the z-fighting check.</summary>
@@ -73,7 +83,7 @@ namespace HideAndSeek.Characters
 
         // ------------------------------------------------------------------ shared garment pieces
 
-        const WearJoint Body = WearJoint.Body, Pelvis = WearJoint.Pelvis, Head = WearJoint.Head;
+        const WearJoint Body = WearJoint.Body, Pelvis = WearJoint.Pelvis, Head = WearJoint.Head, Flap = WearJoint.Flap;
         const WearJoint UpperArm = WearJoint.UpperArmR, LowerArm = WearJoint.LowerArmR, UpperLeg = WearJoint.UpperLegR, LowerLeg = WearJoint.LowerLegR;
         const float ArmX = KlocekWearBuilder.ArmX, LegX = 0.108f;
     }

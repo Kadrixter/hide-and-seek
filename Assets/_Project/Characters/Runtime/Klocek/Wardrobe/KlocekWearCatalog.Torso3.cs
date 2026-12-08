@@ -191,29 +191,7 @@ namespace HideAndSeek.Characters
                 b.Tex(WearTex.Canvas, null, 0.5f);
                 b.Tube(Body, WearTone.Dark, 6, new[] { 0.007f }, new[] { TV(-0.05f, 1.22f, -zb - 0.036f), TV(-0.03f, 1.27f, -zb - 0.05f), TV(0.03f, 1.27f, -zb - 0.05f), TV(0.05f, 1.22f, -zb - 0.036f) }, false, 1, 2f, 4f, Vector3.forward);
             }),
-            I("Szata czarodzieja", 0x4527a0, b =>
-            {
-                // Wizard robe: star-strewn cloth, wide bell sleeves with gold trim, gold-edged front and neckline, a rope
-                // belt with a tassel, the robe running on over the thighs.
-                var t = TorsoRings(0.64f, 0.008f, 0.004f);
-                b.Tex(WearTex.Stars, WearTone.Gold, 0.9f);
-                TorsoShell(b, WearTone.Main, t);
-                UpperSleeves(b, WearTone.Main, 0.995f, 0.092f);
-                LowerSleeves(b, WearTone.Main, 0.79f, 0.086f, 0.05f);
-                CoatSkirt(b, WearTone.Main, 0.58f, 0.44f, 0.01f);
-                b.Tex(WearTex.Felt);
-                Band(b, LowerArm, WearTone.Gold, 12, ArmX, 0f, 0.784f, 0.804f, 0.14f, 0.14f, 4f, 0.007f, true);
-                Strip(b, WearTone.Gold, t, new[] { new Vector2(0f, 0.645f), new Vector2(0f, 1.15f) }, new[] { 0.014f }, 0.002f, 1f, 0.001f);
-                for (int s = -1; s <= 1; s += 2)
-                    Strip(b, WearTone.Gold, t, new[] { new Vector2(s * 0.13f, 1.336f), new Vector2(s * 0.07f, 1.24f), new Vector2(s * 0.003f, 1.15f) }, new[] { 0.013f }, 0.002f, 1f, 0.001f);
-                RibCollar(b, WearTone.Gold, 0.135f, 0.12f, 1.344f);
-                b.Tex(WearTex.Canvas, null, 0.4f);
-                BandOn(b, WearTone.Gold, t, 0.84f, 0.858f, 0.003f, 20, 0.004f);
-                float z = Fz(t, -0.07f, 0.85f);
-                b.Tube(Body, WearTone.Gold, 6, new[] { 0.006f, 0.005f }, new[] { TV(-0.07f, 0.85f, z + 0.008f), TV(-0.075f, 0.79f, z + 0.01f), TV(-0.07f, 0.73f, z + 0.009f) }, false, 1);
-                b.Tex(WearTex.Fur, null, 0.4f);
-                b.Ball(Body, WearTone.Gold, -0.07f, 0.71f, z + 0.01f, 0.014f, 0.028f, 0.014f, 8, 4);
-            }),
+            I("Szata czarodzieja", 0x4527a0, WizardRobe),
         };
     }
 }
