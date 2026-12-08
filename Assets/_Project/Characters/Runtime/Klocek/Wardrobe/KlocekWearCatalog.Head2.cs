@@ -125,7 +125,7 @@ namespace HideAndSeek.Characters
                 b.Tex(WearTex.Metal);
                 b.Pair(Head, 0.241f, 1.772f, -0.02f, 0.012f, 0.03f, 0.13f, 0.003f, WearTone.Silver);
             }),
-            I("Gogle noktowizyjne", 0x3f4a3c, b =>
+            I("Noktowizor", 0x3f4a3c, b =>
             {
                 // Dual-tube night vision worn over the eyes: webbing harness with a top strap, battery pack and cable at
                 // the back, a forehead mount with an arm, a bridge and two barrels (rubber eyecups against the face,
@@ -186,7 +186,7 @@ namespace HideAndSeek.Characters
                 b.Tex(WearTex.Tread, null, 0.35f);
                 b.Tube(Head, WearTone.Charcoal, 8, new[] { 0.013f }, new[] { V(0.112f, 1.596f, 0.27f), V(0.134f, 1.596f, 0.27f) }, false, 1);
             }),
-            I("Słuchawki z mikrofonem", 0x26272b, b =>
+            I("Słuchawki", 0x26272b, b =>
             {
                 // Gaming headset: a squared-off headband that clears the head, a padded top, metal sliders, squarish
                 // ear cups with leather cushions and accent rings, a boom microphone at the wearer's left.
