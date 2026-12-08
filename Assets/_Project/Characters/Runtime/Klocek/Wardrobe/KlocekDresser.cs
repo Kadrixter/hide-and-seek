@@ -219,8 +219,7 @@ namespace HideAndSeek.Characters
                 wrapMode = TextureWrapMode.Clamp,
                 anisoLevel = 0,
             };
-            wearMaterial = new Material(KlocekPalette.MaterialFor(null, 0)) { name = "KlocekWear", hideFlags = HideFlags.DontSave, mainTexture = wearAtlas };
-            if (wearMaterial.HasProperty("_Glossiness")) wearMaterial.SetFloat("_Glossiness", 0.22f);
+            wearMaterial = KlocekWear.NewMaterial(wearAtlas, "KlocekWear");
         }
 
         void UpdateAtlas()

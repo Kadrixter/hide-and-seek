@@ -17,7 +17,7 @@ namespace HideAndSeek.Characters
         public const int FaceSize = 16, FacePixels = FaceSize * FaceSize, FrameCount = 4;
         /// <summary>Largest serialized look accepted from the network.</summary>
         public const int MaxBytes = 6000;
-        const byte Version = 1;
+        const byte Version = 2; // 1 = before the new hats: its head item numbers mean other things and are dropped
 
         public readonly byte[] Items = new byte[KlocekWear.SlotCount];
         public readonly Color32[] Colors = new Color32[KlocekWear.SlotCount];
@@ -136,12 +136,14 @@ namespace HideAndSeek.Characters
                 }
                 int p = 0;
                 byte Next() => p < plain.Length ? plain[p++] : throw new EndOfStreamException();
-                if (Next() != Version) return null;
+                byte version = Next();
+                if (version != Version && version != 1) return null;
                 var look = new KlocekLook();
                 for (int s = 0; s < KlocekWear.SlotCount; s++)
                 {
                     look.Items[s] = (byte)Mathf.Min(Next(), KlocekWear.ItemCount((WearSlot)s));
                     look.Colors[s] = new Color32(Next(), Next(), Next(), 255);
+                    if (version == 1 && s == (int)WearSlot.Head) look.Items[s] = 0;
                 }
                 if (Next() != 0)
                 {

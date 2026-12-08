@@ -31,7 +31,7 @@ namespace HideAndSeek.Characters
         {
             items ??= new[]
             {
-                new Item[0], Join(TorsoItems(), MoreTorsoItems()),
+                Join(HeadItems(), HeadGearItems()), Join(TorsoItems(), MoreTorsoItems()),
                 Join(LegItems(), MoreLegItems()), Join(FeetItems(), MoreFeetItems()),
             };
             return items[(int)slot];
@@ -39,7 +39,7 @@ namespace HideAndSeek.Characters
 
         static bool Valid(WearSlot slot, int item) => (int)slot < KlocekWear.SlotCount && item >= 1 && item <= Slot(slot).Length;
 
-        /// <summary>Number of wearables in a slot (the head slot is empty until the new hats are modelled).</summary>
+        /// <summary>Number of wearables in a slot.</summary>
         public static int Count(WearSlot slot) => Slot(slot).Length;
 
         public static string Name(WearSlot slot, int item) => Valid(slot, item) ? Slot(slot)[item - 1].Name : "Brak";

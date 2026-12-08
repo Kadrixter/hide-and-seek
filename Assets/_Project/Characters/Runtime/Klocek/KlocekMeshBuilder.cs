@@ -10,7 +10,7 @@ namespace HideAndSeek.Characters
     /// (<see cref="KlocekPalette"/>; two for a box cut at a height into two colours), or pictures projected straight
     /// onto the four sides (<see cref="SidePictures"/>).
     /// </summary>
-    public sealed class KlocekMeshBuilder
+    public sealed partial class KlocekMeshBuilder
     {
         /// <summary>
         /// Atlas rectangles shown on the sides of a box, each projected along its axis over the whole width / height of
@@ -26,6 +26,35 @@ namespace HideAndSeek.Characters
         readonly List<Vector3> normals = new List<Vector3>();
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<int> triangles = new List<int>();
+        // Wearables only (KlocekWear shader): uv1 = pattern coordinates in tiles + the pattern index, uv2 = the second
+        // colour of a two-colour pattern. Body meshes never paint and leave these channels out.
+        readonly List<Vector3> pats = new List<Vector3>();
+        readonly List<Vector2> uvs2 = new List<Vector2>();
+        bool painted;
+        int paintPattern;
+        float paintDensity = 8f;
+        Vector2? paintSecond;
+
+        /// <summary>
+        /// Surface pattern of everything added from now on: <paramref name="pattern"/> = a <see cref="WearTex"/> slice,
+        /// <paramref name="tilesPerMetre"/> = how often it repeats, <paramref name="second"/> = atlas point of the second
+        /// colour of two-colour patterns (null = the shape's own colour).
+        /// </summary>
+        public void Paint(int pattern, float tilesPerMetre, Vector2? second)
+        {
+            painted = true;
+            paintPattern = pattern;
+            paintDensity = tilesPerMetre;
+            paintSecond = second;
+        }
+
+        /// <summary>Pattern coordinates of a box vertex: projected along the axis of the face it belongs to.</summary>
+        Vector3 BoxPattern(Vector3 p, Vector3 n)
+        {
+            float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+            Vector2 q = ax >= ay && ax >= az ? new Vector2(p.z, p.y) : ay >= az ? new Vector2(p.x, p.z) : new Vector2(p.x, p.y);
+            return new Vector3(q.x * paintDensity, q.y * paintDensity, paintPattern);
+        }
 
         // Two-colour box being built: polygons are cut at the height cutY, the part below takes cutUv.
         bool cut;
@@ -33,6 +62,10 @@ namespace HideAndSeek.Characters
         Vector2 cutUv;
 
         public int TriangleCount => triangles.Count / 3;
+        /// <summary>The raw mesh data so far (the z-fighting check).</summary>
+        public IReadOnlyList<Vector3> Vertices => vertices;
+        public IReadOnlyList<Vector3> Normals => normals;
+        public IReadOnlyList<int> Triangles => triangles;
 
         /// <summary>Box in one flat colour (<paramref name="uv"/> = a point of the atlas).</summary>
         public void Box(Vector3 center, Vector3 size, float bevel, Vector2 uv) => Box(center, size, bevel, uv, default(SidePictures), false);
@@ -91,7 +124,10 @@ namespace HideAndSeek.Characters
                 {
                     vertices.Add(p[i]);
                     normals.Add(n[i]);
-                    uvs.Add(Uv(p[i], side, flat));
+                    Vector2 uv0 = Uv(p[i], side, flat);
+                    uvs.Add(uv0);
+                    pats.Add(BoxPattern(p[i], n[i]));
+                    uvs2.Add(paintSecond ?? uv0);
                 }
                 // Fan, turned to face along the summed vertex normals (Unity: clockwise = front).
                 for (int i = 1; i + 1 < p.Length; i++)
@@ -206,6 +242,11 @@ namespace HideAndSeek.Characters
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
+            if (painted)
+            {
+                mesh.SetUVs(1, pats);
+                mesh.SetUVs(2, uvs2);
+            }
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();

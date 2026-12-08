@@ -72,8 +72,7 @@ namespace HideAndSeek.Game
             {
                 name = "ThumbAtlas", hideFlags = HideFlags.DontSave, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp,
             };
-            _mat = new Material(KlocekPalette.MaterialFor(null, 0)) { name = "ThumbWear", hideFlags = HideFlags.DontSave, mainTexture = _atlas };
-            if (_mat.HasProperty("_Glossiness")) _mat.SetFloat("_Glossiness", 0.25f);
+            _mat = KlocekWear.NewMaterial(_atlas, "ThumbWear", 1.1f);
 
             for (int j = 0; j < _filters.Length; j++)
             {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -91,9 +92,10 @@ namespace HideAndSeek.Characters
                 }
                 if (!moved) break;
             }
-            var b = parts[(int)joint] ??= new KlocekMeshBuilder();
+            var b = Begin(joint, tone, "Box");
             Placed.Add((new Vector3(cx, cy, cz), new Vector3(w, h, d), bevel, joint, tone));
             b.Box(new Vector3(cx, cy, cz) - Origin(joint), new Vector3(w, h, d), bevel, KlocekWear.Uv(slot, tone));
+            End(b);
         }
 
         /// <summary>
@@ -105,6 +107,166 @@ namespace HideAndSeek.Characters
         {
             Box(joint, cx, cy, cz, w, h, d, bevel, tone);
             Box(Other(joint), -cx, cy, cz, w, h, d, bevel, tone);
+        }
+
+        // ------------------------------------------------------------------ patterns
+
+        WearTex tex = WearTex.Plain;
+        WearTone? texSecond;
+        float texScale = 1f;
+
+        /// <summary>
+        /// Surface pattern of the shapes added from now on (until the next call): <paramref name="pattern"/>, the
+        /// <paramref name="second"/> colour of two-colour patterns (null = the shape's own colour, i.e. only the
+        /// shading of the pattern shows) and a <paramref name="scale"/> on the pattern's normal size (2 = twice as big).
+        /// </summary>
+        public KlocekWearBuilder Tex(WearTex pattern, WearTone? second = null, float scale = 1f)
+        {
+            tex = pattern;
+            texSecond = second;
+            texScale = Mathf.Max(0.05f, scale);
+            return this;
+        }
+
+        /// <summary>Back to flat colour.</summary>
+        public KlocekWearBuilder Plain() => Tex(WearTex.Plain);
+
+        // ------------------------------------------------------------------ shapes (for the z-fighting check)
+
+        /// <summary>One primitive of the wearable: the triangles [TriStart, TriStart + TriCount) of its joint's mesh.</summary>
+        public struct Shape
+        {
+            public WearJoint Joint;
+            public WearTone Tone;
+            public WearTex Tex;
+            public string Kind;
+            public int TriStart, TriCount;
+        }
+
+        public readonly List<Shape> Shapes = new List<Shape>();
+        int shapeStart;
+        Shape pending;
+
+        KlocekMeshBuilder Begin(WearJoint joint, WearTone tone, string kind)
+        {
+            var b = parts[(int)joint] ??= new KlocekMeshBuilder();
+            b.Paint((int)tex, KlocekWearPatterns.Density(tex) / texScale, texSecond.HasValue ? KlocekWear.Uv(slot, texSecond.Value) : (Vector2?)null);
+            shapeStart = b.TriangleCount;
+            pending = new Shape { Joint = joint, Tone = tone, Tex = tex, Kind = kind, TriStart = shapeStart };
+            return b;
+        }
+
+        void End(KlocekMeshBuilder b)
+        {
+            pending.TriCount = b.TriangleCount - shapeStart;
+            if (pending.TriCount > 0) Shapes.Add(pending);
+        }
+
+        /// <summary>The mesh builder of a joint (null when nothing hangs there): the z-fighting check reads its triangles.</summary>
+        public KlocekMeshBuilder Part(WearJoint joint) => parts[(int)joint];
+
+        // ------------------------------------------------------------------ smooth shapes (root space, like Box)
+
+        /// <summary>A ring of a loft in root space: centre, radii across (X) and along (Z), exponent (2 = ellipse, 5+ = rounded box).</summary>
+        public static KlocekMeshBuilder.Ring Ring(float x, float y, float z, float rx, float rz, float n = 2f) =>
+            new KlocekMeshBuilder.Ring(new Vector3(x, y, z), rx, rz, n);
+
+        /// <summary>The same, tilted: <paramref name="pitch"/> leans the ring's axis forward (+) / back (-), <paramref name="roll"/> to the side.</summary>
+        public static KlocekMeshBuilder.Ring Ring(float x, float y, float z, float rx, float rz, float n, float pitch, float roll = 0f) =>
+            new KlocekMeshBuilder.Ring(new Vector3(x, y, z), Quaternion.Euler(pitch, 0f, roll), rx, rz, n);
+
+        /// <summary>
+        /// Smooth surface through <paramref name="rings"/> (root space, walked with the solid on the left: up the outside =
+        /// facing out; repeat a ring for a hard edge; a ring of radius 0 closes the end). <paramref name="pair"/> adds the
+        /// mirror image as well (on the other side's joint for arms / legs).
+        /// </summary>
+        public void Loft(WearJoint joint, WearTone tone, int seg, IReadOnlyList<KlocekMeshBuilder.Ring> rings, bool pair = false, bool flip = false, Func<Vector3, Vector3> warp = null)
+        {
+            for (int side = 0; side < (pair ? 2 : 1); side++)
+            {
+                WearJoint j = side == 0 ? joint : Other(joint);
+                Vector3 o = Origin(joint); // built on the right side, then mirrored as a whole
+                var local = new KlocekMeshBuilder.Ring[rings.Count];
+                for (int i = 0; i < local.Length; i++)
+                {
+                    local[i] = rings[i];
+                    local[i].C -= o;
+                }
+                var b = Begin(j, tone, "Loft");
+                b.MirrorX = side == 1;
+                b.Loft(local, seg, KlocekWear.Uv(slot, tone), flip, warp == null ? null : (Func<Vector3, Vector3>)(q => warp(q + o) - o));
+                b.MirrorX = false;
+                End(b);
+            }
+        }
+
+        /// <summary>
+        /// Solid of revolution round the vertical line through (cx, cz): <paramref name="profile"/> = (radius factor, y)
+        /// points scaled by <paramref name="rx"/> / <paramref name="rz"/>, section exponent <paramref name="n"/>.
+        /// </summary>
+        public void Lathe(WearJoint joint, WearTone tone, int seg, float cx, float cz, float rx, float rz, float n, params (float r, float y)[] profile)
+        {
+            var rings = new KlocekMeshBuilder.Ring[profile.Length];
+            for (int i = 0; i < rings.Length; i++) rings[i] = Ring(cx, profile[i].y, cz, rx * profile[i].r, rz * profile[i].r, n);
+            Loft(joint, tone, seg, rings);
+        }
+
+        /// <summary>
+        /// Solid C-shaped wall (helmet sides, a visor, a strap round the head): like <see cref="Loft"/>, but every ring
+        /// covers only the angles <paramref name="a0"/>..<paramref name="a1"/> (degrees; 0 = +X the wearer's right, 90 =
+        /// +Z front, 180 = left, 270 = back) and is <paramref name="thick"/> deep towards its centre. The top and the
+        /// bottom are closed flat.
+        /// </summary>
+        public void Shell(WearJoint joint, WearTone tone, int seg, float a0, float a1, float thick, IReadOnlyList<KlocekMeshBuilder.Ring> rings, bool pair = false)
+        {
+            var list = new List<KlocekMeshBuilder.Ring>(rings.Count + 4);
+            KlocekMeshBuilder.Ring Closed(KlocekMeshBuilder.Ring r)
+            {
+                r.Rx -= thick * 0.5f;
+                r.Rz -= thick * 0.5f;
+                return r.Wall(a0, a1, 0f);
+            }
+            list.Add(Closed(rings[0]));
+            list.Add(rings[0].Wall(a0, a1, thick));
+            for (int i = 0; i < rings.Count; i++) list.Add(rings[i].Wall(a0, a1, thick));
+            list.Add(rings[rings.Count - 1].Wall(a0, a1, thick));
+            list.Add(Closed(rings[rings.Count - 1]));
+            Loft(joint, tone, seg, list, pair);
+        }
+
+        /// <summary>
+        /// Tube along <paramref name="path"/> (root space); <paramref name="radii"/> spread evenly along it. cap: 0 open,
+        /// 1 flat, 2 rounded. A strap: <paramref name="across"/> = the direction of its width, <paramref name="squash"/> =
+        /// width / thickness (the radii are then half the thickness), <paramref name="n"/> 4 for a flat band.
+        /// </summary>
+        public void Tube(WearJoint joint, WearTone tone, int sides, float[] radii, Vector3[] path, bool pair = false, int cap = 2, float squash = 1f, float n = 2f, Vector3? across = null)
+        {
+            for (int side = 0; side < (pair ? 2 : 1); side++)
+            {
+                WearJoint j = side == 0 ? joint : Other(joint);
+                Vector3 o = Origin(joint);
+                var local = new Vector3[path.Length];
+                for (int i = 0; i < local.Length; i++) local[i] = path[i] - o;
+                var b = Begin(j, tone, "Tube");
+                b.MirrorX = side == 1;
+                b.Tube(local, radii, sides, KlocekWear.Uv(slot, tone), cap, squash, n, across);
+                b.MirrorX = false;
+                End(b);
+            }
+        }
+
+        /// <summary>Ellipsoid (n = 2) or rounded block (n higher) round (cx, cy, cz) with radii (rx, ry, rz).</summary>
+        public void Ball(WearJoint joint, WearTone tone, float cx, float cy, float cz, float rx, float ry, float rz, int seg = 14, int rows = 8, float n = 2f, bool pair = false, Quaternion? rot = null)
+        {
+            for (int side = 0; side < (pair ? 2 : 1); side++)
+            {
+                WearJoint j = side == 0 ? joint : Other(joint);
+                var b = Begin(j, tone, "Ball");
+                b.MirrorX = side == 1;
+                b.Ball(new Vector3(cx, cy, cz) - Origin(joint), new Vector3(rx, ry, rz), seg, rows, KlocekWear.Uv(slot, tone), n, rot);
+                b.MirrorX = false;
+                End(b);
+            }
         }
 
         /// <summary>Meshes per joint (null where the wearable has nothing).</summary>
