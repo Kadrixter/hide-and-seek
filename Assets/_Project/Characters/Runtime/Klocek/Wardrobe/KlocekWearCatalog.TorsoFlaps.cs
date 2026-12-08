@@ -33,7 +33,7 @@ namespace HideAndSeek.Characters
             const int Lv = KlocekWearFlapSim.Levels;
             for (int i = 0; i <= Lv; i++) rows.Add((Mathf.Lerp(Bottom, Top, i / (float)Lv), Belly));
             rows.Add((Top + 0.006f, Belly));
-            FrontPanel(b, Flap, WearTone.Main, t, Hem, Thick, 16, rows.ToArray());
+            FrontPanel(b, Flap, WearTone.Main, t, Hem, Thick, 14, rows.ToArray());
             float sheet = Fz(t, 0f, 0.68f) + Hem; // its face; the inner face is Thick behind
             b.Flap = new WearFlap { Ring = false, Top = Top, Bottom = Bottom, TopX = Belly, BottomX = Belly, TopZ = sheet - Thick, BottomZ = sheet - Thick, Sway = 0.012f };
 
@@ -46,7 +46,7 @@ namespace HideAndSeek.Characters
             Patch(b, WearTone.Dark, t, 0f, 1.122f, 0.104f, 0.014f, G + 0.008f, 0.012f, 0.003f);
             b.Tex(WearTex.Plastic);
             float pz = Fz(t, 0.025f, 1.13f) + G + 0.009f;
-            b.Tube(Body, WearTone.Black, 6, new[] { 0.005f }, new[] { TV(0.025f, 1.115f, pz), TV(0.025f, 1.168f, pz) }, false, 2);
+            b.Tube(Body, WearTone.Black, 6, new[] { 0.005f }, new[] { TV(0.025f, 1.115f, pz), TV(0.025f, 1.168f, pz) }, false, 1);
             b.Tex(WearTex.Metal);
             b.Box(Body, 0.025f, 1.142f, pz + 0.006f, 0.004f, 0.04f, 0.003f, 0.001f, WearTone.Silver);
 
@@ -62,28 +62,28 @@ namespace HideAndSeek.Characters
             // Neck cord: out of the eyelet, over the edge of the bib, up over the shoulder beside the collar and round
             // the back of the neck below it (both halves meet at the spine).
             var neck = new List<Vector3> { TV(0.078f, 1.206f, ez + 0.003f), TV(0.079f, 1.22f, ez + 0.002f) };
-            foreach (float d in new[] { 29f, 40f, 53f, 66f, 78f, 90f, 100f })
+            foreach (float d in new[] { 29f, 42f, 58f, 74f, 88f, 100f })
                 neck.Add(Over(t, Mathf.Lerp(0.08f, 0.15f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(29f, 78f, d))), 1.15f, d, Cr + 0.0005f));
-            for (int i = 1; i <= 5; i++)
+            for (int i = 1; i <= 4; i++)
             {
-                float u = i / 5f;
+                float u = i / 4f;
                 neck.Add(Over(t, Mathf.Lerp(0.15f, 0f, u), 1.15f, Mathf.Lerp(100f, 135f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.4f))), Cr + 0.0005f));
             }
-            b.Tube(Body, WearTone.Tan, 8, new[] { Cr }, neck.ToArray(), true, 0);
+            b.Tube(Body, WearTone.Tan, 6, new[] { Cr }, neck.ToArray(), true, 0);
             // Waist cords: round the sides to a bow on the back.
             float zb = Fz(t, 0f, wy, -1f);
             var waist = new List<Vector3> { TV(0.156f, wy, wz + 0.003f), TV(0.183f, wy, Fz(t, 0.183f, wy) + Hem + 0.002f) };
             foreach (float a in new[] { 30f, 16f, 0f, -18f, -36f, -54f, -70f, -83f })
                 waist.Add(Surf(t, TV(0f, wy, 0f), TV(Mathf.Cos(a * Mathf.Deg2Rad), 0f, Mathf.Sin(a * Mathf.Deg2Rad)), Cr + 0.0005f));
             waist.Add(TV(0.006f, wy, zb - 0.008f));
-            b.Tube(Body, WearTone.Tan, 6, new[] { Cr }, waist.ToArray(), true, 0);
+            b.Tube(Body, WearTone.Tan, 5, new[] { Cr }, waist.ToArray(), true, 0);
             var loop = new List<Vector3>();
             for (int i = 0; i <= 7; i++)
             {
                 float u = i / 7f, s1 = Mathf.Sin(Mathf.PI * u);
                 loop.Add(TV(0.008f + 0.062f * s1, wy + 0.004f + 0.02f * Mathf.Sin(2f * Mathf.PI * u) + 0.01f * s1, zb - 0.009f - 0.012f * s1));
             }
-            b.Tube(Body, WearTone.Tan, 6, new[] { Cr }, loop.ToArray(), true, 0);
+            b.Tube(Body, WearTone.Tan, 5, new[] { Cr }, loop.ToArray(), true, 0);
             b.Ball(Body, WearTone.Tan, 0f, wy + 0.004f, zb - 0.011f, 0.015f, 0.013f, 0.011f, 8, 3);
             for (int s = -1; s <= 1; s += 2)
             {
@@ -93,15 +93,19 @@ namespace HideAndSeek.Characters
                     TV(s * 0.006f, wy, zb - 0.011f), TV(s * 0.018f, wy - 0.035f * len, zb - 0.013f), TV(s * 0.028f, wy - 0.08f * len, zb - 0.0115f),
                     TV(s * 0.033f, wy - 0.125f * len, zb - 0.0105f), TV(s * 0.031f, wy - 0.165f * len, zb - 0.011f),
                 };
-                b.Tube(Body, WearTone.Tan, 6, new[] { Cr }, tail, false, 0);
+                b.Tube(Body, WearTone.Tan, 5, new[] { Cr }, tail, false, 0);
                 b.Ball(Body, WearTone.Tan, tail[4].x, tail[4].y - 0.004f, tail[4].z, 0.0075f, 0.0085f, 0.0075f, 6, 2);
             }
-            // Blood: on the bib and on the sheet (those move with the cloth).
+            // Blood: splashes (a tilted blot and loose drops beside it) on the bib and on the sheet (those move with the cloth).
             b.Plain();
-            foreach (var (x, y, rx, ry) in new[] { (0.085f, 0.985f, 0.024f, 0.017f), (-0.105f, 0.80f, 0.015f, 0.021f), (-0.05f, 1.165f, 0.01f, 0.008f), (0.125f, 0.745f, 0.011f, 0.014f) })
-                b.Ball(Body, WearTone.Red, x, y, Fz(t, x, y) + G + 0.001f, rx, ry, 0.0035f, 9, 3);
-            foreach (var (x, y, rx, ry) in new[] { (0.065f, 0.56f, 0.02f, 0.027f), (-0.09f, 0.47f, 0.016f, 0.012f) })
-                b.Ball(Flap, WearTone.Red, x, y, Fz(t, x, 0.68f) + Hem + 0.001f, rx, ry, 0.0035f, 9, 3);
+            foreach (var (x, y, rx, ry, turn) in new[]
+            {
+                (0.085f, 0.985f, 0.025f, 0.015f, 24f), (0.121f, 0.962f, 0.007f, 0.008f, 0f), (0.058f, 0.952f, 0.005f, 0.009f, 0f),
+                (-0.105f, 0.805f, 0.013f, 0.023f, -14f), (-0.086f, 0.762f, 0.006f, 0.008f, 0f), (-0.05f, 1.165f, 0.009f, 0.007f, 0f),
+            })
+                b.Ball(Body, WearTone.Red, x, y, Fz(t, x, y) + G + 0.001f, rx, ry, 0.0035f, rx > 0.01f ? 7 : 5, 3, 2f, false, Quaternion.Euler(0f, 0f, turn));
+            foreach (var (x, y, rx, ry, turn) in new[] { (0.062f, 0.56f, 0.019f, 0.028f, 28f), (0.098f, 0.522f, 0.007f, 0.009f, 0f), (-0.09f, 0.47f, 0.015f, 0.011f, -20f) })
+                b.Ball(Flap, WearTone.Red, x, y, Fz(t, x, 0.68f) + Hem + 0.001f, rx, ry, 0.0035f, rx > 0.01f ? 7 : 5, 3, 2f, false, Quaternion.Euler(0f, 0f, turn));
         }
 
         /// <summary>
