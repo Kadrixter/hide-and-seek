@@ -10,7 +10,7 @@ namespace HideAndSeek.Characters
     /// Layering keeps clear of z-fighting: torso clothes stand >= 15 mm off the torso (0.43 x 0.275 m), trousers
     /// >= 7 mm off the legs (0.214 x 0.225 m), shoes outside the trouser hems, hats over the hair slab; details
     /// (stripes, pockets, buttons) stand >= 3 mm proud of their garment. The items live in the slot files
-    /// (this file: shared pieces; .Torso.cs, .Legs.cs, .Feet.cs; items 9..13 in .More.cs and .More2.cs).
+    /// (this file: shared pieces; .Torso.cs, .Legs.cs, .Feet.cs; items 9..13 in .Torso2.cs, .Legs2.cs, .Feet2.cs; items 14..21 in .Torso3.cs, .Legs3.cs, .Feet3.cs).
     /// </summary>
     public static partial class KlocekWearCatalog
     {
@@ -31,8 +31,10 @@ namespace HideAndSeek.Characters
         {
             items ??= new[]
             {
-                Join(HeadItems(), HeadGearItems()), Join(TorsoItems(), MoreTorsoItems()),
-                Join(LegItems(), MoreLegItems()), Join(FeetItems(), MoreFeetItems()),
+                Join(HeadItems(), HeadGearItems()),
+                Join(Join(TorsoItems(), MoreTorsoItems()), ExtraTorsoItems()),
+                Join(Join(LegItems(), MoreLegItems()), ExtraLegItems()),
+                Join(Join(FeetItems(), MoreFeetItems()), ExtraFeetItems()),
             };
             return items[(int)slot];
         }
