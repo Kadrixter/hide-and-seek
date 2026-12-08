@@ -119,7 +119,7 @@ namespace HideAndSeek.Characters
                     b.Ball(Pelvis, WearTone.Black, x, 0.532f, 0.1655f, 0.007f, 0.012f, 0.007f, 6, 3);
                 }
                 b.Tex(WearTex.Felt);
-                b.Pair(LowerLeg, LgX + 0.1095f + 0.002f, 0.262f, 0.025f, 0.004f, 0.05f, 0.016f, 0.0015f, WearTone.Red);
+                b.Pair(LowerLeg, LgX + 0.1095f + 0.005f, 0.262f, 0.025f, 0.006f, 0.05f, 0.016f, 0.0015f, WearTone.Red);
             }),
         };
     }

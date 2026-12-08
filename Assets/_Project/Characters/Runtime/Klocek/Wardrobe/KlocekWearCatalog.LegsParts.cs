@@ -226,13 +226,15 @@ namespace HideAndSeek.Characters
             // Sections taken inside the full part of the profile (not on its closing ends).
             var a = LgAt(p, Mathf.Clamp(y0, p[1].Y, p[p.Length - 2].Y));
             var c = LgAt(p, Mathf.Clamp(y1, p[1].Y, p[p.Length - 2].Y));
-            float cx = LgCx(Mathf.Max(a.Rx, c.Rx) + proud);
+            // Centred like the leg itself at those heights, so the band stands proud on the inside of the leg too
+            // (the two legs' bands then overlap through the middle of the body, like the legs do).
+            float ca = LgCx(a.Rx), cc = LgCx(c.Rx);
             b.Loft(joint, tone, seg, new[]
             {
-                KlocekWearBuilder.Ring(cx, y0, a.Z, a.Rx - inset, a.Rz - inset, a.N),
-                KlocekWearBuilder.Ring(cx, y0, a.Z, a.Rx + proud, a.Rz + proud, a.N),
-                KlocekWearBuilder.Ring(cx, y1, c.Z, c.Rx + proud, c.Rz + proud, c.N),
-                KlocekWearBuilder.Ring(cx, y1, c.Z, c.Rx - inset, c.Rz - inset, c.N),
+                KlocekWearBuilder.Ring(ca, y0, a.Z, a.Rx - inset, a.Rz - inset, a.N),
+                KlocekWearBuilder.Ring(ca, y0, a.Z, a.Rx + proud, a.Rz + proud, a.N),
+                KlocekWearBuilder.Ring(cc, y1, c.Z, c.Rx + proud, c.Rz + proud, c.N),
+                KlocekWearBuilder.Ring(cc, y1, c.Z, c.Rx - inset, c.Rz - inset, c.N),
             }, true);
         }
 

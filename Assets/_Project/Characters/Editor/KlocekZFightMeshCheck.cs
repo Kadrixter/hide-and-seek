@@ -131,7 +131,45 @@ namespace HideAndSeek.Characters.Editor
             return best;
         }
 
-        static int Compare(List<Shape> la, List<Shape> lb, bool same, string tag, StringBuilder sb)
+        /// <summary>Point inside a (closed) shape: parity of the crossings of a ray.</summary>
+        static bool Inside(Vector3 p, Shape s)
+        {
+            if (!s.B.Contains(p)) return false;
+            var dir = new Vector3(0.3713f, 0.8291f, 0.4179f);
+            int hits = 0;
+            for (int t = 0; t < s.N.Length; t++)
+            {
+                Vector3 a = s.P[t * 3], e1 = s.P[t * 3 + 1] - a, e2 = s.P[t * 3 + 2] - a;
+                Vector3 h = Vector3.Cross(dir, e2);
+                float det = Vector3.Dot(e1, h);
+                if (Mathf.Abs(det) < 1e-12f) continue;
+                float inv = 1f / det;
+                Vector3 q = p - a;
+                float u = Vector3.Dot(q, h) * inv;
+                if (u < 0f || u > 1f) continue;
+                Vector3 r = Vector3.Cross(q, e1);
+                float v = Vector3.Dot(dir, r) * inv;
+                if (v < 0f || u + v > 1f) continue;
+                if (Vector3.Dot(e2, r) * inv > 1e-6f) hits++;
+            }
+            return (hits & 1) == 1;
+        }
+
+        /// <summary>The spot just in front of a shared face lies inside some third shape: hidden, nothing to fight over.</summary>
+        static bool Covered(Vector3 p, Shape x, Shape y, List<Shape> la, List<Shape> lb, List<Shape> body)
+        {
+            foreach (var l in new[] { la, lb, body })
+            {
+                if (l == null) continue;
+                foreach (var z in l)
+                    if (!ReferenceEquals(z, x) && !ReferenceEquals(z, y) && Inside(p, z)) return true;
+            }
+            return false;
+        }
+
+        static int hidden;
+
+        static int Compare(List<Shape> la, List<Shape> lb, bool same, string tag, StringBuilder sb, List<Shape> body)
         {
             int found = 0;
             for (int i = 0; i < la.Count; i++)
@@ -156,6 +194,8 @@ namespace HideAndSeek.Characters.Editor
                             if (Mathf.Abs(d0) > Eps || Mathf.Abs(d1) > Eps || Mathf.Abs(d2) > Eps) continue;
                             float o = Overlap(n, p0, x.P[ta * 3 + 1], x.P[ta * 3 + 2], y.P[tb * 3], y.P[tb * 3 + 1], y.P[tb * 3 + 2]);
                             if (o < MinOverlap) continue;
+                            Vector3 mid = (y.P[tb * 3] + y.P[tb * 3 + 1] + y.P[tb * 3 + 2]) / 3f;
+                            if (Covered(mid + n * 0.004f, x, y, la, lb, ReferenceEquals(lb, body) ? null : body)) { hidden++; continue; }
                             if (o > deep) { deep = o; gap = (d0 + d1 + d2) / 3f; at = (y.P[tb * 3] + y.P[tb * 3 + 1] + y.P[tb * 3 + 2]) / 3f; }
                             hits++;
                         }
@@ -180,6 +220,7 @@ namespace HideAndSeek.Characters.Editor
                 if (args[i] == "-zfcross") cross = args[i + 1] != "0";
             }
             Items.Clear();
+            hidden = 0;
             var sb = new StringBuilder();
             var body = Body();
             int total = 0;
@@ -191,8 +232,8 @@ namespace HideAndSeek.Characters.Editor
                 for (int i = 1; i <= KlocekWearCatalog.Count(slot); i++)
                 {
                     var it = Of(slot, i);
-                    total += Compare(it, body, false, $"{slot}{i}/body", sb);
-                    total += Compare(it, it, true, $"{slot}{i}/self", sb);
+                    total += Compare(it, body, false, $"{slot}{i}/body", sb, body);
+                    total += Compare(it, it, true, $"{slot}{i}/self", sb, body);
                 }
             }
             if (cross && only == null)
@@ -202,8 +243,9 @@ namespace HideAndSeek.Characters.Editor
                     for (int s2 = s1 + 1; s2 < KlocekWear.SlotCount; s2++)
                         for (int i = 1; i <= KlocekWearCatalog.Count((WearSlot)s1); i++)
                             for (int j = 1; j <= KlocekWearCatalog.Count((WearSlot)s2); j++)
-                                total += Compare(Of((WearSlot)s1, i), Of((WearSlot)s2, j), false, $"{(WearSlot)s1}{i}+{(WearSlot)s2}{j}", sb);
+                                total += Compare(Of((WearSlot)s1, i), Of((WearSlot)s2, j), false, $"{(WearSlot)s1}{i}+{(WearSlot)s2}{j}", sb, body);
             }
+            sb.AppendLine($"hidden triangle pairs skipped (covered by a third shape): {hidden}");
             sb.AppendLine($"TOTAL shape pairs with coplanar triangles closer than {Eps * 1000f:0.0} mm: {total}");
             if (path != null) File.WriteAllText(path, sb.ToString());
             Debug.Log("[ZFightMesh]\n" + sb);
