@@ -12,6 +12,10 @@ namespace HideAndSeek.Game.Cinematics
             public CinePuppet P;
             public int Index, Rank;
             public bool Local, Lifter, Picker, Propper;
+            /// <summary>Nobody's player: the last one in, the killer's victim (BreakInDirector.Kill.cs).</summary>
+            public bool Bot;
+            /// <summary>Stopped at the scream (<see cref="RunFrom"/> is where).</summary>
+            public bool Froze;
             public Vector3 Stand, Lift, Entry, Deep; // gate space
             public float DeepYaw;                     // gate space
             public readonly List<Vector3> Path = new();
@@ -56,32 +60,58 @@ namespace HideAndSeek.Game.Cinematics
                 h.Entry = new Vector3(Mathf.Clamp(start.x + 0.25f, -2.05f, 3.0f), 0f, 0.95f);
                 h.WalkStart = h.Picker ? (n > 1 ? 6.75f : 6.55f) : BreakInTimeline.WalkIn + h.Rank * 0.11f + (float)_rng.NextDouble() * 0.08f;
                 h.LampAt = BreakInTimeline.LampsFrom + h.Rank * 0.13f + (float)_rng.NextDouble() * 0.12f;
-                h.StartleAt = BreakInTimeline.Impact + 0.05f + (float)_rng.NextDouble() * 0.14f;
-                h.RunAt = BreakInTimeline.Scatter + h.Rank * 0.035f + (float)_rng.NextDouble() * 0.12f;
+                // the scream behind them: they spin round, stare, then one after another they run
+                h.StartleAt = BreakInTimeline.Startle + (float)_rng.NextDouble() * 0.4f;
+                h.RunAt = BreakInTimeline.Scatter + h.Rank * 0.03f + (float)_rng.NextDouble() * 0.3f;
                 h.RunSpeed = 4.7f + (float)_rng.NextDouble() * 0.8f;
             }
-            // places deep inside, handed out left to right so the ways in do not cross
-            var deep = DeepSpots(n);
+            // places deep inside, handed out left to right so the ways in do not cross (the bot stays by the gate)
+            var group = _cast.FindAll(h => !h.Bot);
+            // (the quickest of them turns right at the scream: one alone does not wait)
+            float first = float.MaxValue;
+            foreach (var h in group) first = Mathf.Min(first, h.StartleAt);
+            foreach (var h in group) h.StartleAt -= first - BreakInTimeline.Startle;
+            var deep = DeepSpots(group.Count);
             deep.Sort((a, b) => a.x.CompareTo(b.x));
-            var byX = new List<Hider>(_cast);
+            var byX = new List<Hider>(group);
             byX.Sort((a, b) => a.Entry.x.CompareTo(b.Entry.x));
             for (int i = 0; i < byX.Count; i++)
             {
                 var h = byX[i];
                 h.Deep = deep[i];
                 h.DeepYaw = (float)(_rng.NextDouble() * 2.0 - 1.0) * 55f + (h.Deep.x - DeepCentre.x) * 12f;
-                h.Path.Clear();
-                Vector3 start = h.Propper ? HoldSpot : h.Picker ? h.Lift : h.Stand;
-                h.Path.Add(start);
-                Leg(h.Path, start, h.Entry);
-                Leg(h.Path, h.Entry, h.Deep);
-                h.Cum = new float[h.Path.Count];
-                for (int k = 1; k < h.Path.Count; k++) h.Cum[k] = h.Cum[k - 1] + Vector3.Distance(h.Path[k - 1], h.Path[k]);
-                h.PathLen = h.Cum[h.Path.Count - 1];
+                Route(h);
                 h.Speed = Mathf.Clamp(h.PathLen / Mathf.Max(0.5f, 12.8f + h.Rank * 0.07f - h.WalkStart), 1.2f, 2.7f);
+            }
+            if (_bot != null)
+            {
+                // the last one in, a few steps behind the rest; no further than the spot where the killer takes him
+                var b = _bot;
+                float last = 0f;
+                foreach (var h in group) last = Mathf.Max(last, h.WalkStart);
+                if (group.Count > 0) b.WalkStart = last + 0.55f;
+                b.LampAt = Mathf.Max(b.LampAt, b.WalkStart + 0.9f);
+                b.StartleAt = b.RunAt = float.MaxValue;
+                b.Deep = KillV;
+                b.DeepYaw = YawOf(DeepCentre - KillV);
+                Route(b);
+                b.Speed = Mathf.Clamp(b.PathLen / Mathf.Max(0.5f, 11.4f - b.WalkStart), 1.0f, 2.1f);
             }
             Gestures();
             RunWays();
+        }
+
+        /// <summary>The way in: from where they stand after the heave, under the shutter, to their place inside.</summary>
+        void Route(Hider h)
+        {
+            h.Path.Clear();
+            Vector3 start = h.Propper ? HoldSpot : h.Picker ? h.Lift : h.Stand;
+            h.Path.Add(start);
+            Leg(h.Path, start, h.Entry);
+            Leg(h.Path, h.Entry, h.Deep);
+            h.Cum = new float[h.Path.Count];
+            for (int k = 1; k < h.Path.Count; k++) h.Cum[k] = h.Cum[k - 1] + Vector3.Distance(h.Path[k - 1], h.Path[k]);
+            h.PathLen = h.Cum[h.Path.Count - 1];
         }
 
         static readonly Vector3 DeepCentre = new(-0.25f, 0f, 12.0f);
@@ -148,6 +178,7 @@ namespace HideAndSeek.Game.Cinematics
             {
                 h.Gesture = GNone;
                 int i = h.Index;
+                if (h.Bot) continue;
                 if (h.Picker) { h.Gesture = GPoint; h.GestureAt = 13.3f; h.GestureLen = 1.3f; h.GestureDir = new Vector3(0.15f, 0.05f, 1f); }
                 else if (h.Propper) { h.Gesture = GShrug; h.GestureAt = 13.1f; h.GestureLen = 1.1f; }
                 else if (i == 2) { h.Gesture = GShh; h.GestureAt = 10.5f; h.GestureLen = 1.1f; }
@@ -159,15 +190,16 @@ namespace HideAndSeek.Game.Cinematics
             }
         }
 
-        /// <summary>The scatter: everybody away from the gate, the ones on the left to the left, on clear floor.</summary>
+        /// <summary>The scatter: everybody away from the gate and the killer, deeper in, the ones on the left to the left, on clear floor.</summary>
         void RunWays()
         {
             float minX = float.MaxValue, maxX = float.MinValue;
-            foreach (var h in _cast) { minX = Mathf.Min(minX, h.Deep.x); maxX = Mathf.Max(maxX, h.Deep.x); }
+            foreach (var h in _cast) if (!h.Bot) { minX = Mathf.Min(minX, h.Deep.x); maxX = Mathf.Max(maxX, h.Deep.x); }
             foreach (var h in _cast)
             {
+                if (h.Bot) continue;
                 float u = maxX - minX < 0.1f ? 0.5f : (h.Deep.x - minX) / (maxX - minX);
-                float ang = Mathf.Lerp(-118f, 118f, u) + (float)(_rng.NextDouble() - 0.5) * 24f;
+                float ang = Mathf.Lerp(-78f, 78f, u) + (float)(_rng.NextDouble() - 0.5) * 24f;
                 h.RunFrom = h.Deep;
                 h.RunTo = h.Deep;
                 float best = 0f;

@@ -81,6 +81,7 @@ namespace HideAndSeek.Game
                 mat.SetTexture("_Osd", _slots[m].Osd);
                 r.sharedMaterial = mat;
                 _slots[m].Mats.Add(mat);
+                _slots[m].Screens.Add(r);
                 _slots[m].ScreenPos[lv] = c;
                 // Sticky notes on some bezels.
                 if ((m + lv) % 3 == 0)

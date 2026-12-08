@@ -7,7 +7,7 @@ using UnityEngine;
 namespace HideAndSeek.Game.Net
 {
     /// <summary>
-    /// Low poly human looks (switchmodel). Log lines start with [ModelTest].
+    /// Player models (switchmodel: low poly human looks 1..3, Klocek 2.0 = 4). Log lines start with [ModelTest].
     ///  -testmodels dir (host, -tmplayers N = other copies to wait for): every look set through the console command
     ///      (switchmodel @a v), then the host's own body is shot from outside standing, walking, running, crouching
     ///      and in an emote, plus the own first-person view; at the end back to the blocky character.
@@ -19,6 +19,7 @@ namespace HideAndSeek.Game.Net
         {
             if (has("-testmodels")) StartCoroutine(ModelTest());
             if (has("-testmodelswatch")) StartCoroutine(ModelWatch());
+            if (has("-testklocek")) StartCoroutine(KlocekTest()); // NetSession.KlocekTests.cs
         }
 
         private IEnumerator ModelTest()
@@ -33,12 +34,12 @@ namespace HideAndSeek.Game.Net
             me.TeleportLocal(new Vector3(3.0f, me.transform.position.y, -2.6f), 0f);
             yield return new WaitForSeconds(1f);
             Shot(dir, "fpp_blocky");
-            for (int v = 1; v <= LowPolyHumanData.VariantCount; v++)
+            for (int v = 1; v < CharacterModels.Count; v++)
             {
                 UI.DevConsoleCommands.Execute($"switchmodel @a {v}");
                 yield return new WaitForSeconds(1f);
                 foreach (var p in NetPlayer.All)
-                    Debug.Log($"[ModelTest] v{v}: {p.Nick} ModelVar={p.ModelVar.Value} applied={LowPolyHumanSkin.VariantOf(p.Character)}");
+                    Debug.Log($"[ModelTest] v{v}: {p.Nick} ModelVar={p.ModelVar.Value} applied={CharacterModels.Of(p.Character)}");
                 Shot(dir, $"v{v}_fpp");
                 me.SetCinematicBody(true);
                 yield return null;
@@ -98,7 +99,7 @@ namespace HideAndSeek.Game.Net
                 NetPlayer host = null;
                 foreach (var p in NetPlayer.All) if (p != null && p.IsOwnedByServer) host = p;
                 if (host == null) continue;
-                int seen = LowPolyHumanSkin.VariantOf(host.Character);
+                int seen = CharacterModels.Of(host.Character);
                 Debug.Log($"[ModelTest] watch {k}: host ModelVar={host.ModelVar.Value} seen={seen} me={NetPlayer.Local?.ModelVar.Value}");
                 Vector3 c = host.transform.position + Vector3.up * 0.9f;
                 CamShot(dir, $"watch_{k:00}_v{seen}", c + host.transform.forward * 3f + Vector3.up * 0.3f, c);

@@ -54,6 +54,7 @@ namespace HideAndSeek.Game
             DriftTrackBounds.Build(transform, brick);
             DriftTrackCourse.Build(transform);
             DriftTrackLights.Build(transform);
+            TrackSnow.Attach(this); // 7.12: snow cover, falling snow, clouds, wind (Track/Snow)
 
             // The passage shutter is up (rolled into its box above the gate).
             var shutter = FindInLobby("TrackShutter");

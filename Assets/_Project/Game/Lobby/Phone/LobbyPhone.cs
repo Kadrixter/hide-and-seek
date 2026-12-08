@@ -220,13 +220,13 @@ namespace HideAndSeek.Game
             _handset.Root.localScale = Vector3.one;
         }
 
-        private static void PlayAt(AudioClip clip, Vector3 at, float volume) => HideAndSeek.Audio.GameAudio.PlayClipAt(clip, at, volume, 14f);
+        private static void PlayAt(AudioClip clip, Vector3 at, float volume) => HideAndSeek.Audio.GameAudio.PlayClipAt(clip, at, volume * LobbyPhoneAudio.Master, 14f);
     }
 
     /// <summary>Volume settings used by the phone's own audio sources.</summary>
     internal static class GameAudioVolume
     {
-        public static float Sfx => HideAndSeek.Audio.GameAudio.SfxVolume;
-        public static float Voice => HideAndSeek.Audio.GameAudio.SfxVolume * HideAndSeek.Audio.GameAudio.VoiceVolume;
+        public static float Sfx => HideAndSeek.Audio.GameAudio.SfxVolume * LobbyPhoneAudio.Master;
+        public static float Voice => HideAndSeek.Audio.GameAudio.SfxVolume * HideAndSeek.Audio.GameAudio.VoiceVolume * LobbyPhoneAudio.Master;
     }
 }

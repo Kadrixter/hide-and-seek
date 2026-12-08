@@ -30,6 +30,7 @@ namespace HideAndSeek.Game
         private Text _dustText;
         private RectTransform _prompt;
         private Text _promptText;
+        private Text _promptLetter;
         /// <summary>Lobby prompt: one line "E  usiądź" over the thing, bold white with an outline (the dead lobby's look, DeadLobbyHud).</summary>
         private Text _lobbyPrompt;
         private Image _promptFill;
@@ -281,7 +282,7 @@ namespace HideAndSeek.Game
             EmoteWheel.Tick();
             var nm = NetworkManager.Singleton;
             bool inSession = nm != null && nm.IsListening && NetPlayer.Local != null;
-            _canvas.enabled = inSession && !KillCam.Active;
+            _canvas.enabled = inSession && !KillCam.Active && !WardrobeEditor.IsOpen; // the wardrobe editor has the whole screen
             if (!inSession)
             {
                 if (_escMenu != null) CloseMenus();
@@ -312,6 +313,7 @@ namespace HideAndSeek.Game
                 && !LoadingScreen.Blocking) // the loading screen owns Esc ("Anuluj")
             {
                 if (Boombox.PanelOpen) Boombox.ClosePanel();
+                else if (WardrobeEditor.IsOpen) WardrobeEditor.EscPressed(); // lobby wardrobe: Esc = Anuluj
                 else if (LobbyTvVideo.PanelOpen) LobbyTvVideo.ClosePanel();
                 else if (LobbyClaude.SurveyOpen) LobbyClaude.CloseSurvey();
                 else if (_settingsPanel != null || _escMenu != null) CloseMenus();
@@ -626,7 +628,8 @@ namespace HideAndSeek.Game
             _prompt.anchorMin = _prompt.anchorMax = new Vector2(0.5f, 0.5f);
             string txt = PadHints.Prompt(lpc.PromptText); // pad: the key becomes the pad button ("L1+□")
             string letter = PadHints.Active ? PadHints.PromptKey(txt) : txt.Length > 0 ? txt.Substring(0, 1) : "";
-            var letterText = _prompt.Find("Key/Letter").GetComponent<Text>();
+            if (_promptLetter == null) _promptLetter = _prompt.Find("Key/Letter").GetComponent<Text>(); // 7.12: found once
+            var letterText = _promptLetter;
             letterText.text = letter;
             letterText.horizontalOverflow = HorizontalWrapMode.Overflow; // "L1+□" is wider than the key box
             _promptText.text = txt.Length > letter.Length ? txt.Substring(letter.Length).Trim() : "";

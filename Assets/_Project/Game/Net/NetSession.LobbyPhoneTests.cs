@@ -52,6 +52,72 @@ namespace HideAndSeek.Game.Net
             Debug.Log("[PhoneCalls] done");
         }
 
+        /// <summary>
+        /// -testphonecallback (host): the phone must stay silent until somebody lifts the handset and puts it back,
+        /// then ring 7-30 s later; an answered call that ends arms the next call-back, an unanswered ring arms nothing.
+        /// PASS / FAIL lines in the log (<c>[PhoneCallback]</c>).
+        /// </summary>
+        private IEnumerator PhoneCallbackTest()
+        {
+            MatchManager mm = null;
+            while (mm == null || mm.Phase.Value != MatchPhase.Lobby || NetPlayer.Local == null || LobbyPhone.Instance == null || !mm.IsServer) { mm = MatchManager.Instance; yield return null; }
+            var me = NetPlayer.Local;
+            Vector3 cradle = LobbyPhone.Instance.CradleWorld;
+            me.Motor.Teleport(new Vector3(cradle.x + 0.15f, 0f, cradle.z + 0.85f), 180f);
+            void Check(string what, bool ok) => Debug.Log($"[PhoneCallback] {(ok ? "PASS" : "FAIL")} {what}");
+
+            // 1. Nobody touched it: silent.
+            float quiet = float.TryParse(ArgOr("-phonequiet", "40"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float q) ? q : 40f;
+            float t0 = Time.time;
+            bool rang = false;
+            while (Time.time - t0 < quiet) { rang |= mm.LobbyPhoneRinging.Value; yield return null; }
+            Check($"silent for {quiet:0} s untouched (callbackIn={mm.LobbyPhoneCallbackIn:0.0})", !rang && mm.LobbyPhoneCallbackIn < 0f);
+
+            for (int round = 0; round < 3; round++)
+            {
+                // 2. Lift (dial tone) and put back: it calls back in 7-30 s.
+                me.RequestLobbyPhoneRpc(true);
+                yield return new WaitForSeconds(1.5f);
+                Check($"round {round}: lifted without a ring = dial tone (clip={mm.LobbyPhoneClip.Value})", mm.LobbyPhoneHolder.Value == me.NetworkObjectId && mm.LobbyPhoneClip.Value == -1);
+                me.RequestLobbyPhoneRpc(false);
+                yield return new WaitForSeconds(0.3f);
+                float planned = mm.LobbyPhoneCallbackIn;
+                double hungAt = mm.Now;
+                while (!mm.LobbyPhoneRinging.Value && mm.Now - hungAt < 35.0) yield return null;
+                double waited = mm.Now - hungAt + 0.3;
+                Check($"round {round}: rang {waited:0.0} s after the hang-up (planned {planned:0.0})",
+                    mm.LobbyPhoneRinging.Value && waited >= MatchManager.LobbyPhoneCallbackMin - 0.1 && waited <= MatchManager.LobbyPhoneCallbackMax + 0.5);
+                if (round == 0)
+                {
+                    // 3. Answer it: a recording; when it is over the handset goes back and the next call-back is armed.
+                    yield return new WaitForSeconds(1.5f);
+                    me.RequestLobbyPhoneRpc(true);
+                    yield return new WaitForSeconds(1f);
+                    Check($"answered: recording {mm.LobbyPhoneClip.Value} ({LobbyPhoneAudio.ClipName(mm.LobbyPhoneClip.Value)})", mm.LobbyPhoneClip.Value >= 0 || LobbyPhoneAudio.ClipCount == 0);
+                    yield return new WaitForSeconds(2f);
+                    me.RequestLobbyPhoneRpc(false);
+                    yield return new WaitForSeconds(0.3f);
+                    Check($"hung up mid-call: call-back armed ({mm.LobbyPhoneCallbackIn:0.0} s)", mm.LobbyPhoneCallbackIn >= 0f);
+                    hungAt = mm.Now;
+                    while (!mm.LobbyPhoneRinging.Value && mm.Now - hungAt < 35.0) yield return null;
+                    Check($"rang again {(mm.Now - hungAt + 0.3):0.0} s after the call", mm.LobbyPhoneRinging.Value);
+                }
+                // 4. Nobody answers: it rings out and then stays silent.
+                double ringAt = mm.Now;
+                while (mm.LobbyPhoneRinging.Value && mm.Now - ringAt < 45.0) yield return null;
+                yield return new WaitForSeconds(0.5f);
+                Check($"round {round}: rang out after {(mm.Now - ringAt):0.0} s, nothing planned (callbackIn={mm.LobbyPhoneCallbackIn:0.0})", !mm.LobbyPhoneRinging.Value && mm.LobbyPhoneCallbackIn < 0f);
+                if (round == 2)
+                {
+                    t0 = Time.time;
+                    rang = false;
+                    while (Time.time - t0 < 35f) { rang |= mm.LobbyPhoneRinging.Value; yield return null; }
+                    Check("silent for 35 s after an unanswered ring", !rang);
+                }
+            }
+            Debug.Log("[PhoneCallback] done");
+        }
+
         private IEnumerator LobbyPhoneTest()
         {
             MatchManager mm = null;

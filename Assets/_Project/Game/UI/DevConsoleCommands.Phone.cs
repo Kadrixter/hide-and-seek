@@ -25,7 +25,7 @@ namespace HideAndSeek.Game.UI
                     break;
                 default:
                     var h = mm.LobbyPhoneHolderPlayer;
-                    Out($"nagrania: {LobbyPhoneAudio.ClipCount} (Resources/{LobbyPhoneAudio.Folder}), dzwoni: {(mm.LobbyPhoneRinging.Value ? "tak" : "nie")}, słuchawka: {(h != null ? h.Nick : "na widełkach")}");
+                    Out($"nagrania: {LobbyPhoneAudio.ClipCount} (Resources/{LobbyPhoneAudio.Folder}), dzwoni: {(mm.LobbyPhoneRinging.Value ? "tak" : "nie")}, słuchawka: {(h != null ? h.Nick : "na widełkach")}, oddzwoni: {(mm.LobbyPhoneCallbackIn >= 0f ? "za " + mm.LobbyPhoneCallbackIn.ToString("0") + " s" : "nie (podnieś i odłóż słuchawkę)")}");
                     break;
             }
         }

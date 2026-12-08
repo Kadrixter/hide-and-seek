@@ -166,13 +166,16 @@ namespace HideAndSeek.Game.Cinematics
             return p;
         }
 
-        /// <summary>The bang: a jump, the arms up in front of the face, then a cower (<paramref name="u"/> = seconds since it).</summary>
-        public static CharacterPose Startle(in CharacterPose cur, float u)
+        /// <summary>
+        /// The fright: a jump, the arms up in front of the face (<paramref name="arms"/> 0..1: not everybody throws them
+        /// up), then a cower (<paramref name="u"/> = seconds since it).
+        /// </summary>
+        public static CharacterPose Startle(in CharacterPose cur, float u, float arms = 1f)
         {
             var p = cur;
             if (u <= 0f || u > 1.2f) return p;
             float jump = Mathf.Sin(Mathf.Clamp01(u / 0.22f) * Mathf.PI);
-            float cover = CineKit.S(u, 0.02f, 0.14f) * (1f - CineKit.S(u, 0.75f, 1.15f));
+            float cover = CineKit.S(u, 0.02f, 0.14f) * (1f - CineKit.S(u, 0.75f, 1.15f)) * arms;
             float cower = CineKit.S(u, 0.15f, 0.4f) * (1f - CineKit.S(u, 0.8f, 1.2f));
             p.PelvisPos += new Vector3(0f, 0.06f * jump - 0.03f * cower, -0.04f * cower);
             p.Torso = p.Torso * Quaternion.Euler(-10f * jump + 16f * cower, 0f, 0f);
@@ -182,6 +185,38 @@ namespace HideAndSeek.Game.Cinematics
             a.SolveArm(1, p.TorsoPoint(new Vector3(-0.14f, 0.78f, 0.32f)), new Vector3(-1f, -1f, 0f));
             CharacterPose.LerpArm(ref p, a, 0, cover);
             CharacterPose.LerpArm(ref p, a, 1, cover);
+            return p;
+        }
+
+        /// <summary>
+        /// Frozen at what they see (k 0..1): leaning away from it, the knees soft, the hands over the mouth, held out
+        /// in front or clutched to the chest (<paramref name="kind"/>), shaking.
+        /// </summary>
+        public static CharacterPose Horror(in CharacterPose cur, float k, int kind, float t)
+        {
+            var p = cur;
+            if (k <= 0f) return p;
+            float shake = 0.006f * Mathf.Sin(t * 31f);
+            p.PelvisPos += new Vector3(0f, -0.035f * k, -0.03f * k);
+            p.Torso = p.Torso * Quaternion.Euler(-7f * k, 0f, 0f);
+            var a = p;
+            switch (kind % 3)
+            {
+                case 0: // both hands over the mouth
+                    a.SolveArm(0, p.TorsoPoint(new Vector3(0.05f, 0.86f + shake, 0.2f)), new Vector3(1f, -1f, 0f));
+                    a.SolveArm(1, p.TorsoPoint(new Vector3(-0.06f, 0.84f - shake, 0.21f)), new Vector3(-1f, -1f, 0f));
+                    break;
+                case 1: // the palms out in front, warding it off
+                    a.SolveArm(0, p.TorsoPoint(new Vector3(0.2f, 0.6f + shake, 0.4f)), new Vector3(1f, -1f, 0f));
+                    a.SolveArm(1, p.TorsoPoint(new Vector3(-0.22f, 0.56f - shake, 0.38f)), new Vector3(-1f, -1f, 0f));
+                    break;
+                default: // one hand at the mouth, the other clutching the chest
+                    a.SolveArm(0, p.TorsoPoint(new Vector3(0.08f, 0.5f + shake, 0.22f)), new Vector3(1f, -1f, 0f));
+                    a.SolveArm(1, p.TorsoPoint(new Vector3(-0.04f, 0.85f - shake, 0.2f)), new Vector3(-1f, -1f, 0f));
+                    break;
+            }
+            CharacterPose.LerpArm(ref p, a, 0, k);
+            CharacterPose.LerpArm(ref p, a, 1, k);
             return p;
         }
 

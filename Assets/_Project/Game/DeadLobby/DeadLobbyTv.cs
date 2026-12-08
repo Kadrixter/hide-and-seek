@@ -208,6 +208,8 @@ namespace HideAndSeek.Game
                 RenderTexture.active = prev;
                 return;
             }
+            // 7.12 (performance): nobody sees the screen - no render (it snaps to the player's view when seen again)
+            if (_tv != null && _tv.screen != null && !_tv.screen.isVisible) { _snap = true; return; }
             var ch = Target.Character;
             Vector3 eye = ch != null && ch.Head != null
                 ? ch.Head.TransformPoint(new Vector3(0f, 4.6f * BlockyCharacterPx, 2.6f * BlockyCharacterPx))

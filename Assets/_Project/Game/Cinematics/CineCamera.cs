@@ -89,13 +89,19 @@ namespace HideAndSeek.Game.Cinematics
         public void LookAt(Vector3 pos, Vector3 target, float fov, float roll = 0f) =>
             Set(pos, Quaternion.LookRotation(target - pos) * Quaternion.Euler(0f, 0f, roll), fov);
 
+        private static Camera[] _camBuf = new Camera[16];
+
         void LateUpdate()
         {
             _t += Time.deltaTime;
             HudHider.Apply();
             // Keep every other camera off (spectator / kill / emote cameras may come and go meanwhile).
-            foreach (var c in Camera.allCameras)
+            // 7.12 (performance): a reused buffer (Camera.allCameras allocates a new array every frame)
+            if (_camBuf.Length < Camera.allCamerasCount) _camBuf = new Camera[Camera.allCamerasCount + 8];
+            int camCount = Camera.GetAllCameras(_camBuf);
+            for (int ci = 0; ci < camCount; ci++)
             {
+                var c = _camBuf[ci];
                 if (c == Cam || !c.enabled || c.targetTexture != null) continue;
                 c.enabled = false;
                 if (!_off.Contains(c)) _off.Add(c);

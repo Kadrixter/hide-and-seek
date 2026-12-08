@@ -34,6 +34,8 @@ namespace HideAndSeek.Game.Voice
         /// <summary>Time.time of the last received packet (speaking indicator).</summary>
         public float LastPacketTime { get; private set; } = -10f;
         public bool IsSpeaking => Time.time - LastPacketTime < 0.4f;
+        /// <summary>Loudness 0..1 of the last received packet (the Klocek 2.0 mouth follows it).</summary>
+        public float LastLevel { get; private set; }
 
         /// <summary>Current target delay of the jitter buffer in ms (debug).</summary>
         public int BufferMs => _stream != null ? _stream.TargetMs : 0;
@@ -89,6 +91,7 @@ namespace HideAndSeek.Game.Voice
         {
             if (!IsSpeaking) _nextFloorCheck = 0f; // a new sentence: check the floor before it starts playing
             LastPacketTime = Time.time;
+            LastLevel = level;
             Packets++;
             if (level >= VoiceChat.ShoutLevel) _shoutUntil = Time.time + 0.8f;
             _stream.Push(seq, data, length, stamp);

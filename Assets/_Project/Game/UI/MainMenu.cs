@@ -109,11 +109,11 @@ namespace HideAndSeek.Game.UI
 
         private void Show(RectTransform page)
         {
-            foreach (var p in new[] { _main, _character, _browser, _options, _audio, _voicePage, _graphics, _padPage, _padBindPage }) if (p != null) p.gameObject.SetActive(p == page);
+            foreach (var p in new[] { _main, _character, _browser, _options, _audio, _voicePage, _graphics, _graphicsFx, _padPage, _padBindPage }) if (p != null) p.gameObject.SetActive(p == page);
             if (page == _browser) LanDiscovery.StartSearch();
             else LanDiscovery.StopSearch();
             OnButtonHovered(null);
-            if (_footer != null) _footer.gameObject.SetActive(page != _audio && page != _voicePage && page != _graphics && page != _padPage && page != _padBindPage);
+            if (_footer != null) _footer.gameObject.SetActive(page != _audio && page != _voicePage && page != _graphics && page != _graphicsFx && page != _padPage && page != _padBindPage);
         }
 
         // ================================================================ actions

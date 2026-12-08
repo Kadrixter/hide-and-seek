@@ -217,8 +217,12 @@ namespace HideAndSeek.Game
                 _lastSense = Time.time;
                 Reassign();
             }
-            UpdateSnow();
-            UpdateOsd();
+            // 7.12 (performance): the screens' snow and the on-screen text (string work per monitor) only near a room
+            if (AnyRoomNear(out _))
+            {
+                UpdateSnow();
+                UpdateOsd();
+            }
             RenderFeeds();
             UpdateScreenLights();
             UpdatePower();   // rooms without battery power go dark (SecurityRooms.Power.cs)

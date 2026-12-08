@@ -21,6 +21,7 @@ namespace HideAndSeek.Characters
             localRot = Quaternion.identity;
             size = Vector3.one * 0.1f;
             if (c == null || !c.IsBuilt) return false;
+            if (KlocekSkin.IsOn(c)) return KlocekPlacement(c, limb, out parent, out localPos, out size);
             switch (limb)
             {
                 case Limb.LegR:
@@ -49,6 +50,49 @@ namespace HideAndSeek.Characters
                     parent = c.Torso;
                     localPos = new Vector3(0f, BlockyCharacter.NeckRest.y - Thick * 0.5f + 0.004f, 0f);
                     size = new Vector3(4.6f * Px, Thick, 3.6f * Px);
+                    return true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The same caps for the Klocek 2.0 look (<see cref="KlocekShape"/>): under the hip block for a leg (it stays on
+        /// the body when the leg is gone), on the side of the torso where the upper arm lay against it for an arm, on the
+        /// neck for the head.
+        /// </summary>
+        static bool KlocekPlacement(BlockyCharacter c, int limb, out Transform parent, out Vector3 localPos, out Vector3 size)
+        {
+            Vector3 origin = KlocekShape.PelvisJoint;
+            switch (limb)
+            {
+                case Limb.LegR:
+                case Limb.LegL:
+                {
+                    parent = c.Pelvis;
+                    float x = limb == Limb.LegR ? KlocekShape.LegX : -KlocekShape.LegX;
+                    localPos = new Vector3(x, KlocekShape.Pelvis.Bottom - origin.y - Thick * 0.5f + 0.006f, 0f);
+                    size = new Vector3(KlocekShape.UpperLeg.Size.x - 0.012f, Thick, KlocekShape.Pelvis.Size.z - 0.012f);
+                    return true;
+                }
+                case Limb.ArmR:
+                case Limb.ArmL:
+                {
+                    // The arm's cross-section on the flat of the torso's side, right under its bevelled top edge.
+                    parent = c.Torso;
+                    var torso = KlocekShape.Torso;
+                    var arm = KlocekShape.UpperArm;
+                    float side = limb == Limb.ArmR ? 1f : -1f;
+                    float top = torso.Top - torso.Bevel, h = arm.Size.z - 0.012f;
+                    localPos = new Vector3(side * (torso.Size.x * 0.5f + Thick * 0.5f - 0.006f), top - h * 0.5f - origin.y, 0f);
+                    size = new Vector3(Thick, h, arm.Size.z - 0.012f);
+                    return true;
+                }
+                default:
+                {
+                    parent = c.Torso;
+                    var neck = KlocekShape.Neck;
+                    localPos = new Vector3(0f, neck.Top - origin.y - Thick * 0.5f + 0.004f, 0f);
+                    size = new Vector3(neck.Size.x + 0.02f, Thick, neck.Size.z + 0.02f);
                     return true;
                 }
             }

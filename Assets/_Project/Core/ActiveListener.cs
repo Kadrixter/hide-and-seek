@@ -15,7 +15,26 @@ namespace HideAndSeek.Core
         /// <summary>Test only (-wronglistener): always takes a remote player's disabled listener, like the old lookup at its worst.</summary>
         public static readonly bool Wrong = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-wronglistener") >= 0;
 
+        private static AudioListener _cached;
+        private static float _cachedAt = -1f;
+        private static int _cachedFrame = -1;
+
+        /// <summary>
+        /// 7.12 (performance): several callers ask every frame and the search allocates an array each time - the answer
+        /// is kept for a quarter of a second while it stays valid (same frame: always reused).
+        /// </summary>
         public static AudioListener Find()
+        {
+            if (Legacy || Wrong) return Search();
+            float now = Time.unscaledTime;
+            if (Valid(_cached) && (Time.frameCount == _cachedFrame || now - _cachedAt < 0.25f)) return _cached;
+            _cached = Search();
+            _cachedAt = now;
+            _cachedFrame = Time.frameCount;
+            return _cached;
+        }
+
+        private static AudioListener Search()
         {
             if (Wrong)
                 foreach (var l in Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude))

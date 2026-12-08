@@ -17,6 +17,8 @@ namespace HideAndSeek.Game
         public const float PickupGap = 0.75f;
         /// <summary>Dial tone length before it turns into the busy tone (handset lifted while not ringing).</summary>
         public const float DialToneTime = 20f;
+        /// <summary>Loudness of everything the phone plays (bell, hook clicks, the line): 70% quieter than it used to be.</summary>
+        public const float Master = 0.3f;
 
         private const int Rate = 44100;
         private static AudioClip[] _clips;

@@ -35,6 +35,7 @@ namespace HideAndSeek.Game.UI
                 case "pomoc": case "?": return "help";
                 case "cls": return "clear";
                 case "model": return "switchmodel";
+                case "graphics": return "grafika";
                 default: return cmd.ToLowerInvariant().TrimStart('/');
             }
         }
@@ -90,6 +91,8 @@ namespace HideAndSeek.Game.UI
                     if (arg == 2) return TvArg(a1, out hint);
                     if (arg == 3 && (a1 == "move" || a1 == "przenies")) { hint = "[na które miejsce]"; return TvNumbers(); }
                     return None;
+                case "grafika":
+                    return GraphicsArgs(arg, a1, out hint); // DevConsoleCommands.Graphics.cs
                 case "telefon":
                     if (arg == 1) return PhoneSubs;
                     return None;
@@ -97,8 +100,8 @@ namespace HideAndSeek.Game.UI
                     if (arg == 1) { hint = "[limit klatek, 0 = bez limitu]"; return new[] { "30", "60", "120", "144", "165", "240", "0" }; }
                     return None;
                 case "switchmodel":
-                    if (arg == 1) { hint = "[kto albo 0-3]"; return new[] { "@a", "@s" }.Concat(nicks).Concat(ModelArgs()); }
-                    if (arg == 2) { hint = "[0-3 / nazwa]"; return ModelArgs(); }
+                    if (arg == 1) { hint = "[kto albo 0-4]"; return new[] { "@a", "@s" }.Concat(nicks).Concat(ModelArgs()); }
+                    if (arg == 2) { hint = "[0-4 / nazwa]"; return ModelArgs(); }
                     return None;
                 default:
                     return None;

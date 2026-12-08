@@ -8,15 +8,17 @@ namespace HideAndSeek.Game.Cinematics
     /// anybody not in the group, through the killer's eyes from his dark corner inside), then the shots. The group
     /// shots are fitted to the figures: the camera sits as close as the shot allows with every one of them in the
     /// frame (sixteen fill a wide shot), but never closer than a medium shot (one or two do not end up in a close-up).
+    /// The first person and the lever shots: BreakInDirector.CameraEyes.cs.
     /// </summary>
     public sealed partial class BreakInDirector
     {
-        float _fpYaw, _fpPitch;
-        bool _fpInit;
         float _fitDist = -1f;
         Vector3 _fitAim;
         int _shot = -1;
         readonly List<Vector3> _pts = new();
+
+        /// <summary>The shots (see <see cref="BreakInTimeline"/>).</summary>
+        const int SFp = 0, SE1 = 1, SE2 = 2, SE3 = 3, SB1 = 4, SR1 = 5, SC1 = 6, SS = 7, SK0 = 8, SK2 = 9, SH1 = 10, SH2 = 11, SL0 = 12, SL0b = 13, SLever = 14, SB2 = 15;
 
         void UpdateCamera(float t, float dt)
         {
@@ -25,7 +27,7 @@ namespace HideAndSeek.Game.Cinematics
             _shot = shot;
             Vector3 pos, look;
             float fov;
-            if (shot == 0)
+            if (shot == SFp)
             {
                 FirstPerson(t, dt, out pos, out var rot, out fov);
                 _cam.Set(pos, rot, fov);
@@ -35,10 +37,10 @@ namespace HideAndSeek.Game.Cinematics
             Vector3 L(Vector3 p) => _g.Local(p);
             switch (shot)
             {
-                case 10: // H1: high behind the van: the front row heaves the shutter up, the street light under it
-                    Fitted(t, dt, cut, new Vector3(-_side * 0.12f, -0.47f, 1f), 54f, 3.6f, 1f, out pos, out look, out fov, false, false, false);
+                case SH1: // high behind the van: the front row heaves the shutter up, the street light under it
+                    Fitted(t, dt, cut, new Vector3(-_side * 0.12f, -0.47f, 1f), 54f, 3.6f, 1f, out pos, out look, out fov, false, false, false, true);
                     break;
-                case 11: // H2: the plank swung up and jammed under the bar, the shutter sinks onto it
+                case SH2: // the plank swung up and jammed under the bar, the shutter sinks onto it
                 {
                     float k = CineKit.S(t, BreakInTimeline.ShotH2, BreakInTimeline.FirstPersonEnd + 3.45f);
                     // high behind him over the van's roof: the plank's top swung up under the bar (over his head), the shutter sinking onto it
@@ -47,7 +49,7 @@ namespace HideAndSeek.Game.Cinematics
                     fov = 46f;
                     break;
                 }
-                case 1: // E1: inside, low, on the killer's side (his corner stays out of the frame): they come in under the propped shutter, black against the street
+                case SE1: // inside, low, on the killer's side (his corner stays out of the frame): they come in under the propped shutter, black against the street
                 {
                     float k = CineKit.S(t, BreakInTimeline.ShotE1, BreakInTimeline.ShotE2);
                     // beside their way in (nobody walks through the lens)
@@ -56,22 +58,61 @@ namespace HideAndSeek.Game.Cinematics
                     fov = 50f;
                     break;
                 }
-                case 2: // E2: alongside them as they go deep, the beams sweeping
+                case SE2: // alongside them as they go deep, the beams sweeping
                     Fitted(t, dt, cut, new Vector3(_side, -0.3f, 0.42f), 46f, 4.4f, 1f, out pos, out look, out fov);
                     break;
-                case 3: // E3: in front of them deep inside, the light of the street far behind them
-                    Fitted(t, dt, cut, new Vector3(0.28f, -0.16f, -1f), 44f, 4.8f, Mathf.Lerp(1.08f, 1f, CineKit.S(t, BreakInTimeline.ShotE3, BreakInTimeline.ShotK1)), out pos, out look, out fov, false, true);
+                case SE3: // in front of them deep inside, the light of the street far behind them (and the last one, left there)
+                    Fitted(t, dt, cut, new Vector3(0.28f, -0.16f, -1f), 44f, 4.8f, Mathf.Lerp(1.08f, 1f, CineKit.S(t, BreakInTimeline.ShotE3, BreakInTimeline.ShotB1)), out pos, out look, out fov, false, true);
                     break;
-                case 4: // K1: low by the opening: something moves in the dark corner and creeps towards the plank
+                case SB1: // the bot alone by the gate, busy with his lamp; the dark corner behind him moves
                 {
-                    float k = CineKit.S(t, BreakInTimeline.ShotK1, BreakInTimeline.ShotK2);
-                    pos = L(Vector3.Lerp(new Vector3(-_side * 1.4f, 0.6f, 3.0f), new Vector3(-_side * 1.0f, 0.62f, 2.6f), k));
-                    Vector3 chest = _killer.transform.position + Vector3.up * 0.9f;
-                    look = Vector3.Lerp(chest, L(new Vector3(_plankX, 0.9f, -0.2f)), 0.3f);
-                    fov = 36f;
+                    float k = CineKit.S(t, BreakInTimeline.ShotB1, BreakInTimeline.ShotB2);
+                    Vector3 v = KillV, a = KillA, d = KillDeep;
+                    pos = L(Vector3.Lerp(v + a * 3.55f + d * 1.3f, v + a * 3.3f + d * 1.15f, k) + Vector3.up * 1.2f);
+                    look = L(v - a * 0.35f + Vector3.up * 1.12f);
+                    fov = 40f;
                     break;
                 }
-                case 5: // K2: him in profile at the plank: the wind-up, the kick, the shutter crashing down behind it
+                case SB2: // from the side, against the street: he turns round, the run, the leap, the two of them down on the floor
+                {
+                    float fall = CineKit.S(t, BreakInTimeline.KillTackle - 0.1f, BreakInTimeline.KillLand);
+                    Vector3 v = KillV, a = KillA, d = KillDeep;
+                    pos = L(v + a * Mathf.Lerp(0.9f, 1.15f, fall) + d * 3.0f + Vector3.up * Mathf.Lerp(0.85f, 0.7f, fall));
+                    look = L(Vector3.Lerp(v + a * 0.05f + Vector3.up * 0.98f, v + a * 0.75f + Vector3.up * 0.45f, fall));
+                    fov = 50f;
+                    break;
+                }
+                case SR1: // the group from the gate side: they spin round at the scream (the lens stays clear of the kill)
+                    Fitted(t, dt, cut, new Vector3(-0.12f, -0.13f, 1f), 46f, 4.2f, 1f, out pos, out look, out fov, false, false, true, false, KillV.z + 2.8f);
+                    break;
+                case SC1: // the kill from close, low beside them on his knife side: the blade up and down, the street behind
+                {
+                    float k = CineKit.S(t, BreakInTimeline.ShotC1, BreakInTimeline.ShotS);
+                    pos = L(KillBody + KillDeep * Mathf.Lerp(2.8f, 2.55f, k) + KillA * 0.8f + Vector3.up * 0.42f);
+                    look = L(KillBody - KillA * 0.1f + Vector3.up * 0.7f);
+                    fov = 42f;
+                    break;
+                }
+                case SS: // over the killer on the body: the others run for the dark
+                {
+                    float k = CineKit.S(t, BreakInTimeline.ShotS, BreakInTimeline.ShotK0);
+                    Vector3 m = KillMount, away = m - DeepCentre;
+                    away.y = 0f;
+                    away.Normalize();
+                    pos = L(m + away * Mathf.Lerp(2.8f, 3.05f, k) + new Vector3(_side * 0.95f, 1.65f, 0f));
+                    look = L(Vector3.Lerp(m + Vector3.up * 0.9f, DeepCentre + Vector3.up * 0.9f, 0.78f));
+                    fov = 42f;
+                    break;
+                }
+                case SK0: // low by the dead one's head: he gets up over him against the street, turns and goes for the plank
+                {
+                    float k = CineKit.S(t, BreakInTimeline.ShotK0, BreakInTimeline.ShotK2);
+                    pos = L(KillV + KillA * 1.9f + KillDeep * 2.2f + Vector3.up * 0.3f);
+                    look = Vector3.Lerp(KillerChest, L(new Vector3(_plankX, 1.1f, -0.2f)), 0.2f + 0.2f * k);
+                    fov = 46f;
+                    break;
+                }
+                case SK2: // him in profile at the plank: the wind-up, the kick, the shutter crashing down behind it
                 {
                     float k = CineKit.S(t, BreakInTimeline.ShotK2, BreakInTimeline.Kick);
                     float sx = -_side; // from the side of the gate's middle (his other side is the wall's corner)
@@ -80,15 +121,18 @@ namespace HideAndSeek.Game.Cinematics
                     fov = 54f;
                     break;
                 }
-                case 6: // S1: the group from the gate side: they spin round at the bang
-                    Fitted(t, dt, cut, new Vector3(-0.12f, -0.13f, 1f), 46f, 4.2f, 1f, out pos, out look, out fov);
-                    break;
-                case 7: // S2: higher and wider: they scatter into the dark
-                    Fitted(t, dt, cut, new Vector3(0.05f, -0.36f, 1f), 50f, 5.2f, Mathf.Lerp(1f, 1.12f, CineKit.S(t, BreakInTimeline.ShotS2, BreakInTimeline.ShotL0)), out pos, out look, out fov, true);
-                    break;
-                case 8: // L0: the killer turns from the shut gate and goes to the box
+                case SL0: // from inside, high: the shut gate, the body on the floor, he walks along the shutter to the box
                 {
-                    float k = CineKit.S(t, BreakInTimeline.ShotL0, BreakInTimeline.ShotL1);
+                    float k = CineKit.S(t, BreakInTimeline.ShotL0, BreakInTimeline.ShotL0b);
+                    pos = L(Vector3.Lerp(new Vector3(_side * 1.9f, 2.0f, 8.1f), new Vector3(_side * 1.6f, 1.95f, 7.6f), k));
+                    Vector3 on = Vector3.Lerp(_killer.transform.position, L(new Vector3(-0.6f, 0f, 0f)), 0.5f);
+                    look = new Vector3(on.x, _g.transform.position.y + 0.7f, on.z);
+                    fov = 50f;
+                    break;
+                }
+                case SL0b: // the killer comes along the shut gate to the box
+                {
+                    float k = CineKit.S(t, BreakInTimeline.ShotL0b, BreakInTimeline.ShotL1);
                     pos = L(Vector3.Lerp(new Vector3(-1.2f, 1.5f, 4.6f), new Vector3(-2.0f, 1.45f, 4.0f), k));
                     look = Vector3.Lerp(_killer.transform.position + Vector3.up * 1.15f, _g.BoxWorld, 0.25f);
                     fov = 48f;
@@ -102,20 +146,24 @@ namespace HideAndSeek.Game.Cinematics
             Frame(t, 1f);
         }
 
-        int ShotOf(float t)
+        static int ShotOf(float t)
         {
-            if (t < BreakInTimeline.FirstPersonEnd) return 0;
-            if (t < BreakInTimeline.ShotH2) return 10;
-            if (t < BreakInTimeline.ShotE1) return 11;
-            if (t < BreakInTimeline.ShotE2) return 1;
-            if (t < BreakInTimeline.ShotE3) return 2;
-            if (t < BreakInTimeline.ShotK1) return 3;
-            if (t < BreakInTimeline.ShotK2) return 4;
-            if (t < BreakInTimeline.ShotS1) return 5;
-            if (t < BreakInTimeline.ShotS2) return 6;
-            if (t < BreakInTimeline.ShotL0) return 7;
-            if (t < BreakInTimeline.ShotL1) return 8;
-            return 9;
+            if (t < BreakInTimeline.FirstPersonEnd) return SFp;
+            if (t < BreakInTimeline.ShotH2) return SH1;
+            if (t < BreakInTimeline.ShotE1) return SH2;
+            if (t < BreakInTimeline.ShotE2) return SE1;
+            if (t < BreakInTimeline.ShotE3) return SE2;
+            if (t < BreakInTimeline.ShotB1) return SE3;
+            if (t < BreakInTimeline.ShotB2) return SB1;
+            if (t < BreakInTimeline.ShotR1) return SB2;
+            if (t < BreakInTimeline.ShotC1) return SR1;
+            if (t < BreakInTimeline.ShotS) return SC1;
+            if (t < BreakInTimeline.ShotK0) return SS;
+            if (t < BreakInTimeline.ShotK2) return SK0;
+            if (t < BreakInTimeline.ShotL0) return SK2;
+            if (t < BreakInTimeline.ShotL0b) return SL0;
+            if (t < BreakInTimeline.ShotL1) return SL0b;
+            return SLever;
         }
 
         void Frame(float t, float bars)
@@ -135,26 +183,33 @@ namespace HideAndSeek.Game.Cinematics
             }
         }
 
+        /// <summary>The middle of the group (world; the bot left behind does not count unless he is all there is).</summary>
         Vector3 GroupCentre(bool deep)
         {
             Vector3 c = Vector3.zero;
-            foreach (var h in _cast) c += h.P.transform.position;
-            return _cast.Count > 0 ? c / _cast.Count : _g.Local(deep ? DeepCentre : Vector3.zero);
+            int n = 0;
+            foreach (var h in _cast)
+                if (!h.Bot || _cast.Count == 1) { c += h.P.transform.position; n++; }
+            return n > 0 ? c / n : _g.Local(deep ? DeepCentre : Vector3.zero);
         }
 
         /// <summary>
         /// A group shot from direction <paramref name="viewLocal"/> (gate space): aimed at the middle of the figures, as
         /// close as it can be with all of them inside the frame (heads and feet, under the bars), never closer than
         /// <paramref name="minDist"/>; eased between frames, snapped on the cut. <paramref name="freeze"/> keeps the
-        /// framing of the cut (they run out of it), <paramref name="places"/> frames their places deep inside.
+        /// framing of the cut (they run out of it), <paramref name="places"/> frames their places deep inside,
+        /// <paramref name="bot"/> counts the bot in (outside the gate he is one of them; inside he is left behind),
+        /// <paramref name="nearZ"/> keeps the lens that deep in the garage (gate space; the view widens instead).
         /// </summary>
-        void Fitted(float t, float dt, bool cut, Vector3 viewLocal, float vfov, float minDist, float scale, out Vector3 pos, out Vector3 look, out float fov, bool freeze = false, bool places = false, bool inside = true)
+        void Fitted(float t, float dt, bool cut, Vector3 viewLocal, float vfov, float minDist, float scale, out Vector3 pos, out Vector3 look, out float fov,
+            bool freeze = false, bool places = false, bool inside = true, bool bot = false, float nearZ = float.NegativeInfinity)
         {
             Quaternion rot = Quaternion.LookRotation(_g.LocalDir(viewLocal.normalized));
             _pts.Clear();
             Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;
             foreach (var h in _cast)
             {
+                if (h.Bot && !bot && _cast.Count > 1) continue;
                 // (places: where they are going to stand, so the last ones still coming do not pull the lens back)
                 Vector3 f = places ? _g.Local(h.Deep) : h.P.transform.position;
                 foreach (var q in new[] { f, f + Vector3.up * 1.85f })
@@ -181,6 +236,17 @@ namespace HideAndSeek.Game.Cinematics
             if (Physics.SphereCast(aim, 0.25f, -fw, out var block, want, ~(1 << 9), QueryTriggerInteraction.Ignore)
                 && block.collider.GetComponentInParent<Net.NetPlayer>() == null)
                 want = Mathf.Max(1.6f, block.distance - 0.2f);
+            // no nearer the gate than nearZ: stay there and open the lens up
+            Vector3 aimG = _g.transform.InverseTransformPoint(aim), fwG = _g.transform.InverseTransformDirection(fw);
+            if (fwG.z > 0.2f && aimG.z - fwG.z * want < nearZ)
+            {
+                float room = Mathf.Max(2.5f, (aimG.z - nearZ) / fwG.z);
+                if (room < want)
+                {
+                    vfov = Mathf.Min(72f, 2f * Mathf.Atan(Mathf.Tan(vfov * 0.5f * Mathf.Deg2Rad) * want / room) * Mathf.Rad2Deg);
+                    want = room;
+                }
+            }
             if (cut || _fitDist < 0f) { _fitDist = want; _fitAim = aim; }
             else if (!freeze)
             {
@@ -199,97 +265,5 @@ namespace HideAndSeek.Game.Cinematics
         }
 
         float _lastScale = 1f;
-
-        /// <summary>
-        /// The eyes of a stand-in for a first-person view: above the neck and a little forward along the head's heading
-        /// (not its pitch: a head bowed over the lock would put the lens inside the shutter).
-        /// </summary>
-        public static Vector3 CineEye(Transform head) => head.position + Quaternion.Euler(0f, head.eulerAngles.y, 0f) * new Vector3(0f, 0.25f, 0.1f);
-
-        /// <summary>Through the eyes: the own stand-in's (its head hidden), or the killer's in the dark corner.</summary>
-        void FirstPerson(float t, float dt, out Vector3 pos, out Quaternion rot, out float fov)
-        {
-            Transform head;
-            Vector3 focus;
-            if (_eyes != null)
-            {
-                head = _eyes.P.Body.Head;
-                focus = _eyes.Focus;
-                // the picker's eyes narrow onto the lock in his hands
-                fov = _eyes.Picker ? Mathf.Lerp(74f, 52f, CineKit.S(t, 0.2f, 0.8f) * (1f - CineKit.S(t, BreakInTimeline.PickEnd + 0.2f, BreakInTimeline.LockOut + 0.2f))) : 74f;
-            }
-            else
-            {
-                head = _killer.Body.Head;
-                // the strip of street light under the shutter, the legs, the bodies coming up; the plank
-                int n = _cast.Count;
-                float bar = BreakInTimeline.Bar(t, n);
-                focus = _g.Local(new Vector3(-_side * 0.3f, Mathf.Clamp(bar * 0.6f + 0.25f, 0.25f, 1.3f), -0.3f));
-                if (t > BreakInTimeline.WedgeAt(n) - 0.3f) focus = Vector3.Lerp(focus, _g.Local(new Vector3(_plankX, 1.2f, -0.25f)), CineKit.S(t, BreakInTimeline.WedgeAt(n) - 0.3f, BreakInTimeline.WedgeAt(n) + 0.2f));
-                fov = 52f;
-            }
-            pos = CineEye(head);
-            // the picker leans back from his hands a little: the fists, the picks and the lock all in view
-            if (_eyes != null && _eyes.Picker && t < BreakInTimeline.LockOut + 0.2f)
-                pos += Quaternion.Euler(0f, head.eulerAngles.y, 0f) * new Vector3(0f, 0.05f, -0.12f) * CineKit.S(t, 0.1f, 0.5f);
-            Vector3 to = focus - pos;
-            float yaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
-            float pitch = -Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg;
-            if (!_fpInit)
-            {
-                _fpInit = true;
-                _fpYaw = yaw;
-                _fpPitch = pitch;
-                if (!_fadeIn && _me != null)
-                {
-                    // straight on from the arrival's last frame
-                    var e = ArrivalDirector.LastCamRot.eulerAngles;
-                    _fpYaw = e.y;
-                    _fpPitch = e.x > 180f ? e.x - 360f : e.x;
-                }
-            }
-            float a = 1f - Mathf.Exp(-dt * (_eyes != null && _eyes.Picker ? 9f : 5.5f));
-            _fpYaw = Mathf.LerpAngle(_fpYaw, yaw, a);
-            _fpPitch = Mathf.Lerp(_fpPitch, pitch, a);
-            // hands working / heaving shake the view; the killer breathes
-            float strain = t > BreakInTimeline.Heave && t < BreakInTimeline.HeaveTop && _eyes != null && _eyes.Lifter ? 1f : 0f;
-            float breathe = _eyes == null ? 0.6f * Mathf.Sin(t * 1.9f) : 0.25f * Mathf.Sin(t * 1.4f);
-            float roll = strain * 1.1f * Mathf.Sin(t * 23f) + (_eyes == null ? 1.5f * Mathf.Sin(t * 0.7f) : 0f);
-            rot = Quaternion.Euler(_fpPitch + breathe + strain * 0.6f * Mathf.Sin(t * 31f), _fpYaw, roll);
-        }
-
-        /// <summary>The old intro's lever close-up and the laugh, then the shut gate (tau = the old intro's clock).</summary>
-        void LeverShots(float t, out Vector3 pos, out Vector3 look, out float fov)
-        {
-            float tau = BreakInTimeline.Tau(t);
-            if (tau < IntroTimeline.ShotC)
-            {
-                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((tau - IntroTimeline.ShotB) / (IntroTimeline.Snap - IntroTimeline.ShotB)));
-                float after = CineKit.S(tau, IntroTimeline.Snap + 0.02f, IntroTimeline.ShotC);
-                float lx = ExitGate.BoxPos.x + ExitGate.LeverPivotInBox.x;
-                Vector3 head = _killer.Body.Head.position;
-                Vector3 pivot = _g.Local(new Vector3(lx, ExitGate.BoxPos.y + ExitGate.LeverPivotInBox.y, ExitGate.LeverPivotInBox.z));
-                pos = _g.Local(Vector3.Lerp(new Vector3(lx - 1.3f, 1.42f, 0.52f), new Vector3(lx - 1.15f, 1.4f, 0.5f), k));
-                pos = Vector3.Lerp(pos, _g.Local(new Vector3(lx - 1.5f, 1.55f, 0.8f)), after);
-                look = Vector3.Lerp(pivot, head, 0.3f);
-                look = Vector3.Lerp(look, Vector3.Lerp(FistWorld, head, 0.45f), after);
-                fov = Mathf.Lerp(42f, 44f, after);
-            }
-            else if (tau < IntroTimeline.ShotD)
-            {
-                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((tau - IntroTimeline.ShotC) / (IntroTimeline.ShotD - IntroTimeline.ShotC)));
-                Vector3 head = _killer.Body.Head.position + Vector3.up * 0.05f;
-                pos = Vector3.Lerp(LaughCamPos, Vector3.Lerp(LaughCamPos, head, 0.12f), k);
-                look = Vector3.Lerp(head + Vector3.down * 0.2f, FistWorld, 0.3f);
-                fov = Mathf.Lerp(46f, 42f, k);
-            }
-            else
-            {
-                float k = CineKit.S(t, BreakInTimeline.ShotEnd, BreakInTimeline.Length);
-                pos = _g.Local(Vector3.Lerp(new Vector3(0.9f, 1.05f, 4.9f), new Vector3(1.2f, 1.25f, 6.0f), k));
-                look = _g.Local(new Vector3(-0.45f, 1.15f, 0f));
-                fov = 54f;
-            }
-        }
     }
 }

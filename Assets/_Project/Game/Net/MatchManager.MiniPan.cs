@@ -91,6 +91,7 @@ namespace HideAndSeek.Game.Net
             _pan.ActSeat = -1;
             _pan.ActCards = 0;
             _pan.Note = "";
+            ResetThousand();
             PublishPan();
         }
 
@@ -109,7 +110,7 @@ namespace HideAndSeek.Game.Net
             _pan.Seat[seat] = pl.NetworkObjectId;
             _pan.Losses[seat] = 0;
             _pan.Ready &= ~(1 << seat);
-            _pan.Note = _pan.Phase == PanState.Playing ? $"{pl.Nick} siada i zagra w następnym rozdaniu" : "";
+            _pan.Note = _pan.Phase == PanState.Playing ? $"{pl.Nick} siada i zagra w następnym {(_thOn ? "meczu" : "rozdaniu")}" : "";
             PublishPan();
             Debug.Log($"[Pan] {pl.Nick} sits at seat {seat}");
             return true;
@@ -129,7 +130,11 @@ namespace HideAndSeek.Game.Net
         {
             int occ = _pan.Occupied;
             _pan.Ready &= occ;
-            if (_pan.Phase != PanState.Playing && _pan.Seated >= 2 && (_pan.Ready & occ) == occ) StartPan();
+            if (_pan.Phase != PanState.Playing && _pan.Seated >= 2 && (_pan.Ready & occ) == occ)
+            {
+                if (_pan.Mode == PanState.ModeThousand) TryStartThousand(); // 7.12: TYSIĄC (MatchManager.MiniThousand.cs)
+                else StartPan();
+            }
             else PublishPan();
         }
 
@@ -227,6 +232,7 @@ namespace HideAndSeek.Game.Net
             if (seat < 0 || seat >= PanState.Seats) return;
             string nick = NickOf(_pan.Seat[seat]);
             if (string.IsNullOrEmpty(nick)) nick = "Gracz";
+            ThousandSeatLeft(seat, disconnected); // a TYSIĄC match: drops out of it
             bool ended = false;
             if (_pan.Phase == PanState.Playing && _panGame.IsActive(seat))
             {
@@ -260,6 +266,7 @@ namespace HideAndSeek.Game.Net
                 ulong id = _pan.Seat[s];
                 if (id != PanState.Nobody && NetPlayer.Find(id) == null) PanSeatLeft(s, true);
             }
+            ThousandServerTick();
             if (_pan.Phase != PanState.Playing || _panGame.Turn < 0 || Now < _pan.TurnEnds) return;
             // Out of time: the server moves for the player.
             int seat = _panGame.Turn;

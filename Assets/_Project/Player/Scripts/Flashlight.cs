@@ -1,4 +1,5 @@
 using System;
+using HideAndSeek.Audio;
 using UnityEngine;
 
 namespace HideAndSeek.Player
@@ -101,6 +102,15 @@ namespace HideAndSeek.Player
         public Vector3 HoldOffset { get => holdOffset; set => holdOffset = value; }
         public float Range => range;
         public float SpotAngle => spotAngle;
+
+        /// <summary>
+        /// Another player's lamp (NetPlayer remote proxy): the click is a quiet 3D sound at the lamp that dies out at
+        /// <see cref="RemoteClickRange"/> and is muffled by walls / other floors like every pooled sound (GameAudio).
+        /// False = the owner's own lamp: a plain 2D click.
+        /// </summary>
+        public bool RemoteClick { get; set; }
+        /// <summary>Metres at which another player's click is no longer heard.</summary>
+        public const float RemoteClickRange = 9f;
 
         public void Toggle() => SetOn(!_isOn, true);
 
@@ -331,7 +341,17 @@ namespace HideAndSeek.Player
             if (audioSource == null) return;
             var clip = on ? _clickOn : _clickOff;
             if (clip == null) return;
-            audioSource.pitch = 1f + ((_flickerSeed * 37) % 7 - 3) * 0.012f;
+            float pitch = 1f + ((_flickerSeed * 37) % 7 - 3) * 0.012f;
+            if (RemoteClick)
+            {
+                // Not through the lamp's own source: its partly 2D blend and log rolloff carried the click over the
+                // whole parking level and through the slabs.
+                var src = GameAudio.PlayClipAttached(clip, transform, clickVolume, RemoteClickRange, GameSfx.FlashlightClick, 0.35f);
+                if (src != null) src.pitch = pitch;
+                return;
+            }
+            audioSource.spatialBlend = 0f; // own lamp: right at the camera anyway
+            audioSource.pitch = pitch;
             audioSource.PlayOneShot(clip, clickVolume);
         }
 

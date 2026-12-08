@@ -56,7 +56,9 @@ namespace HideAndSeek.Game.MiniGames
                 }
                 else if (table is Pan.PanTable pan)
                 {
-                    if (pan.State.StillPlaying(seat))
+                    if (pan.ThousandOn && pan.ThousandLocal >= 0) // 7.12: TYSIĄC
+                        ConfirmDialog.Show("Wstać od stołu?", "Odpadasz z gry w Tysiąca - reszta gra dalej bez ciebie.", "Tak, wstaję", "Nie", me.MiniLeaveRpc);
+                    else if (pan.State.StillPlaying(seat))
                         ConfirmDialog.Show("Wstać od stołu?", "Odpadasz z rozdania - twoje karty wypadną z gry.", "Tak, wstaję", "Nie", me.MiniLeaveRpc);
                     else ConfirmDialog.Show("Wstać od stołu?", null, "Tak", "Nie", me.MiniLeaveRpc);
                 }

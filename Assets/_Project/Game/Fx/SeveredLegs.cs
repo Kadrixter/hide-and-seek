@@ -44,8 +44,12 @@ namespace HideAndSeek.Game
             return j != null && j.TryGetComponent<MeshRenderer>(out var r) ? r.sharedMaterial : null;
         }
 
-        public static GameObject Model(Transform parent, byte code) =>
-            SeveredLegModel.Create(parent, SkinOf(code), BloodFx.StumpMaterial, IsLeft(code));
+        public static GameObject Model(Transform parent, byte code)
+        {
+            var leg = SeveredLegModel.Create(parent, SkinOf(code), BloodFx.StumpMaterial, IsLeft(code));
+            KlocekSkin.DressSeveredLeg(leg, OwnerOf(code)?.Character, IsLeft(code)); // owner in the Klocek 2.0 look
+            return leg;
+        }
 
         private static readonly Dictionary<int, HandGrip> Grips = new();
 
@@ -82,6 +86,7 @@ namespace HideAndSeek.Game
             if (view == null || d.Kind != HotbarItem.SeveredLeg) return;
             var skin = SkinOf(d.Extra);
             if (skin != null) SeveredLegModel.SetSkin(view.gameObject, skin);
+            KlocekSkin.DressSeveredLeg(view.gameObject, OwnerOf(d.Extra)?.Character, IsLeft(d.Extra));
             // Just cut off (or knocked off a head): still bleeding while it falls. Thrown ones fly too fast to drip.
             if (!d.Settled && d.Vel.sqrMagnitude < 16f)
             {

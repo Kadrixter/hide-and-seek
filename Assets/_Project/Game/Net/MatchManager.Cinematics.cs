@@ -152,7 +152,7 @@ namespace HideAndSeek.Game.Net
                 {
                     _introStarted = true;
                     var local = NetPlayer.Local;
-                    BreakInDirector.Play(IntroAt.Value, () => Now, NetPlayer.Find(IntroKiller.Value), IntroSeed.Value, local != null && local.IsSeeker, ArrivalSeatIds);
+                    BreakInDirector.Play(IntroAt.Value, () => Now, NetPlayer.Find(IntroKiller.Value), IntroSeed.Value, local != null && local.IsSeeker, ArrivalSeatIds, CastSeed);
                 }
             }
             if (!_hidingBannerShown && !IntroHoldsStart)

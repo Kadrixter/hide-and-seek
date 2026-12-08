@@ -197,6 +197,7 @@ namespace HideAndSeek.Game.Net
         {
             All.Remove(this);
             if (Local == this) Local = null;
+            ForgetModel(); // NetPlayer.Model.cs
             base.OnDestroy();
         }
 
@@ -329,7 +330,11 @@ namespace HideAndSeek.Game.Net
                 var listener = Camera.GetComponent<AudioListener>();
                 if (listener != null) listener.enabled = false;
             }
-            if (Flashlight != null) Flashlight.ListenToInput = false;
+            if (Flashlight != null)
+            {
+                Flashlight.ListenToInput = false;
+                Flashlight.RemoteClick = true; // quiet 3D click at the lamp, not over the whole level
+            }
             if (_steps != null) _steps.LocalPlayer = false;
             foreach (var zone in GetComponentsInChildren<AudioReverbZone>(true)) zone.enabled = false;
             Character.SetFirstPersonMode(false);
@@ -366,6 +371,7 @@ namespace HideAndSeek.Game.Net
             UpdateFlashCarry();
             UpdateToyGun();
             UpdateModel(); // NetPlayer.Model.cs (switchmodel)
+            UpdateLook(); // NetPlayer.Wardrobe.cs (Klocek 2.0 wardrobe look, blinking, mouth)
             UpdateDrunk();
             UpdateRcRemote();
             UpdateHandItem();

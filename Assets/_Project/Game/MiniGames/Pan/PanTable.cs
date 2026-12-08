@@ -95,6 +95,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
                 }
             }
             if (LocalSeat < 0 && PanHand.Mask != 0) PanHand.Clear();
+            UpdateThousand(); // 7.12: a TYSIĄC match on this table (PanTable.Thousand.cs)
             TickCards(Time.deltaTime);
             DrivePoses();
         }
@@ -120,7 +121,7 @@ namespace HideAndSeek.Game.MiniGames.Pan
             reach = HandRest(seat);
             reachW = 0f;
             think = 0f;
-            bool myTurn = State.Phase == PanState.Playing && State.Turn == seat;
+            bool myTurn = State.Phase == PanState.Playing && TurnSeat == seat;
             lean = myTurn ? 3f : 0f;
             look = transform.TransformPoint(new Vector3(0f, PanTableModel.SurfaceY, 0f));
             float k = ReachWeight(seat, out var target);

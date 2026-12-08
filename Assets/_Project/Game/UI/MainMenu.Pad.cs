@@ -15,7 +15,7 @@ namespace HideAndSeek.Game.UI
             get
             {
                 if (_instance == null) return null;
-                foreach (var p in new[] { _instance._main, _instance._character, _instance._browser, _instance._options, _instance._audio, _instance._voicePage, _instance._graphics, _instance._padPage, _instance._padBindPage })
+                foreach (var p in new[] { _instance._main, _instance._character, _instance._browser, _instance._options, _instance._audio, _instance._voicePage, _instance._graphics, _instance._graphicsFx, _instance._padPage, _instance._padBindPage })
                     if (p != null && p.gameObject.activeSelf) return p.name;
                 return null;
             }

@@ -8,12 +8,13 @@ namespace HideAndSeek.Game.Gfx
 
     /// <summary>
     /// "Grafika" settings (saved in Documents\HideAndSeek\ustawienia.txt, keys hns.gfx.*) and applying them:
-    /// anti-aliasing, anisotropic filtering, texture resolution, shadows (quality + distance), bloom, vertical sync,
-    /// frame cap, plus the per-profile lights / LOD values. Applied once before the first scene and on every change.
+    /// anti-aliasing, anisotropic filtering, texture resolution, shadows (quality + soft + distance), bloom, vertical
+    /// sync, frame cap, plus the per-profile lights / LOD values; the image effects (vignette, sharpening, tone mapping
+    /// with exposure, grain) are in GfxSettings.Effects.cs. Applied once before the first scene and on every change.
     /// Profiles Niska / Średnia / Wysoka / Ultra set everything at once; any change afterwards shows "własny".
-    /// Default (nothing saved): Wysoka.
+    /// Default (nothing saved): Wysoka, which looks as the game always did (no stylising effects).
     /// </summary>
-    public static class GfxSettings
+    public static partial class GfxSettings
     {
         public struct Preset
         {
@@ -21,15 +22,17 @@ namespace HideAndSeek.Game.Gfx
             public AaMode Aa;
             public int Aniso, Tex, Shadows, Lights;
             public float ShadowDist, Lod;
-            public bool Bloom;
+            public bool Bloom, Soft;
+            /// <summary>Vignette level (0 off, 1 subtle, 2 strong): Ultra only.</summary>
+            public int Vignette;
         }
 
         public static readonly Preset[] Presets =
         {
-            new Preset { Name = "Niska", Aa = AaMode.Fxaa, Aniso = 2, Tex = 1, Shadows = 1, ShadowDist = 35f, Bloom = false, Lights = 2, Lod = 1f },
-            new Preset { Name = "Średnia", Aa = AaMode.Smaa, Aniso = 4, Tex = 0, Shadows = 2, ShadowDist = 60f, Bloom = true, Lights = 3, Lod = 1.5f },
-            new Preset { Name = "Wysoka", Aa = AaMode.Msaa4Smaa, Aniso = 8, Tex = 0, Shadows = 3, ShadowDist = 100f, Bloom = true, Lights = 4, Lod = 2f },
-            new Preset { Name = "Ultra", Aa = AaMode.Msaa8Smaa, Aniso = 16, Tex = 0, Shadows = 4, ShadowDist = 150f, Bloom = true, Lights = 6, Lod = 2.5f },
+            new Preset { Name = "Niska", Aa = AaMode.Fxaa, Aniso = 2, Tex = 1, Shadows = 1, ShadowDist = 35f, Bloom = false, Soft = false, Lights = 2, Lod = 1f },
+            new Preset { Name = "Średnia", Aa = AaMode.Smaa, Aniso = 4, Tex = 0, Shadows = 2, ShadowDist = 60f, Bloom = true, Soft = true, Lights = 3, Lod = 1.5f },
+            new Preset { Name = "Wysoka", Aa = AaMode.Msaa4Smaa, Aniso = 8, Tex = 0, Shadows = 3, ShadowDist = 100f, Bloom = true, Soft = true, Lights = 4, Lod = 2f },
+            new Preset { Name = "Ultra", Aa = AaMode.Msaa8Smaa, Aniso = 16, Tex = 0, Shadows = 4, ShadowDist = 150f, Bloom = true, Soft = true, Lights = 6, Lod = 2.5f, Vignette = 1 },
         };
 
         public const int DefaultPreset = 2;
@@ -120,7 +123,8 @@ namespace HideAndSeek.Game.Gfx
             {
                 var p = Presets[i];
                 if (p.Aa == Aa && p.Aniso == Aniso && p.Tex == TextureLevel && p.Shadows == Shadows && Mathf.Abs(p.ShadowDist - ShadowDistance) < 0.5f &&
-                    p.Bloom == Bloom && p.Lights == PixelLights && Mathf.Abs(p.Lod - LodBias) < 0.01f) return i;
+                    p.Bloom == Bloom && p.Lights == PixelLights && Mathf.Abs(p.Lod - LodBias) < 0.01f &&
+                    p.Soft == SoftShadows && p.Vignette == Vignette) return i;
             }
             return -1;
         }
@@ -136,6 +140,8 @@ namespace HideAndSeek.Game.Gfx
             Prefs.SetInt("hns.gfx.bloom", p.Bloom ? 1 : 0);
             Prefs.SetInt("hns.gfx.lights", p.Lights);
             Prefs.SetFloat("hns.gfx.lod", p.Lod);
+            Prefs.SetInt("hns.gfx.soft", p.Soft ? 1 : 0);
+            Prefs.SetInt("hns.gfx.vignette", p.Vignette);
             MirrorSettings.Quality = MirrorSettings.ForPreset(Mathf.Clamp(i, 0, Presets.Length - 1)); // the lobby mirror follows the profile
             Apply();
         }
@@ -186,7 +192,7 @@ namespace HideAndSeek.Game.Gfx
             QualitySettings.globalTextureMipmapLimit = TextureLevel;
 
             int sh = Shadows;
-            QualitySettings.shadows = sh == 0 ? ShadowQuality.Disable : sh == 1 ? ShadowQuality.HardOnly : ShadowQuality.All;
+            QualitySettings.shadows = sh == 0 ? ShadowQuality.Disable : sh == 1 || !SoftShadows ? ShadowQuality.HardOnly : ShadowQuality.All;
             QualitySettings.shadowResolution = sh <= 1 ? ShadowResolution.Low : sh == 2 ? ShadowResolution.Medium : sh == 3 ? ShadowResolution.High : ShadowResolution.VeryHigh;
             QualitySettings.shadowDistance = ShadowDistance;
             QualitySettings.shadowCascades = sh >= 3 ? 4 : 2;
@@ -235,7 +241,7 @@ namespace HideAndSeek.Game.Gfx
             ScenePixelLightCap.Ensure();
             LobbyRoomCulling.Ensure();
             Debug.Log($"[Gfx] profile {(CurrentPreset() is int p && p >= 0 ? Presets[p].Name : "własny")}: AA {AaName(Aa)}, aniso {Aniso}x, textures {TextureName(TextureLevel)}, " +
-                      $"shadows {ShadowName(Shadows)} {ShadowDistance:0} m, bloom {Bloom}, vsync {VSync}, fps cap {FpsCap}, lights {PixelLights}, lod {LodBias}, reflections {Reflections}, mirror {MirrorSettings.Name(MirrorSettings.Quality)}, look {LookName(EffectiveLook)}");
+                      $"shadows {ShadowName(Shadows)}{(SoftShadows ? " soft" : "")} {ShadowDistance:0} m, bloom {Bloom}, {EffectsSummary()}, vsync {VSync}, fps cap {FpsCap}, lights {PixelLights}, lod {LodBias}, reflections {Reflections}, mirror {MirrorSettings.Name(MirrorSettings.Quality)}, look {LookName(EffectiveLook)}");
         }
     }
 }

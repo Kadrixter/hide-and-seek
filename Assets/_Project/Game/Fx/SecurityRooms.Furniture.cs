@@ -152,15 +152,19 @@ namespace HideAndSeek.Game
             Box(root, "LockerNumber", at + new Vector3(0.262f, 1.72f, 0.0f), new Vector3(0.004f, 0.05f, 0.08f), new Color(0.9f, 0.88f, 0.8f), false);
         }
 
+        // 7.12 (performance): one block and the property ids kept (a new MaterialPropertyBlock every frame before)
+        private static MaterialPropertyBlock _blinkMpb;
+        private static readonly int BlinkColorId = Shader.PropertyToID("_Color"), BlinkEmissionId = Shader.PropertyToID("_EmissionColor");
+
         private void UpdateBlinkLeds()
         {
-            var mpb = new MaterialPropertyBlock();
+            var mpb = _blinkMpb ??= new MaterialPropertyBlock();
             foreach (var (r, ph, c) in _blinkLeds)
             {
                 if (r == null) continue;
                 float k = Mathf.PerlinNoise(Time.time * 6f + ph * 10f, ph) > 0.55f ? 1f : 0.08f;
-                mpb.SetColor("_Color", c * 0.3f);
-                mpb.SetColor("_EmissionColor", c * k);
+                mpb.SetColor(BlinkColorId, c * 0.3f);
+                mpb.SetColor(BlinkEmissionId, c * k);
                 r.SetPropertyBlock(mpb);
             }
         }

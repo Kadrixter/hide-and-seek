@@ -14,7 +14,7 @@ namespace HideAndSeek.Game.UI
     /// </summary>
     public static partial class DevConsoleCommands
     {
-        private static readonly string[] Names = { "help", "clear", "tp", "give", "spawn", "cam0", "world", "tv", "telefon", "list", "pos", "fps", "switchmodel" };
+        private static readonly string[] Names = { "help", "clear", "tp", "give", "spawn", "cam0", "world", "tv", "telefon", "list", "pos", "fps", "switchmodel", "grafika" };
 
         public static void Execute(string line)
         {
@@ -29,8 +29,10 @@ namespace HideAndSeek.Game.UI
                 case "spawn": case "postaw": Spawn(args); break;
                 case "cam0": case "cam": case "freecam": Out(FreeCam.Toggle()); break;
                 case "world": World(args); break;
+                case "grafika": case "graphics": GraphicsCmd(args); break; // DevConsoleCommands.Graphics.cs
                 case "tv": case "telewizor": Tv(args); break;
                 case "telefon": case "phone": Phone(args); break;
+                case "snieg": case "śnieg": case "snow": Snow(args); break;
                 case "list": case "players": case "gracze": List(); break;
                 case "pos": Pos(); break;
                 case "fps": Fps(args); break;
@@ -48,10 +50,11 @@ namespace HideAndSeek.Game.UI
             Out("     użycia: ilość (apteczki, strzykawki, pręty, druty), strzały (pistolecik), paliwo s (piła), % (akumulator), naboje (glock)");
             Out("  <b>spawn [przedmiot/obiekt] [ilość]</b> - przed tobą: przedmioty (w rundzie), gokart / gokart2 (w lobby, na torze)");
             Out("  <b>cam0</b> - wolna kamera: latasz przez ściany i słyszysz tam, gdzie jest kamera; postać zostaje. cam0 - koniec");
+            Out("  <b>grafika</b> - ustawienia grafiki;  <b>grafika niska|srednia|wysoka|ultra</b>;  <b>grafika [opcja] [wartość]</b>, np. grafika winieta 1, grafika cienie 2");
             Out("  <b>world tp [lobby/garaz/galeria/szkola] [@a]</b> - wszyscy do lobby albo na mapę (zwiedzanie bez rundy; garaz z dopiskiem <b>runda</b> startuje rundę)");
             Out("  <b>tv add|play link</b>, <b>tv next|prev|pause|stop</b>, <b>tv move z na</b>, <b>tv remove nr</b>, <b>tv jakosc auto|144..1080</b>, <b>tv list</b> - telewizor w lobby");
             Out("  <b>telefon dzwon|cisza|info</b> - telefon w lobby (nagrania: Resources/LobbyPhone)");
-            Out("  <b>switchmodel [@a / kto] [0-3]</b> - wygląd postaci: 0 klocki, 1 Dres, 2 Robotnik, 3 Kurtka (bez numeru: następny)");
+            Out("  <b>switchmodel [@a / kto] [0-4]</b> - wygląd postaci: 0 klocki, 1 Dres, 2 Robotnik, 3 Kurtka, 4 Klocek 2.0 (bez numeru: następny)");
             Out("  <b>list</b> - gracze;  <b>pos</b> - moja pozycja;  <b>fps [n]</b> - limit klatek;  <b>clear</b>");
             Out("Przedmioty: " + string.Join(", ", ItemNames()));
         }

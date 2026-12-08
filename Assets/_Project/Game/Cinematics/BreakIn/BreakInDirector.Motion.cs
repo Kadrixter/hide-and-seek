@@ -24,43 +24,55 @@ namespace HideAndSeek.Game.Cinematics
             }
             else if (t < h.StartleAt)
             {
-                float d = (t - h.WalkStart) * h.Speed * CineKit.S(t, h.WalkStart, h.WalkStart + 0.5f);
-                if (d < h.PathLen)
+                pos = Walk(h, t, out vel, out want, out bool there);
+                if (there) turn = 90f;
+                if (h.Bot && t >= BreakInTimeline.Hear)
                 {
-                    pos = Along(h, d, out var dir);
-                    vel = dir * h.Speed;
-                    want = YawOf(dir);
+                    // he hears it behind him and turns round: face to face with the killer for the leap
+                    pos = KillV;
+                    vel = Vector3.zero;
+                    want = YawOf(KillK - KillV);
+                    turn = 560f;
+                    if (t >= BreakInTimeline.Leap) h.Yaw = want;
                 }
-                else
-                {
-                    pos = h.Deep;
-                    want = h.DeepYaw + 25f * Mathf.Sin(t * 0.5f + h.Phase);
-                    turn = 90f;
-                }
-            }
-            else if (t < h.RunAt)
-            {
-                // the bang: spin round towards the gate
-                pos = h.Pos;
-                want = YawOf(new Vector3(_plankX * 0.5f, 0f, 0f) - pos);
-                turn = 620f;
-                h.RunFrom = pos;
             }
             else
             {
-                Vector3 to = h.RunTo - h.Deep + h.RunFrom;
-                Vector3 d = to - h.RunFrom;
-                float len = d.magnitude;
-                float u = t - h.RunAt;
-                float run = h.RunSpeed * (u - 0.12f * (1f - Mathf.Exp(-u / 0.12f)));
-                if (len < 0.1f || run >= len) { pos = to; want = h.Yaw; }
+                // the scream: spin round to it where they are, back away from it, then run
+                if (!h.Froze)
+                {
+                    h.Froze = true;
+                    h.RunFrom = Walk(h, h.StartleAt, out _, out _, out _);
+                }
+                Vector3 away = h.RunFrom - KillBody;
+                away.y = 0f;
+                away = away.sqrMagnitude > 0.01f ? away.normalized : Vector3.forward;
+                float b0 = h.StartleAt + 0.75f;
+                float back = 0.42f * Mathf.Max(0f, Mathf.Min(t, h.RunAt) - b0);
+                Vector3 from = h.RunFrom + away * back;
+                if (t < h.RunAt)
+                {
+                    pos = from;
+                    if (t > b0) vel = away * 0.42f * CineKit.S(t, b0, b0 + 0.3f);
+                    want = YawOf(KillBody - pos);
+                    turn = 620f;
+                }
                 else
                 {
-                    pos = h.RunFrom + d * (run / len);
-                    vel = d / len * h.RunSpeed * Mathf.Min(1f, u / 0.25f);
-                    want = YawOf(d);
-                    turn = 900f;
-                    p.Running = true;
+                    Vector3 to = h.RunTo - h.Deep + from;
+                    Vector3 d = to - from;
+                    float len = d.magnitude;
+                    float u = t - h.RunAt;
+                    float run = h.RunSpeed * (u - 0.12f * (1f - Mathf.Exp(-u / 0.12f)));
+                    if (len < 0.1f || run >= len) { pos = to; want = h.Yaw; }
+                    else
+                    {
+                        pos = from + d * (run / len);
+                        vel = d / len * h.RunSpeed * Mathf.Min(1f, u / 0.25f);
+                        want = YawOf(d);
+                        turn = 900f;
+                        p.Running = true;
+                    }
                 }
             }
             h.Yaw = t < 0.05f ? want : Mathf.MoveTowardsAngle(h.Yaw, want, turn * dt);
@@ -69,6 +81,23 @@ namespace HideAndSeek.Game.Cinematics
             h.Focus = Focus(h, t, n);
             p.Drive(_g.Local(pos), WorldYaw(h.Yaw), _g.LocalDir(vel));
             p.Tick(dt);
+        }
+
+        /// <summary>The walk in at <paramref name="t"/>: along the path, then standing at the place (<paramref name="there"/>).</summary>
+        Vector3 Walk(Hider h, float t, out Vector3 vel, out float yaw, out bool there)
+        {
+            float d = (t - h.WalkStart) * h.Speed * CineKit.S(t, h.WalkStart, h.WalkStart + 0.5f);
+            there = d >= h.PathLen;
+            if (!there)
+            {
+                Vector3 pos = Along(h, d, out var dir);
+                vel = dir * h.Speed;
+                yaw = YawOf(dir);
+                return pos;
+            }
+            vel = Vector3.zero;
+            yaw = h.DeepYaw + (h.Bot ? 10f : 25f) * Mathf.Sin(t * 0.5f + h.Phase);
+            return h.Deep;
         }
 
         Vector3 Along(Hider h, float d, out Vector3 dir)
@@ -157,6 +186,8 @@ namespace HideAndSeek.Game.Cinematics
             }
             else if (t < BreakInTimeline.Settle(n) + 0.35f) f = new Vector3(_plankX, 1.5f, -0.3f);
             else if (t < h.WalkStart) f = h.Picker && n > 1 ? new Vector3(0.6f, 1.65f, -3.4f) : new Vector3(h.Stand.x * 0.4f, 1.3f, 6f);
+            else if (t >= h.StartleAt) f = KillBody + Vector3.up * 0.5f;
+            else if (h.Bot && t >= BreakInTimeline.Hear) f = KillK + Vector3.up * 1.4f;
             else f = h.Pos + Quaternion.Euler(0f, h.Yaw, 0f) * new Vector3(0f, 1.35f, 4f);
             return _g.Local(f);
         }

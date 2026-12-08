@@ -9,13 +9,14 @@ using UnityEngine.SceneManagement;
 namespace HideAndSeek.Game.UI
 {
     /// <summary>What the loading screen waits for (picks the status line and the "ready" rule).</summary>
-    public enum LoadingStage : byte { None, CreateServer, Connect, Lobby, Map, BackToLobby }
+    public enum LoadingStage : byte { None, CreateServer, Connect, Lobby, Map, BackToLobby, Startup }
 
     /// <summary>
     /// Full-screen loading screen (persistent uGUI canvas above everything else, sorting order <see cref="SortOrder"/>):
     /// from host / join until the lobby is built, from the round start until the map is built and the round intro is
     /// about to start, and from the end of the round until the lobby is back. Purely UI: it reads the session state and
     /// the readiness signals of <see cref="MatchManager"/> (MatchManager.Readiness.cs) and never changes the network flow.
+    /// <para>Also the first thing on screen when the game starts (<see cref="LoadingStage.Startup"/>, LoadingScreen.Startup.cs).</para>
     /// <para>Shown by: the menu buttons (<see cref="Begin"/> + <see cref="RunWhenDrawn"/>: the network start waits until
     /// the screen has been drawn, the scene switch then freezes on it), Steam joins (NetSession.JoinSteamLobby), the phase
     /// changes Lobby -> Loading and * -> Lobby (<see cref="MatchManager.PhaseChangedLocal"/>, same frame as the load
@@ -84,6 +85,7 @@ namespace HideAndSeek.Game.UI
             var go = new GameObject("LoadingScreen");
             DontDestroyOnLoad(go);
             _inst = go.AddComponent<LoadingScreen>();
+            _inst.BeginStartup(args); // LoadingScreen.Startup.cs: the game's first frame is the loading screen
         }
 
         /// <summary>A command-line switch of a scripted test / capture run.</summary>
@@ -279,6 +281,11 @@ namespace HideAndSeek.Game.UI
             {
                 if (_alpha <= 0f) { Finish(); return; }
                 ApplyView();
+                return;
+            }
+            if (_stage == LoadingStage.Startup)
+            {
+                ApplyView(); // the start-up coroutine drives the status and hides it (LoadingScreen.Startup.cs)
                 return;
             }
 

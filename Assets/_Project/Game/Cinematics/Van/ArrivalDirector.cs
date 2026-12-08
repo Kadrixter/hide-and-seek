@@ -108,7 +108,7 @@ namespace HideAndSeek.Game.Cinematics
                 var pl = s < _pack.Seats.Length ? NetPlayer.Find(_pack.Seats[s]) : null;
                 var seat = _van.Parts.Seats[s];
                 var p = pl != null ? CinePuppet.Of(pl, transform, seat.position, seat.eulerAngles.y, 0)
-                    : CinePuppet.Create("Puppet_Seat" + s, transform, seat.position, seat.eulerAngles.y, s % 6, "", null, 0);
+                    : CinePuppet.Create("Puppet_Seat" + s, transform, seat.position, seat.eulerAngles.y, BotAt(cast, s) ? BreakInCast.BotSkin(_pack.Seed) : s % 6, "", null, 0);
                 p.Actions.SetHeldItem(HeldItem.None);
                 var r = new Rider { P = p, Seat = s, Slot = s, Local = pl != null && pl == local, Phase = (float)_rng.NextDouble() * 9f };
                 SetupExit(r, n);
@@ -127,6 +127,9 @@ namespace HideAndSeek.Game.Cinematics
             PlaceVan(0f);
             Debug.Log($"[Van] arrival film ({_stage.Map}) start t={_t:0.00} riders={_riders.Count} local seat={(_me != null ? _me.Seat : -1)}");
         }
+
+        /// <summary>The garage: the cast's extra one (the killer's victim in the break-in) sits / stands here.</summary>
+        static bool BotAt(List<BreakInCast.Member> cast, int i) => cast != null && i < cast.Count && cast[i].Bot;
 
         /// <summary>Which door, when, and the way to the gate.</summary>
         void SetupExit(Rider r, int n)

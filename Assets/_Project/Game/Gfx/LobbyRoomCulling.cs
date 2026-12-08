@@ -31,10 +31,15 @@ namespace HideAndSeek.Game.Gfx
             _instance = go.AddComponent<LobbyRoomCulling>();
         }
 
+        private Scene _named;
+        private bool _isLobby;
+
         private void LateUpdate()
         {
             var scene = SceneManager.GetActiveScene();
-            if (scene.name != Net.NetSession.LobbyScene) { if (_hidden) Show(true); _room.Clear(); return; }
+            // 7.12 (performance): Scene.name allocates a string - read once per scene
+            if (scene != _named) { _named = scene; _isLobby = scene.name == Net.NetSession.LobbyScene; }
+            if (!_isLobby) { if (_hidden) Show(true); _room.Clear(); return; }
             if (_scene != scene || Time.unscaledTime >= _nextScan)
             {
                 // rescan now and then: room props built at runtime (bricks, phone, boombox...) appear later
@@ -47,11 +52,12 @@ namespace HideAndSeek.Game.Gfx
                 _bounds = new Bounds(root.transform.position, Vector3.zero);
                 _bounds.Encapsulate(new Vector3(-LobbyLayout.HalfW, 0f, -LobbyLayout.HalfD));
                 _bounds.Encapsulate(new Vector3(LobbyLayout.HalfW, LobbyLayout.H, LobbyLayout.HalfD));
+                var track = DriftTrack.Instance != null ? DriftTrack.Instance.transform : null;
                 foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 {
                     if (r.gameObject.scene != scene || r is ParticleSystemRenderer) continue;
                     var c = r.bounds.center;
-                    if (!_bounds.Contains(c) || r.transform.root.name == "DriftTrack") continue;
+                    if (!_bounds.Contains(c) || (track != null ? r.transform.root == track : r.transform.root.name == "DriftTrack")) continue;
                     _room.Add(r);
                 }
             }

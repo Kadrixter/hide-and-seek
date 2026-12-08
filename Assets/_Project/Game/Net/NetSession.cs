@@ -80,7 +80,7 @@ namespace HideAndSeek.Game.Net
             {
                 // Late joiners get the skin files of everyone already here.
                 if (!Manager.IsServer || id == NetworkManager.ServerClientId) return;
-                foreach (var p in NetPlayer.All) if (p != null && p.OwnerClientId != id) p.SendSkinTo(id);
+                foreach (var p in NetPlayer.All) if (p != null && p.OwnerClientId != id) { p.SendSkinTo(id); p.SendLookTo(id); }
             };
             Manager.OnServerStopped += _ => LanDiscovery.StopResponder();
             GameHud.EnsureExists();
@@ -129,7 +129,10 @@ namespace HideAndSeek.Game.Net
             if (Has("-testrcwatch")) StartCoroutine(RcWatch());
             if (Has("-testbricks")) StartCoroutine(BricksTest());
             if (Has("-testlobbyphone")) StartCoroutine(LobbyPhoneTest()); // NetSession.LobbyPhoneTests.cs
+            if (Has("-testszafa")) StartCoroutine(WardrobeTest()); // NetSession.WardrobeTests.cs
+            if (Has("-testklocekview")) StartCoroutine(KlocekViewTest()); // NetSession.KlocekViewTests.cs
             if (Has("-testphonecalls")) StartCoroutine(PhoneCallsTest());
+            if (Has("-testphonecallback")) StartCoroutine(PhoneCallbackTest());
             if (Has("-testschoolfps")) StartCoroutine(SchoolFpsTest()); // NetSession.SchoolFpsTests.cs
             if (Has("-testschoolfly")) StartCoroutine(SchoolFlyTest()); // NetSession.SchoolFlyTests.cs
             if (Has("-testmapfly")) StartCoroutine(MapFlyTest()); // NetSession.MapFlyTests.cs
@@ -172,6 +175,11 @@ namespace HideAndSeek.Game.Net
             if (Arg("-testheroes") is string heroDir) StartCoroutine(HeroCarTour(heroDir));
             if (Arg("-testwreck") is string wreckDir) StartCoroutine(WreckTour(wreckDir));
             if (Arg("-testpad") is string padDir) StartCoroutine(PadTest(padDir)); // pad-only play (NetSession.PadTests.cs)
+            if (Arg("-testsnow") is string snowDir) StartCoroutine(SnowTest(snowDir)); // NetSession.SnowTests.cs
+            if (Arg("-testsnowfilm") is string filmDir) StartCoroutine(SnowFilm(filmDir)); // NetSession.SnowFilm.cs
+            if (Arg("-testtysiac") is string tysiacDir) StartCoroutine(TysiacTest(tysiacDir)); // TYSIĄC at the card table (NetSession.TysiacTests.cs)
+            if (Has("-testconsolefocus")) StartCoroutine(ConsoleFocusTest()); // console keeps the keyboard (NetSession.ConsoleFocusTests.cs)
+            if (Has("-testflashlightsound")) StartCoroutine(FlashlightSoundTest()); // other players' flashlight click (NetSession.FlashlightSoundTests.cs)
         }
 
         private System.Collections.IEnumerator Shots(string dir)

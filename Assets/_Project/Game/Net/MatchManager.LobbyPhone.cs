@@ -5,8 +5,10 @@ using UnityEngine;
 namespace HideAndSeek.Game.Net
 {
     /// <summary>
-    /// Lobby rotary phone (server side). Now and then it rings (<see cref="LobbyPhoneRinging"/>); a player who picks the
-    /// handset up while it rings gets the next recording of a shuffled round (<see cref="LobbyPhoneClip"/> = index into
+    /// Lobby rotary phone (server side). It never rings by itself: somebody has to lift the handset and put it back
+    /// first, then it calls back <see cref="LobbyPhoneCallbackMin"/>-<see cref="LobbyPhoneCallbackMax"/> s later
+    /// (<see cref="LobbyPhoneRinging"/>; every hang-up arms the next call, an unanswered ring arms nothing). A player who
+    /// picks the handset up while it rings gets the next recording of a shuffled round (<see cref="LobbyPhoneClip"/> = index into
     /// <see cref="LobbyPhoneAudio.Clips"/>; every recording plays once in random order before the next round, never the
     /// same twice in a row; -2 = nobody there: the folder is empty), picking it up when it does not ring gives the dial
     /// tone (-1). When the recording ends the handset goes back on the hook by itself; otherwise the holder hangs up with
@@ -19,6 +21,8 @@ namespace HideAndSeek.Game.Net
         /// <summary>Ring cadence: bell for <see cref="LobbyPhoneRingOn"/> s out of every <see cref="LobbyPhoneRingCycle"/> s.</summary>
         public const float LobbyPhoneRingOn = 1.25f, LobbyPhoneRingCycle = 4.25f;
         public const int LobbyPhoneRingCycles = 7;
+        /// <summary>Seconds from the handset going back on the hook to the phone calling back (random in the range).</summary>
+        public const float LobbyPhoneCallbackMin = 7f, LobbyPhoneCallbackMax = 30f;
 
         public readonly NetworkVariable<ulong> LobbyPhoneHolder = new(NoLobbyPhoneHolder);
         /// <summary>Server time the bell started (ringing while <see cref="LobbyPhoneRinging"/>).</summary>
@@ -98,6 +102,7 @@ namespace HideAndSeek.Game.Net
             if (!IsServer || !LobbyPhonePhase || LobbyPhoneHolder.Value != NoLobbyPhoneHolder) return;
             LobbyPhoneRingAt.Value = Now;
             LobbyPhoneRinging.Value = true;
+            _lphNextRing = -1;
             Debug.Log("[Phone] ringing");
         }
 
@@ -107,10 +112,14 @@ namespace HideAndSeek.Game.Net
             var p = LobbyPhoneHolderPlayer;
             Debug.Log($"[Phone] hung up ({why}){(p != null ? ", was " + p.Nick : "")}");
             LobbyPhoneHolder.Value = NoLobbyPhoneHolder;
-            PlanNextLobbyRing(Random.Range(70f, 200f));
+            // Put back on the hook: the phone calls back in a moment.
+            float wait = Random.Range(LobbyPhoneCallbackMin, LobbyPhoneCallbackMax);
+            _lphNextRing = Now + wait;
+            Debug.Log($"[Phone] calls back in {wait:0.0} s");
         }
 
-        private void PlanNextLobbyRing(float inSeconds) => _lphNextRing = Now + inSeconds;
+        /// <summary>Seconds to the planned call-back (server), -1 = none planned.</summary>
+        public float LobbyPhoneCallbackIn => _lphNextRing < 0 ? -1f : Mathf.Max(0f, (float)(_lphNextRing - Now));
 
         /// <summary>Every frame on every instance (server: ringing schedule, hanging up).</summary>
         private void UpdateLobbyPhone()
@@ -129,14 +138,13 @@ namespace HideAndSeek.Game.Net
                 return;
             }
             double now = Now;
-            if (_lphNextRing < 0) PlanNextLobbyRing(Random.Range(35f, 80f));
             if (LobbyPhoneRinging.Value && now - LobbyPhoneRingAt.Value > LobbyPhoneRingCycle * LobbyPhoneRingCycles)
             {
                 LobbyPhoneRinging.Value = false;
                 Debug.Log("[Phone] nobody answered");
-                PlanNextLobbyRing(Random.Range(70f, 200f));
+                _lphNextRing = -1; // silent until somebody lifts the handset and puts it back again
             }
-            if (!LobbyPhoneRinging.Value && LobbyPhoneHolder.Value == NoLobbyPhoneHolder && now >= _lphNextRing && NetPlayer.All.Count > 0) ServerRingLobbyPhone();
+            if (!LobbyPhoneRinging.Value && LobbyPhoneHolder.Value == NoLobbyPhoneHolder && _lphNextRing >= 0 && now >= _lphNextRing && NetPlayer.All.Count > 0) ServerRingLobbyPhone();
 
             if (LobbyPhoneHolder.Value == NoLobbyPhoneHolder) return;
             var p = LobbyPhoneHolderPlayer;

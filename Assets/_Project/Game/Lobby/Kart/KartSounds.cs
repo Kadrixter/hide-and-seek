@@ -8,15 +8,38 @@ namespace HideAndSeek.Game
     /// resonances, a puff of noise, slight cycle-to-cycle variation); played faster or slower it follows the revs.
     /// <see cref="Screech"/> = a two-second loop of tyre squeal (a wobbling whistle over band-passed rubber noise).
     /// <see cref="Thud"/> = a bump into a wall: a low knock with a plastic rattle.
+    /// <para>Recordings win over the synthesis when they are there (<c>Audio/Resources/KartSfx/</c>, ElevenLabs,
+    /// 2026-12-07): <c>kart_idle_loop</c> + <c>kart_high_loop</c> (the engine as two loops cross-faded by the revs,
+    /// <see cref="Idle"/> / <see cref="High"/>; both or neither), <c>kart_skid_loop</c>, <c>kart_bump</c>,
+    /// <c>kart_start</c> (<see cref="StartUp"/>) and <c>kart_stop</c> (<see cref="ShutOff"/>; no synthesised version: silent without the file).</para>
     /// </summary>
     public static class KartSounds
     {
         private const int Rate = 44100;
         private static AudioClip _engine, _screech, _thud;
 
+        public const string Folder = "KartSfx";
+        private static readonly System.Collections.Generic.Dictionary<string, AudioClip> Recs = new();
+
         public static AudioClip Engine => _engine != null ? _engine : _engine = MakeEngine();
-        public static AudioClip Screech => _screech != null ? _screech : _screech = MakeScreech();
-        public static AudioClip Thud => _thud != null ? _thud : _thud = MakeThud();
+        public static AudioClip Screech => _screech != null ? _screech : _screech = Rec("kart_skid_loop") ?? MakeScreech();
+        public static AudioClip Thud => _thud != null ? _thud : _thud = Rec("kart_bump") ?? MakeThud();
+
+        /// <summary>Recorded engine loops (null without the files: the synthesised <see cref="Engine"/> plays instead).</summary>
+        public static AudioClip Idle => Rec("kart_idle_loop");
+        public static AudioClip High => Rec("kart_high_loop");
+        /// <summary>The engine started when somebody gets in / switched off when he gets out (null = no sound).</summary>
+        public static AudioClip StartUp => Rec("kart_start");
+        public static AudioClip ShutOff => Rec("kart_stop");
+        public static bool RecordedEngine => Idle != null && High != null;
+
+        private static AudioClip Rec(string name)
+        {
+            if (Recs.TryGetValue(name, out var c)) return c;
+            c = Resources.Load<AudioClip>(Folder + "/" + name);
+            Recs[name] = c;
+            return c;
+        }
 
         private static AudioClip MakeEngine()
         {

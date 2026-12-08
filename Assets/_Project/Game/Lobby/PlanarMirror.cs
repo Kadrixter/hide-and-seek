@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HideAndSeek.Characters;
 using HideAndSeek.Game.Gfx;
 using HideAndSeek.Game.Net;
 using HideAndSeek.Player;
@@ -215,6 +216,18 @@ namespace HideAndSeek.Game
             // Seated: the body is already drawn, only the head is hidden from the own camera.
             _restoreHead = ch.HeadHidden;
             if (_restoreHead) ch.SetHeadHidden(false);
+            SyncKlocek(ch);
+        }
+
+        /// <summary>
+        /// Klocek 2.0 draws its own parts (and the wardrobe's clothes and face) as copies of the box renderers, refreshed
+        /// in LateUpdate: after flipping the body out of first person the copies must follow at once, or the reflection
+        /// shows nothing of the new model.
+        /// </summary>
+        private static void SyncKlocek(BlockyCharacter ch)
+        {
+            ch.GetComponent<KlocekSkin>()?.SyncNow();
+            ch.GetComponent<KlocekDresser>()?.SyncNow();
         }
 
         /// <summary>

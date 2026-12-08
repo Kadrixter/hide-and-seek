@@ -29,9 +29,15 @@ namespace HideAndSeek.Game.Gfx
         private void OnDisable() => GfxSettings.Changed -= Reapply;
         private void Reapply() => _applied = null;
 
+        private Scene _seen;
+
         private void Update()
         {
-            string scene = SceneManager.GetActiveScene().name;
+            // 7.12 (performance): Scene.name allocates - compared only when the active scene changed (or a reapply)
+            var active = SceneManager.GetActiveScene();
+            if (_applied != null && active == _seen) return;
+            _seen = active;
+            string scene = active.name;
             if (scene == _applied) return;
             _applied = scene;
             bool cap = scene == Net.NetSession.LobbyScene; // garage / school: measured, no gain

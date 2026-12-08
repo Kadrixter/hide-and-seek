@@ -28,6 +28,8 @@ namespace HideAndSeek.Characters
             character.SetSkin(skinIndex, playerNick);
             go.AddComponent<BlockyCharacterAnimator>();
             go.AddComponent<BlockyCharacterActions>();
+            // A player wearing Klocek 2.0 (switchmodel): his other bodies (previews, puppets) wear it too.
+            if (CharacterModels.ForNick(playerNick) == CharacterModels.Klocek) CharacterModels.Apply(character, CharacterModels.Klocek);
             return character;
         }
     }

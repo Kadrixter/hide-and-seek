@@ -22,7 +22,7 @@ namespace HideAndSeek.Game.Cinematics
                 var pl = cast[i].Id != ulong.MaxValue ? HideAndSeek.Game.Net.NetPlayer.Find(cast[i].Id) : null;
                 Vector3 at = g.Local(BreakInCast.Stand(i));
                 var p = pl != null ? CinePuppet.Of(pl, transform, at, _stage.GateYaw, 0)
-                    : CinePuppet.Create("Puppet_Wait" + i, transform, at, _stage.GateYaw, i % 6, "", null, 0);
+                    : CinePuppet.Create("Puppet_Wait" + i, transform, at, _stage.GateYaw, cast[i].Bot ? BreakInCast.BotSkin(_pack.Seed) : i % 6, "", null, 0);
                 p.Actions.SetHeldItem(HideAndSeek.Core.HeldItem.None);
                 var r = new Rider { P = p, Seat = -1, Slot = i, Waiter = true, Local = pl != null && pl == local, Phase = (float)_rng.NextDouble() * 9f, Mode = 3, Arrived = 0f, Yaw = _stage.GateYaw };
                 var rr = r;

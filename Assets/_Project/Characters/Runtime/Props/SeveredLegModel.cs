@@ -68,6 +68,31 @@ namespace HideAndSeek.Characters
                 if (r.gameObject.name == SkinPartName && r.sharedMaterial != skin) r.sharedMaterial = skin;
         }
 
+        /// <summary>
+        /// Swaps the two leg boxes for other meshes (upper leg on the hip end, lower leg on the knee) with their own
+        /// material, e.g. the Klocek 2.0 leg; the flesh on the cut is scaled by <paramref name="cutScale"/> to the new
+        /// cross-section. The parts no longer take <see cref="SetSkin"/>.
+        /// </summary>
+        public static void SetShape(GameObject leg, Mesh upper, Mesh lower, Material material, float cutScale)
+        {
+            if (leg == null) return;
+            int k = 0;
+            foreach (var r in leg.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.gameObject.name != SkinPartName) continue;
+                r.GetComponent<MeshFilter>().sharedMesh = k == 0 ? upper : lower;
+                r.sharedMaterial = material;
+                r.gameObject.name = ShapedPartName;
+                k++;
+            }
+            if (k == 0) return;
+            foreach (Transform t in leg.GetComponentsInChildren<Transform>(true))
+                if (t.name == "Cut" || t.name == "CutRim")
+                    t.localScale = new Vector3(t.localScale.x * cutScale, t.localScale.y, t.localScale.z * cutScale);
+        }
+
+        const string ShapedPartName = "LegShaped";
+
         static Transform Part(Transform parent, BlockyMeshBuilder.Part part, Vector3 local, Material skin, int layer)
         {
             var go = new GameObject(SkinPartName);

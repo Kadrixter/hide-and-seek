@@ -96,6 +96,8 @@ namespace HideAndSeek.Game
             yield return Shot(dir, "esc_settings", 1.0f);
             ShowGraphicsMenu();
             yield return Shot(dir, "esc_graphics", 1.0f);
+            ShowGraphicsFxMenu();
+            yield return Shot(dir, "esc_graphics_fx", 1.0f);
             ShowAudioMenu();
             yield return Shot(dir, "esc_audio", 1.0f);
             ShowVoiceMenu();

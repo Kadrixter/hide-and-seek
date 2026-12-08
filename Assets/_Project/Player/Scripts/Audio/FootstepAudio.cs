@@ -102,6 +102,12 @@ namespace HideAndSeek.Player
         /// <summary>Raised for every movement sound of any character (global hook for the game / seeker UI).</summary>
         public static event Action<MovementNoise> AnyNoise;
 
+        /// <summary>Replaces the step clips at a foot point (e.g. snow on the lobby track): clips and a volume factor; false = the surface's own.</summary>
+        public delegate bool StepOverrideFn(Vector3 foot, FootstepGait gait, out AudioClip[] clips, out float volume);
+
+        /// <summary>Optional global step override (set by the game, cleared when it goes away).</summary>
+        public static StepOverrideFn StepOverride;
+
         private ICharacterMotionSource _motion;
         private PlayerMotor _motor;
         private AudioSource[] _pool;
@@ -370,17 +376,25 @@ namespace HideAndSeek.Player
 
             var set = library.GetSurface(surface);
             var clips = set?.Get(gait);
+            int slot = (int)surface * 8 + (int)gait;
+            float over = 1f;
+            if (StepOverride != null && StepOverride(foot, gait, out var oc, out float ov) && oc != null && oc.Length > 0)
+            {
+                clips = oc;
+                over = ov;
+                slot = 48 + (int)gait;
+            }
             if (clips == null || clips.Length == 0) return;
 
             // Within-gait loudness follows actual speed a little (slow walk is quieter).
             float speed = _motion != null ? _motion.HorizontalSpeed : walkSpeedRef;
             float gaitRef = gait == FootstepGait.Run ? runSpeedRef : gait == FootstepGait.Crouch ? 1.5f : walkSpeedRef;
             float speedScale = Mathf.Lerp(0.7f, 1f, Mathf.Clamp01(speed / gaitRef));
-            float vol = GetGaitVolume(gait) * speedScale * SurfaceComponent(surfaceVolume, surface);
+            float vol = GetGaitVolume(gait) * speedScale * SurfaceComponent(surfaceVolume, surface) * over;
             float pan = localPlayer ? (_leftFoot ? -stereoAlternation : stereoAlternation) : 0f;
             float range = GetAudibleRange(gait, surface);
 
-            Play(Pick(clips, (int)surface * 8 + (int)gait), vol, pan, range, foot);
+            Play(Pick(clips, slot), vol, pan, range, foot);
             Emit(MovementNoiseKind.Footstep, surface, gait, Mathf.Clamp01(vol * (range / (runRange * surfaceRange.y))), range, foot);
         }
 
@@ -400,6 +414,7 @@ namespace HideAndSeek.Player
             if (t > 0.05f && library.landHeavy.Length > 0) Play(Pick(library.landHeavy, 41), baseVol * t, 0f, range, foot);
             var set = library.GetSurface(surface);
             var clips = set?.Get(FootstepGait.Run);
+            if (StepOverride != null && StepOverride(foot, FootstepGait.Run, out var oc, out float ov) && oc != null && oc.Length > 0) { clips = oc; baseVol *= ov; }
             if (clips != null && clips.Length > 0)
                 Play(Pick(clips, (int)surface * 8 + 2), baseVol * Mathf.Lerp(0.55f, 0.95f, t) * SurfaceComponent(surfaceVolume, surface), 0f, range, foot);
 

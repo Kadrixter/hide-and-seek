@@ -6,23 +6,23 @@ using HideAndSeek.Game.Net;
 namespace HideAndSeek.Game.UI
 {
     /// <summary>
-    /// switchmodel [@a / kto] [0-3 / nazwa] - the look of the player model (preliminary low poly human, NetPlayer.Model.cs):
-    /// without a number it steps to the next look (klocki -> Dres -> Robotnik -> Kurtka -> klocki).
+    /// switchmodel [@a / kto] [0-4 / nazwa] - the player model (<see cref="CharacterModels"/>, NetPlayer.Model.cs):
+    /// without a number it steps to the next one (klocki -> Dres -> Robotnik -> Kurtka -> Klocek -> klocki).
     /// </summary>
     public static partial class DevConsoleCommands
     {
         private static IEnumerable<string> ModelArgs()
         {
-            for (int i = 0; i <= LowPolyHumanData.VariantCount; i++) yield return i.ToString();
-            foreach (var n in LowPolyHumanData.Names) yield return n.ToLowerInvariant();
+            for (int i = 0; i < CharacterModels.Count; i++) yield return i.ToString();
+            foreach (var n in CharacterModels.Names) yield return n.ToLowerInvariant();
         }
 
         private static bool TryModel(string s, out int v)
         {
-            if (int.TryParse(s, out v)) return v >= 0 && v <= LowPolyHumanData.VariantCount;
+            if (int.TryParse(s, out v)) return v >= 0 && v < CharacterModels.Count;
             string p = Plain(s);
-            for (int i = 0; i < LowPolyHumanData.Names.Length; i++)
-                if (Plain(LowPolyHumanData.Names[i]) == p) { v = i; return true; }
+            for (int i = 0; i < CharacterModels.Names.Length; i++)
+                if (Plain(CharacterModels.Names[i]) == p) { v = i; return true; }
             return false;
         }
 
@@ -38,12 +38,17 @@ namespace HideAndSeek.Game.UI
                 if (list == null) return;
                 who = list;
             }
-            if (!LowPolyHumanData.Available) { Err("Brak danych modelu (Resources/LowPolyHuman)."); return; }
-            // No number: one player steps to his next look; a group all take the look after the host's one.
+            if (want.HasValue && !CharacterModels.Available(want.Value)) { Err("Brak danych modelu (Resources/LowPolyHuman)."); return; }
+            // No number: one player steps to his next model; a group all take the one after the host's.
             int groupNext = me.ModelVar.Value + 1;
             foreach (var p in who)
-                p.ServerSetModel(want ?? (who.Count > 1 ? groupNext : p.ModelVar.Value + 1));
-            Out(string.Join(", ", who.Select(p => $"{p.Nick}: {LowPolyHumanData.Names[p.ModelVar.Value]}")));
+            {
+                int next = want ?? (who.Count > 1 ? groupNext : p.ModelVar.Value + 1);
+                // Stepping skips models whose data is missing.
+                for (int k = 0; k < CharacterModels.Count && !want.HasValue && !CharacterModels.Available(((next % CharacterModels.Count) + CharacterModels.Count) % CharacterModels.Count); k++) next++;
+                p.ServerSetModel(next);
+            }
+            Out(string.Join(", ", who.Select(p => $"{p.Nick}: {CharacterModels.Names[p.ModelVar.Value]}")));
         }
     }
 }

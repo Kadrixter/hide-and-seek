@@ -30,7 +30,7 @@ namespace HideAndSeek.Game.MiniGames
         void BuildPanLobby(Transform root)
         {
             var panel = UiStyle.Panel("PanLobby", root, new Color(0.05f, 0.055f, 0.06f, 0.9f));
-            panel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(700, 350));
+            panel.rectTransform.Place(new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 40), new Vector2(700, 410));
             _panLobby = panel.gameObject;
             _panLobbyTitle = UiKit.Label("Title", panel.transform, "", 26, TextAnchor.MiddleCenter, UiKit.Text, FontStyle.Bold);
             _panLobbyTitle.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(-30, 36));
@@ -38,7 +38,7 @@ namespace HideAndSeek.Game.MiniGames
             {
                 int seat = i;
                 float x = (i % 2 == 0) ? -165f : 165f;
-                float y = -58f - (i / 2) * 56f;
+                float y = -114f - (i / 2) * 56f; // the game choice row (Pan / Tysiąc) above the seats
                 var b = UiKit.BoxButton("Seat" + i, panel.transform, "", () => PanSeatClick(seat), 21);
                 ((RectTransform)b.transform).Place(new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(x, y), new Vector2(316, 48));
                 _panSeatBtn[i] = b;
@@ -51,6 +51,7 @@ namespace HideAndSeek.Game.MiniGames
             _panReadyText = ready.GetComponentInChildren<Text>();
             var leave = UiKit.BoxButton("Leave", panel.transform, "Odejdź", () => NetPlayer.Local?.MiniLeaveRpc(), 22);
             ((RectTransform)leave.transform).Place(new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(175, 12), new Vector2(180, 48));
+            BuildThousandModeRow(panel.transform); // 7.12 (MiniGameHud.Thousand.cs)
             _panLobby.SetActive(false);
         }
 
@@ -84,6 +85,16 @@ namespace HideAndSeek.Game.MiniGames
             _panTable = t;
             if (_panHud == null) _panHud = this;
             var s = t.State;
+            if (s.Mode == PanState.ModeThousand && s.Phase == PanState.Playing)
+            {
+                // 7.12: a TYSIĄC match runs at this table (MiniGameHud.Thousand.cs).
+                PanLobbyShown = false;
+                if (_panLobby != null && _panLobby.activeSelf) _panLobby.SetActive(false);
+                ShowPanHand(false);
+                TickThousand(t, seat);
+                return;
+            }
+            HideThousand(false);
             bool playing = s.Phase == PanState.Playing;
             bool inGame = playing && s.InGame(seat) && (s.Left & (1 << seat)) == 0;
             TickPanHand(t, seat, inGame);
@@ -106,7 +117,11 @@ namespace HideAndSeek.Game.MiniGames
                 if (s.Seq != _panSeenSeq && !string.IsNullOrEmpty(s.Note) && s.Note != _panNote) { _panNote = s.Note; _panNoteAt = Time.unscaledTime; }
                 _side.text = Time.unscaledTime - _panNoteAt < 4f ? _panNote : PanCounts(t, seat);
             }
-            else TickPanLobby(t, seat);
+            else
+            {
+                TickPanLobby(t, seat);
+                TickThousandLobby(t, seat);
+            }
             PanFlashes(t, seat);
             _panSeenSeq = s.Seq;
             _seenVersion = t.Version;
@@ -179,6 +194,7 @@ namespace HideAndSeek.Game.MiniGames
         /// <summary>Not seated at the card table: its panels are hidden.</summary>
         void HidePan()
         {
+            HideThousand(true);
             PanLobbyShown = false;
             if (_panLobby != null && _panLobby.activeSelf) _panLobby.SetActive(false);
             ShowPanHand(false);
@@ -188,6 +204,7 @@ namespace HideAndSeek.Game.MiniGames
         static string PanWatchLine(PanTable t)
         {
             var s = t.State;
+            if (s.Mode == PanState.ModeThousand) return t.ThousandOn ? $"Tysiąc: rozdanie {t.Thousand.DealNo}   |   {ScoresLine(t, -1)}" : ""; // 7.12
             if (s.Phase == PanState.Over)
                 return s.Pan >= 0 ? $"Pan: koniec rozdania - PANEM jest {(s.Seat[s.Pan] != PanState.Nobody ? t.SeatNick(s.Pan) : "ten, kto odszedł")}" : "Pan: koniec rozdania";
             if (s.Phase != PanState.Playing) return "";

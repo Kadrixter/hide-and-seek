@@ -75,6 +75,34 @@ namespace HideAndSeek.Characters
         public string PlayerNick => playerNick;
         public bool IsFirstPerson => firstPerson;
 
+        /// <summary>
+        /// How far the look in use draws the right arm from its joints, in torso space (the left arm mirrored; zero for
+        /// the blocky boxes). Set by a look whose arms hang closer to the body than the rig's shoulders
+        /// (<see cref="KlocekSkin"/>); the joints themselves stay where the rig has them.
+        /// </summary>
+        public Vector3 ArmShift { get; internal set; }
+
+        /// <summary><see cref="ArmShift"/> of an arm (0 = right, 1 = left) in world space: from its joints to the visible arm.</summary>
+        public Vector3 ArmShiftWorld(int arm)
+        {
+            if (torso == null || ArmShift == Vector3.zero) return Vector3.zero;
+            return torso.TransformVector(arm == 0 ? ArmShift : new Vector3(-ArmShift.x, ArmShift.y, ArmShift.z));
+        }
+
+        /// <summary>
+        /// <see cref="ArmShift"/> of an arm in the local space of one of its joints (shoulder / elbow) as that joint is
+        /// turned right now: where something hung on the joint has to sit to stay on the visible arm.
+        /// </summary>
+        public Vector3 ArmShiftLocal(Transform joint, int arm)
+        {
+            if (joint == null || torso == null || ArmShift == Vector3.zero) return Vector3.zero;
+            Vector3 shift = arm == 0 ? ArmShift : new Vector3(-ArmShift.x, ArmShift.y, ArmShift.z);
+            return Quaternion.Inverse(joint.rotation) * (torso.rotation * shift);
+        }
+
+        /// <summary>Where the visible right fist sits relative to the forearm joint line (elbow-local); the hand socket adds it.</summary>
+        public Vector3 HandShiftRight => ArmShiftLocal(elbowR, 0);
+
         /// <summary>True when the special photo face is currently shown.</summary>
         public bool HasPhotoFace => faceQuad != null && faceQuad.gameObject.activeSelf;
 
@@ -342,7 +370,7 @@ namespace HideAndSeek.Characters
             root.transform.SetPositionAndRotation(a.position, a.rotation);
             AddGibPart(root.transform, a, pa, mat);
             if (b != null) AddGibPart(root.transform, b, pb, mat);
-            if (isHead && faceQuad != null && faceQuad.gameObject.activeSelf)
+            if (isHead && faceQuad != null && faceQuad.gameObject.activeSelf && !KlocekSkin.IsOn(this))
             {
                 var f = Instantiate(faceQuad.gameObject, root.transform);
                 f.transform.SetPositionAndRotation(faceQuad.position, faceQuad.rotation);
@@ -382,6 +410,7 @@ namespace HideAndSeek.Characters
 
         void AddGibPart(Transform parent, Transform joint, BlockyMeshBuilder.Part part, Material mat)
         {
+            if (KlocekSkin.AddGibPart(this, parent, joint)) return; // the limb in the Klocek 2.0 shape
             var go = new GameObject(part.ToString());
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(joint.position, joint.rotation);

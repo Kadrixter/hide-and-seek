@@ -538,6 +538,7 @@ namespace HideAndSeek.Game.Net
             Step(_stepMiniGames ??= UpdateMiniGames, "mini games"); // lobby chess / tic-tac-toe (MatchManager.MiniGames.cs)
             Step(_stepKart ??= UpdateLobbyKart, "lobby kart"); // lobby go-kart (MatchManager.LobbyKart.cs)
             Step(_stepLobbyPhone ??= UpdateLobbyPhone, "lobby phone"); // rotary phone by the exit door (MatchManager.LobbyPhone.cs)
+            Step(_stepWardrobe ??= UpdateWardrobe, "wardrobe"); // Klocek 2.0 wardrobe on the east wall (MatchManager.Wardrobe.cs)
             Step(_stepSceneProps ??= UpdateSceneProps, "scene props");
             Step(_stepCinematics ??= UpdateCinematics, "cinematics");
             MarkReadyFrames(); // the lobby / map parts above ran in the current scene (MatchManager.Readiness.cs)

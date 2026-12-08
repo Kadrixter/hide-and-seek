@@ -39,9 +39,15 @@ namespace HideAndSeek.Game.Gfx
             _instance = go.AddComponent<GarageReflections>();
         }
 
+        private Scene _namedScene;
+        private bool _namedGarage;
+
         private void Update()
         {
-            bool inGarage = SceneManager.GetActiveScene().name == Net.NetSession.GameScene;
+            // 7.12 (performance): Scene.name allocates - read once per active scene
+            var active = SceneManager.GetActiveScene();
+            if (active != _namedScene) { _namedScene = active; _namedGarage = active.name == Net.NetSession.GameScene; }
+            bool inGarage = _namedGarage;
             bool want = GfxSettings.EffectiveReflections && inGarage;
             if (_probeRoot != null && _probeRoot.gameObject.activeSelf != want)
             {

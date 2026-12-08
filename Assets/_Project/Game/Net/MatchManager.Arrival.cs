@@ -67,6 +67,8 @@ namespace HideAndSeek.Game.Net
 
         /// <summary>The arrival's seats as this copy got them (null before the pack came): the break-in's cast order.</summary>
         public ulong[] ArrivalSeatIds => _arrivalKnown ? _arrival.Seats : null;
+        /// <summary>The seed both films pick the bot's skin with (the arrival's; the intro's own for a copy that never got the pack).</summary>
+        public int CastSeed => _arrivalKnown ? _arrival.Seed : IntroSeed.Value;
 
         [Rpc(SendTo.Everyone)]
         void ArrivalRpc(ArrivalPack pack)

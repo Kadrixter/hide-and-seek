@@ -6,13 +6,14 @@ namespace HideAndSeek.Game.Gfx
     /// Post effects on the camera that draws last to the screen (picked by <see cref="GfxPostDriver"/>: normally the
     /// first-person hands camera, which clears only depth, so its input already holds the world): soft bloom of
     /// bright lamps / LEDs, then the "Styl obrazu" colour grade (one pass, <see cref="GfxSettings.EffectiveLook"/>), then
-    /// FXAA or SMAA 1x. Hardware MSAA is a quality setting and needs nothing here.
-    /// Disabled (no extra copy of the frame) when neither bloom, a look nor a post filter is on.
+    /// FXAA or SMAA 1x, then the "Efekty obrazu" (one pass: sharpening, exposure, tone mapping, vignette, grain; only
+    /// when any of them is on). Hardware MSAA is a quality setting and needs nothing here.
+    /// Disabled (no extra copy of the frame) when neither bloom, a look, a post filter nor an image effect is on.
     /// </summary>
     [DisallowMultipleComponent]
     public class GfxPost : MonoBehaviour
     {
-        private static Material _fxaa, _smaa, _bloom;
+        private static Material _fxaa, _smaa, _bloom, _fx;
         /// <summary>Look shaders by <see cref="GfxSettings.LookNames"/> index (0 = none, stays null).</summary>
         private static readonly Material[] _looks = new Material[5];
         private static readonly string[] LookShaders = { null, "Shaders/HnsLookFilm", "Shaders/HnsLookCctv", "Shaders/HnsLookCold", "Shaders/HnsLookSodium" };
@@ -26,11 +27,14 @@ namespace HideAndSeek.Game.Gfx
         private static readonly int BloomTexId = Shader.PropertyToID("_BloomTex");
         private static readonly int ThresholdId = Shader.PropertyToID("_Threshold");
         private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+        private static readonly int FxId = Shader.PropertyToID("_Fx");
+        private static readonly int VignetteId = Shader.PropertyToID("_Vignette");
 
         /// <summary>Bloom strength and HDR threshold (only parts brighter than white glow).</summary>
         public static float BloomIntensity = 0.2f, BloomThreshold = 1.5f, BloomKnee = 0.5f;
 
-        public static bool Wanted => GfxSettings.PostFilter(GfxSettings.EffectiveAa) != 0 || GfxSettings.EffectiveBloom || GfxSettings.EffectiveLook != 0;
+        public static bool Wanted => GfxSettings.PostFilter(GfxSettings.EffectiveAa) != 0 || GfxSettings.EffectiveBloom || GfxSettings.EffectiveLook != 0 ||
+                                     GfxSettings.EffectsOn;
 
         /// <summary>True when the look shader <paramref name="look"/> loaded and runs on this GPU (0 = none is always ready).</summary>
         public static bool LookReady(int look)
@@ -46,6 +50,8 @@ namespace HideAndSeek.Game.Gfx
             _fxaa = Mat("Shaders/HnsFxaa");
             _smaa = Mat("Shaders/HnsSmaa");
             _bloom = Mat("Shaders/HnsBloom");
+            _fx = Mat("Shaders/HnsImageFx");
+            if (_fx == null) Debug.LogWarning("[Gfx] image effect shader missing or unsupported: Shaders/HnsImageFx");
             for (int i = 1; i < _looks.Length; i++)
             {
                 _looks[i] = Mat(LookShaders[i]);
@@ -101,11 +107,34 @@ namespace HideAndSeek.Game.Gfx
                 Graphics.Blit(cur, graded, lookMat, 0);
                 cur = graded;
             }
-            if (filter == 2 && _smaa != null && _area != null) Smaa(cur, dst);
-            else if (filter == 1 && _fxaa != null) Graphics.Blit(cur, dst, _fxaa, 0);
-            else Graphics.Blit(cur, dst);
+            // The image effects come last (sharpening after the edge smoothing); they need one more copy only when on.
+            bool fx = GfxSettings.EffectsOn && _fx != null;
+            RenderTexture smoothed = null, aaDst = dst;
+            if (fx && filter != 0)
+            {
+                smoothed = RenderTexture.GetTemporary(src.width, src.height, 0, cur.format, RenderTextureReadWrite.Default);
+                smoothed.filterMode = FilterMode.Bilinear;
+                aaDst = smoothed;
+            }
+            if (filter == 2 && _smaa != null && _area != null) Smaa(cur, aaDst);
+            else if (filter == 1 && _fxaa != null) Graphics.Blit(cur, aaDst, _fxaa, 0);
+            else if (!fx) Graphics.Blit(cur, dst);
+            if (fx) ImageFx(smoothed != null ? smoothed : cur, dst);
             if (withBloom != null) RenderTexture.ReleaseTemporary(withBloom);
             if (graded != null) RenderTexture.ReleaseTemporary(graded);
+            if (smoothed != null) RenderTexture.ReleaseTemporary(smoothed);
+        }
+
+        /// <summary>Strengths of the "Efekty obrazu" levels (index = setting: off, light / subtle, strong).</summary>
+        private static readonly float[] SharpenAmount = { 0f, 0.35f, 0.7f }, GrainAmount = { 0f, 0.025f, 0.05f };
+        private static readonly Vector2[] VignetteLevel = { Vector2.zero, new Vector2(0.22f, 0.5f), new Vector2(0.38f, 0.38f) };
+
+        private static void ImageFx(RenderTexture src, RenderTexture dst)
+        {
+            _fx.SetVector(FxId, new Vector4(Mathf.Pow(2f, GfxSettings.EffectiveExposure), GfxSettings.EffectiveTonemap ? 1f : 0f,
+                SharpenAmount[GfxSettings.EffectiveSharpen], GrainAmount[GfxSettings.EffectiveGrain]));
+            _fx.SetVector(VignetteId, VignetteLevel[GfxSettings.EffectiveVignette]);
+            Graphics.Blit(src, dst, _fx, 0);
         }
 
         private static void Smaa(RenderTexture src, RenderTexture dst)

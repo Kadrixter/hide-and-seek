@@ -25,6 +25,8 @@ namespace HideAndSeek.Player
         private float[] _t;
         private float _next;
         private bool _valid;
+        private Bounds _full;
+        private bool _slow;
 
         private void Awake()
         {
@@ -37,6 +39,7 @@ namespace HideAndSeek.Player
             _mesh.MarkDynamic();
             _filter.sharedMesh = _mesh;
             _base = _mesh.vertices;
+            _full = src.bounds;
             _verts = (Vector3[])_base.Clone();
             float len = _base[Rings * Ring].z;
             _t = new float[Rings + 1];
@@ -47,8 +50,12 @@ namespace HideAndSeek.Player
         private void LateUpdate()
         {
             if (!_valid || (_renderer != null && !_renderer.enabled)) return;
-            if (Time.time < _next) return;
-            _next = Time.time + updateInterval;
+            bool seen = _renderer == null || _renderer.isVisible;
+            if (Time.time < _next && !(seen && _slow)) return;
+            _slow = !seen;
+            // 7.12 (performance): 120 rays per update per beam - every 0.05 s while some camera draws the beam, every
+            // 0.5 s while none does (its bounds stay the unclipped cone's, so a beam turning into view counts as seen)
+            _next = Time.time + (seen ? updateInterval : updateInterval * 10f);
 
             for (int s = 0; s < Shells; s++)
             {
@@ -78,6 +85,7 @@ namespace HideAndSeek.Player
                     _verts[b + ri * Ring + Segments] = _verts[b + ri * Ring];
             }
             _mesh.vertices = _verts;
+            _mesh.bounds = _full;
         }
     }
 }

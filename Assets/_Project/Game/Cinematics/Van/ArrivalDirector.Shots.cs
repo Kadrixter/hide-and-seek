@@ -11,12 +11,40 @@ namespace HideAndSeek.Game.Cinematics
         float _fpYaw, _fpPitch;
         bool _fpInit;
         float _engineLogAt;
+        readonly System.Collections.Generic.List<Renderer> _lensHidden = new();
+        bool _lensClear;
+
+        /// <summary>
+        /// The shot from the driveway (ShotB..ShotC): with a big group a waiter stands right in front of the lens. He is
+        /// out of the picture for that shot only (it cuts in and out of it, nobody sees him go).
+        /// </summary>
+        void ClearLens(bool shot, Vector3 lens)
+        {
+            if (shot == _lensClear) return;
+            _lensClear = shot;
+            foreach (var r in _lensHidden) if (r != null) r.enabled = true;
+            _lensHidden.Clear();
+            if (!shot) return;
+            foreach (var w in _riders)
+            {
+                Vector3 d = w.P.transform.position - lens;
+                if (!w.Waiter || d.x * d.x + d.z * d.z > 1.5f * 1.5f) continue;
+                foreach (var r in w.P.GetComponentsInChildren<Renderer>())
+                    if (r.enabled) { r.enabled = false; _lensHidden.Add(r); }
+            }
+        }
 
         void UpdateCamera(float t, float dt)
         {
             Vector3 pos, look;
             float fov, shake = 0f;
             Vector3 van = _van.transform.position;
+            bool drive = t >= ArrivalTimeline.ShotB && t < ArrivalTimeline.ShotC;
+            if (drive != _lensClear)
+            {
+                _stage.Shot(1, 0.5f, van, out var lens, out _, out _);
+                ClearLens(drive, lens);
+            }
             if (t < ArrivalTimeline.ShotB)
             {
                 _stage.Shot(0, CineKit.S(t, 0f, ArrivalTimeline.ShotB), van, out pos, out look, out fov);

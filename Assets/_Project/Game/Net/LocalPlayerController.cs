@@ -65,6 +65,7 @@ namespace HideAndSeek.Game.Net
         CamBattery,     // E at a security room's power tray: connect / take out the battery
         CamSwitch,      // E at a security room's camera power switch
         LobbyPhone,     // E at the rotary phone by the lobby exit door (LocalPlayerController.LobbyPhone.cs)
+        Wardrobe,       // E at the lobby wardrobe: the Klocek 2.0 look editor (LocalPlayerController.Wardrobe.cs)
         JoinDance,      // E near a player doing a group emote: join it (LocalPlayerController.GroupDance.cs)
         CartRide,       // E at a free shopping cart's basket: sit in it (LocalPlayerController.Cart.cs)
         CartPush,       // E at a shopping cart's handle from behind: push it
@@ -875,6 +876,7 @@ namespace HideAndSeek.Game.Net
                     if (d <= 2.4f && InView(eye, fwd, tp, 35f, LobbyBricks.Tub)) Offer(PromptKind.Bricks, tp + Vector3.up * 0.15f, "E  buduj z klocków", d);
                 }
                 if (TryLobbyPhonePrompt(eye, fwd, out var phPos2, out string phText2, out float phD2)) Offer(PromptKind.LobbyPhone, phPos2, phText2, phD2);
+                if (TryWardrobePrompt(eye, fwd, out var wrPos, out string wrText, out float wrD)) Offer(PromptKind.Wardrobe, wrPos, wrText, wrD);
                 for (int cab = 0; cab < ArcadeCabs.Count; cab++)
                 {
                     if (mmL.ArcadePlayerOf(cab) != ulong.MaxValue) continue;
@@ -1183,6 +1185,9 @@ namespace HideAndSeek.Game.Net
                     break;
                 case PromptKind.LobbyPhone:
                     if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) LobbyPhonePromptE();
+                    break;
+                case PromptKind.Wardrobe:
+                    if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame) WardrobePromptE();
                     break;
                 case PromptKind.Bricks:
                     if (KeyOrPad.Down(Key.E) && !_ignoreEThisFrame)

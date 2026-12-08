@@ -19,6 +19,7 @@ namespace HideAndSeek.Game
         private Renderer[] _renderers;
         private MaterialPropertyBlock _mpb;
         private bool _on, _visible = true;
+        private BlockyCharacter _character;
         private Transform _torso, _hand;
         private Vector3 _restPos;
         private Quaternion _restRot;
@@ -33,6 +34,7 @@ namespace HideAndSeek.Game
             root.localPosition = FlashTakeTimeline.LampTorsoLocal;
             root.localRotation = Quaternion.identity;
             var lamp = root.gameObject.AddComponent<ShoulderLamp>();
+            lamp._character = character;
             lamp._torso = character.Torso;
             lamp._restPos = root.localPosition;
             lamp._restRot = root.localRotation;
@@ -88,6 +90,8 @@ namespace HideAndSeek.Game
         {
             if (_hand == null || _torso == null) return;
             Vector3 hp = _hand.TransformPoint(FlashTakeTimeline.LampInHandLocal);
+            // A look that draws the arms away from their joints (Klocek 2.0): the lamp stays in the visible fist.
+            if (_character != null) hp += _character.ArmShiftWorld(_hand == _character.ElbowRight ? 0 : 1);
             Quaternion hr = _hand.rotation * FlashTakeTimeline.LampInHandRot;
             Vector3 sp = _torso.TransformPoint(_restPos);
             Quaternion sr = _torso.rotation * _restRot;

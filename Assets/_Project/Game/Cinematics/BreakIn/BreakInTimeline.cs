@@ -1,3 +1,4 @@
+using HideAndSeek.Characters;
 using UnityEngine;
 
 namespace HideAndSeek.Game.Cinematics
@@ -6,11 +7,13 @@ namespace HideAndSeek.Game.Cinematics
     /// Clock of the garage break-in (seconds from <c>MatchManager.IntroAt</c>, right after the arrival film):
     /// first person for everybody: the padlock on the shutter picked in two seconds; H the shutter heaved up together
     /// and propped on a plank (it creeps down by itself); then E the group goes in under it, the shoulder lamps click
-    /// on one by one, they walk deep into the dark garage looking round and signing to each other; K the killer
-    /// creeps out of the dark corner by the gate to the plank and kicks it away - the shutter crashes down; S the
-    /// group spins round at the bang and scatters; L the killer walks to the electrical box, tears the lever's
-    /// handle off and laughs (the old intro's lever and laugh, on <see cref="IntroTimeline"/> shifted by
-    /// <see cref="LeverBase"/>), then the closed gate with the title.
+    /// on one by one, they walk deep into the dark garage looking round and signing to each other, the bot last
+    /// and left behind by the gate with a lamp that died; B the killer creeps out of the dark corner behind the bot
+    /// and leaps on him (<see cref="Leap"/>, the clock of <see cref="PounceKill"/>): down on the floor, the knife
+    /// three times; R the group spins round at the scream, C the kill from close, S they run for the dark over the
+    /// killer's shoulder; K he gets up off the body, walks to the plank and kicks it away - the shutter crashes
+    /// down; L he walks to the electrical box, tears the lever's handle off and laughs (the old intro's lever and
+    /// laugh, on <see cref="IntroTimeline"/> shifted by <see cref="LeverBase"/>), then the closed gate with the title.
     /// </summary>
     public static class BreakInTimeline
     {
@@ -31,11 +34,25 @@ namespace HideAndSeek.Game.Cinematics
         // ---- third person
         public const float ShotE1 = 6.6f, ShotE2 = 9.5f, ShotE3 = 12.7f;
         public const float WalkIn = 6.25f, LampsFrom = 7.6f;
-        public const float ShotK1 = 15.0f, ShotK2 = 17.3f, Kick = 18.75f, DropStart = 18.8f, Impact = 19.32f;
-        public const float ShotS1 = 19.38f, ShotS2 = 20.55f, Scatter = 20.15f;
-        public const float ShotL0 = 22.2f;
+        // ---- the kill (7.12): the bot left behind by the gate, the killer out of the dark
+        /// <summary>The bot's lamp stutters and dies; he gets it going again (his hand on it in between).</summary>
+        public const float LampDies = 12.9f, LampBack = 15.0f;
+        /// <summary>The killer leaps (0 of <see cref="PounceKill"/>); just before it the bot hears him and turns round.</summary>
+        public const float Leap = 16.15f, Hear = Leap - 0.42f, Rush = Leap - 0.34f;
+        public const float KillTackle = Leap + PounceKill.Tackle, KillLand = Leap + PounceKill.Land, KillDead = Leap + PounceKill.Dead;
+        /// <summary>The killer is on his feet beside the body.</summary>
+        public const float KillerUp = Leap + PounceKill.Up;
+        /// <summary>B1 the bot alone, the shape behind him; B2 from the side: he turns, the run, the leap, down; R1 the group turns; C1 the knife from close; S they run; K0 he gets up.</summary>
+        public const float ShotB1 = 14.5f, ShotB2 = Hear - 0.06f, ShotR1 = KillLand + 0.05f, ShotC1 = Leap + 2.05f, ShotS = Leap + 3.6f, ShotK0 = Leap + 4.85f;
+        /// <summary>The group spins round at the scream, stares, then runs.</summary>
+        public const float Startle = KillTackle + 0.45f, Scatter = Leap + 3.4f;
+        // ---- the plank kicked away, the shutter down
+        public const float Kick = 24.4f, DropStart = Kick + 0.05f, Impact = Kick + 0.57f;
+        /// <summary>K2 him at the plank in profile; L0 the shut gate from inside, he walks along it; L0b from by the box.</summary>
+        public const float ShotK2 = Kick - 1.2f, ShotL0 = Impact + 0.75f;
         /// <summary>The old intro's clock during the lever and the laugh: tau = t - LeverBase.</summary>
-        public const float LeverBase = 22.0f;
+        public const float LeverBase = Impact + 2.63f;
+        public const float ShotL0b = LeverBase + 0.2f;
         public const float KillerAtBox = LeverBase + IntroTimeline.TurnToBox;
         public const float ShotL1 = LeverBase + IntroTimeline.ShotB, ShotL2 = LeverBase + IntroTimeline.ShotC, ShotEnd = LeverBase + IntroTimeline.ShotD;
         public const float TitleIn = ShotEnd + 0.15f, FadeOut = ShotEnd + 1.3f, Length = ShotEnd + 1.75f;
@@ -79,6 +96,11 @@ namespace HideAndSeek.Game.Cinematics
             float s = 0f;
             if (t > Impact) s += 1.0f * Mathf.Exp(-(t - Impact) * 3.4f);
             if (t > Kick && t < Kick + 0.3f) s += 0.25f * Mathf.Exp(-(t - Kick) * 12f);
+            // the tackle, the bodies hitting the floor, the stabs
+            if (t > KillTackle && t < KillTackle + 0.4f) s += 0.3f * Mathf.Exp(-(t - KillTackle) * 9f);
+            if (t > KillLand && t < KillLand + 0.5f) s += 0.45f * Mathf.Exp(-(t - KillLand) * 8f);
+            foreach (float h in PounceKill.Stabs)
+                if (t > Leap + h && t < Leap + h + 0.3f) s += 0.16f * Mathf.Exp(-(t - Leap - h) * 12f);
             float tau = Tau(t);
             if (tau > IntroTimeline.PullEnd && tau < IntroTimeline.PullEnd + 0.4f) s += 0.12f * Mathf.Exp(-(tau - IntroTimeline.PullEnd) * 12f);
             if (tau > IntroTimeline.Snap && tau < IntroTimeline.Snap + 0.6f) s += 0.3f * Mathf.Exp(-(tau - IntroTimeline.Snap) * 10f);

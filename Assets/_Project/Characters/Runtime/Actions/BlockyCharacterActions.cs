@@ -399,6 +399,7 @@ namespace HideAndSeek.Characters
             var p = basePose;
             LifeState visual = VisualLifeState;
             bool standing = (visual == LifeState.Alive && !pathActive) || action == ActionKind.StabbedReaction || action == ActionKind.KillReaction;
+            ApplyKlocekIdle(ref p, dt, standing && visual == LifeState.Alive, speed, show); // Klocek 2.0 fidgets / wardrobe poses (BlockyCharacterActions.Wardrobe.cs)
 
             // 1. Item hold (arms).
             float targetItemW = show != HeldItem.None && !Holstering(show) ? 1f : 0f;
@@ -750,7 +751,7 @@ namespace HideAndSeek.Characters
                 if (prop.gameObject.activeSelf != on) prop.gameObject.SetActive(on);
             }
 
-            socketR.localPosition = CharacterPose.HandLocal;
+            socketR.localPosition = CharacterPose.HandLocal + character.HandShiftRight;
             socketR.localRotation = p.PropR;
             UpdateVendingProp(show);
             UpdateToyGunProp();

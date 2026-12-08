@@ -394,8 +394,7 @@ namespace HideAndSeek.Characters
                 skinMaterial = new Material(Shader.Find("Standard")) { hideFlags = HideFlags.DontSave, color = new Color(0.85f, 0.7f, 0.6f) };
             }
 
-            foreach (var t in new[] { shR, elR, shL, elL })
-                t.GetComponent<MeshRenderer>().sharedMaterial = skinMaterial;
+            ApplyArmLook(); // FirstPersonViewModel.Model.cs
         }
 
         HeldProp GetProp(HeldItem item)

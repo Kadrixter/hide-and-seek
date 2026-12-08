@@ -70,12 +70,20 @@ namespace HideAndSeek.Game
 
         // ================================================================ per frame
 
+        private readonly HashSet<int> _alive = new();
+        private readonly HashSet<NetPlayer> _active = new();
+        private readonly List<int> _ids = new();
+        private readonly List<NetPlayer> _posers = new();
+
         void Update()
         {
             var mm = MatchManager.Instance;
             if (!mm || !mm.IsSpawned || model == null) return;
-            var alive = new HashSet<int>();
-            var active = new HashSet<NetPlayer>();
+            // 7.12 (performance): the sets / lists are reused (four new collections every frame before)
+            var alive = _alive;
+            var active = _active;
+            alive.Clear();
+            active.Clear();
             float flapOpen = 0f;
             bool running = false;
             for (int i = mm.VendingCans.Count - 1; i >= 0; i--)
@@ -117,9 +125,13 @@ namespace HideAndSeek.Game
             }
             if (!running) { ResetSlots(); model.SetDisplay("2.50"); }
             if (Time.unscaledTime >= nextSync) nextSync = Time.unscaledTime + 0.05f;
-            foreach (var id in new List<int>(cans.Keys))
+            _ids.Clear();
+            _ids.AddRange(cans.Keys);
+            foreach (var id in _ids)
                 if (!alive.Contains(id)) { Destroy(cans[id].gameObject); cans.Remove(id); bodies.Remove(id); restSince.Remove(id); lastT.Remove(id); lastBounce.Remove(id); }
-            foreach (var p in new List<NetPlayer>(posing))
+            _posers.Clear();
+            _posers.AddRange(posing);
+            foreach (var p in _posers)
                 if (!p || !active.Contains(p)) { ResetPose(p); posing.Remove(p); }
             model.Flap.localRotation = Quaternion.Euler(0f, 0f, -62f * flapOpen);
         }

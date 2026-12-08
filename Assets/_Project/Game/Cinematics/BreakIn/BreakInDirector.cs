@@ -9,9 +9,10 @@ namespace HideAndSeek.Game.Cinematics
     /// <summary>
     /// The garage's own intro (1.12, <see cref="BreakInTimeline"/>), right after the arrival film: the group that
     /// walked up to the shutter picks its padlock, heaves it up and props it on a plank, goes in with the shoulder
-    /// lamps, and the killer kicks the plank away, the shutter slams, they scatter, he tears the lever off and laughs.
+    /// lamps, the killer leaps out of the dark on the last one in (the bot, nobody's player) and knifes him on the
+    /// floor, the group runs, he kicks the plank away, the shutter slams, he tears the lever off and laughs.
     /// Every copy plays it from the server start time with local stand-ins (<see cref="CinePuppet"/>) of up to
-    /// sixteen hiders (<see cref="BreakInCast"/>) and the killer; the real players are hidden meanwhile.
+    /// sixteen hiders and the bot (<see cref="BreakInCast"/>) and the killer; the real players are hidden meanwhile.
     /// </summary>
     public sealed partial class BreakInDirector : MonoBehaviour
     {
@@ -32,7 +33,7 @@ namespace HideAndSeek.Game.Cinematics
         bool _seeker, _fadeIn, _headsBack;
         /// <summary>Whose eyes the first person looks through: the own stand-in, else the picker (the killer and watchers too).</summary>
         Hider _eyes;
-        int _laughVariant;
+        int _laughVariant, _castSeed;
         System.Random _rng;
         readonly List<Hider> _cast = new();
         Hider _me;
@@ -42,7 +43,7 @@ namespace HideAndSeek.Game.Cinematics
         readonly List<Renderer> _hiddenR = new();
         readonly List<Canvas> _hiddenC = new();
 
-        public static BreakInDirector Play(double startAt, System.Func<double> clock, NetPlayer killer, int seed, bool localIsSeeker, ulong[] seats)
+        public static BreakInDirector Play(double startAt, System.Func<double> clock, NetPlayer killer, int seed, bool localIsSeeker, ulong[] seats, int castSeed = -1)
         {
             if (Current != null) Destroy(Current.gameObject);
             var go = new GameObject("BreakInDirector");
@@ -53,6 +54,7 @@ namespace HideAndSeek.Game.Cinematics
             d._t = Recording ? 0f : (float)(clock() - startAt);
             d._t0 = d._t;
             d._laughVariant = seed & 1;
+            d._castSeed = castSeed >= 0 ? castSeed : seed;
             d._seeker = localIsSeeker;
             d._rng = new System.Random(seed);
             Current = d;
@@ -80,9 +82,10 @@ namespace HideAndSeek.Game.Cinematics
                 var pl = members[i].Id != ulong.MaxValue ? NetPlayer.Find(members[i].Id) : null;
                 Vector3 at = _g.Local(BreakInCast.Stand(i));
                 var p = pl != null ? CinePuppet.Of(pl, transform, at, gateYaw, layer)
-                    : CinePuppet.Create("Puppet_BreakIn" + i, transform, at, gateYaw, i % 6, "", null, layer);
+                    : CinePuppet.Create("Puppet_BreakIn" + i, transform, at, gateYaw, members[i].Bot ? BreakInCast.BotSkin(_castSeed) : i % 6, "", null, layer);
                 p.Actions.SetHeldItem(HeldItem.None);
-                var h = new Hider { P = p, Index = i, Stand = BreakInCast.Stand(i), Local = pl != null && pl == local, Pos = BreakInCast.Stand(i) };
+                var h = new Hider { P = p, Index = i, Stand = BreakInCast.Stand(i), Local = pl != null && pl == local, Pos = BreakInCast.Stand(i), Bot = members[i].Bot };
+                if (h.Bot) _bot = h;
                 var hh = h;
                 p.Pose = cur => HiderPose(hh, cur);
                 p.PoseWeight = 1f;
@@ -93,7 +96,7 @@ namespace HideAndSeek.Game.Cinematics
             if (MapVan.Instance != null) _van = MapVan.Instance.Rig;
             _killer = killer != null ? CinePuppet.Of(killer, transform, lurk, gateYaw + 70f, layer)
                 : CinePuppet.Create("Puppet_Killer", transform, lurk, gateYaw + 70f, 1, "", null, layer);
-            _killer.Actions.SetHeldItem(HeldItem.None);
+            _killer.Actions.SetHeldItem(HeldItem.Knife);
             _killer.Pose = KillerPose;
             _killer.PoseWeight = 1f;
             _handle = _g.MakeLooseHandle(_killer.Body.ElbowRight);
@@ -115,7 +118,7 @@ namespace HideAndSeek.Game.Cinematics
             _g.SetLamp(false);
             _g.StreetLightOverride = 1f;
             HideRealPlayers();
-            Debug.Log($"[BreakIn] start t={_t:0.00} cast={_cast.Count} killer={(killer != null ? killer.Nick : "-")} local={(_me != null ? _me.Index : -1)} seeker={_seeker}");
+            Debug.Log($"[BreakIn] start t={_t:0.00} cast={_cast.Count} bot={(_bot != null ? _bot.Index : -1)} killer={(killer != null ? killer.Nick : "-")} local={(_me != null ? _me.Index : -1)} seeker={_seeker}");
         }
 
         void LateUpdate()
@@ -205,6 +208,7 @@ namespace HideAndSeek.Game.Cinematics
             if (Current == this) Current = null;
             if (_cam != null) _cam.Release();
             if (!Done) GateForRound();
+            if (_van != null) _van.HeadPower = 1f;
             _props?.Dispose();
             ShowRealPlayers();
         }

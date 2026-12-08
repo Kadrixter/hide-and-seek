@@ -21,6 +21,33 @@ namespace HideAndSeek.Game.Net
         private static void TLog(string s) => Debug.Log("[TrackTest] " + s);
         private static string Cf(bool ok) { if (!ok) _circuitFails++; return Pf(ok); }
 
+        /// <summary>Records the mix for <paramref name="seconds"/>, following the listener that hears (the kart camera
+        /// has its own): one file per listener, path_0.wav, path_1.wav...</summary>
+        private IEnumerator KartWav(string path, float seconds)
+        {
+            var taps = new System.Collections.Generic.List<ListenerTap>();
+            AudioListener ear = null;
+            float until = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < until)
+            {
+                AudioListener now = null;
+                foreach (var l in FindObjectsByType<AudioListener>(FindObjectsInactive.Exclude)) if (l.isActiveAndEnabled) now = l;
+                if (now != null && now != ear)
+                {
+                    ear = now;
+                    var tap = ear.GetComponent<ListenerTap>();
+                    if (tap == null) tap = ear.gameObject.AddComponent<ListenerTap>();
+                    tap.StartRecording(until - Time.realtimeSinceStartup + 0.5f);
+                    taps.Add(tap);
+                    TLog($"kartwav: part {taps.Count - 1} on {ear.name} at {seconds - (until - Time.realtimeSinceStartup):0.0} s");
+                }
+                yield return null;
+            }
+            string stem = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path), System.IO.Path.GetFileNameWithoutExtension(path));
+            for (int i = 0; i < taps.Count; i++)
+                if (taps[i] != null) taps[i].SaveRecording($"{stem}_{i}.wav");
+        }
+
         private IEnumerator CircuitTest(string dir)
         {
             yield return WaitKartLobby(1);
@@ -197,6 +224,9 @@ namespace HideAndSeek.Game.Net
 
             // 6. One lap in kart 0 on the autopilot.
             var me = NetPlayer.Local;
+            // -kartwav FILE: what the driver hears (starting the engine, the first 50 s of the lap) as a WAV.
+            string kartWav = ArgOr("-kartwav", "");
+            if (kartWav.Length > 0) StartCoroutine(KartWav(kartWav, 50f));
             yield return EnterKart(me, 0, dir, null);
             var kart = LobbyKart.Get(0);
             if (kart == null || kart.View != LobbyKart.Mode.Local)

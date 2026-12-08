@@ -23,6 +23,7 @@ namespace HideAndSeek.Game.Net
         {
             if (ArgOr("-testlooks", null) is string lk) StartCoroutine(LookTest(lk));
             if (ArgOr("-testgfx", null) is string g) StartCoroutine(GfxTest(g));
+            if (ArgOr("-testgfxfx", null) is string gf) StartCoroutine(GfxFxTest(gf)); // NetSession.GfxFxTests.cs
             if (ArgOr("-testoffice", null) is string o) StartCoroutine(OfficeTest(o));
             if (ArgOr("-officewatch", null) is string w) StartCoroutine(OfficeWatch(w));
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-testzfight") >= 0) StartCoroutine(RoomZFightTest());

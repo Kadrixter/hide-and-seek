@@ -26,6 +26,7 @@ namespace HideAndSeek.Game
             public float NextRender;
             public bool Motion;
             public readonly List<Material> Mats = new();
+            public readonly List<Renderer> Screens = new(); // one per level (7.12: a feed renders only while a screen is seen)
             public readonly Vector3[] ScreenPos = new Vector3[Levels]; // monitor centre in the room of each level
             public Texture2D Osd;
             public Color32[] OsdPx;
@@ -253,7 +254,7 @@ namespace HideAndSeek.Game
             for (int i = 0; i < _slots.Length; i++)
             {
                 var s = _slots[i];
-                if (s.CamIndex < 0 || Time.time < s.NextRender) continue;
+                if (s.CamIndex < 0 || Time.time < s.NextRender || !ScreenSeen(s)) continue;
                 s.NextRender = Time.time - s.NextRender > step ? Time.time + step * i / _slots.Length : s.NextRender + step;
                 if (!any) { QualitySettings.shadows = ShadowQuality.Disable; any = true; }
                 var c = _cams[s.CamIndex];
@@ -264,6 +265,17 @@ namespace HideAndSeek.Game
                 s.Ir.enabled = false;
             }
             if (any) QualitySettings.shadows = prevShadows;
+        }
+
+        /// <summary>
+        /// 7.12 (performance): a feed is rendered only while one of its screens is drawn by some camera (it was rendered
+        /// for all six monitors whenever the viewer stood near a room, looking at them or not).
+        /// </summary>
+        private static bool ScreenSeen(Slot s)
+        {
+            if (s.Screens.Count == 0) return true;
+            foreach (var r in s.Screens) if (r != null && r.isVisible) return true;
+            return false;
         }
 
         // ---------------------------------------------------------------- sound

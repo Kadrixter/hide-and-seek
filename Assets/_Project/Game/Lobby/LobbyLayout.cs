@@ -84,6 +84,12 @@ namespace HideAndSeek.Game
         public static readonly Vector3 TrashBin = new(HalfW - 0.4f, 0f, -4.25f);
         /// <summary>Dartboard centre on the east wall; the throw line is 2.37 m in front of it.</summary>
         public static readonly Vector3 Dartboard = new(HalfW - 0.02f, 1.73f, 3.0f);
+        /// <summary>
+        /// Klocek 2.0 wardrobe (LobbyWardrobe, built at runtime): floor under the middle of the cabinet, against the
+        /// east wall north of the wall socket at z 1.8 (the cabinet spans z 2.47..3.43, its door swung open towards
+        /// the socket ends 0.2 m before it; the shelved dartboard spot); yaw -90 = its doors face west into the room.
+        /// </summary>
+        public static readonly (Vector3 pos, float yaw) Wardrobe = (new Vector3(HalfW - 0.29f, 0f, 2.95f), -90f);
 
         // ---- south wall
         public const float ExitDoorX = 5.0f;

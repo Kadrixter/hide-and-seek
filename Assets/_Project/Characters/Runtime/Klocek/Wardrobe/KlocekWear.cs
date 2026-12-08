@@ -1,0 +1,78 @@
+using UnityEngine;
+
+namespace HideAndSeek.Characters
+{
+    /// <summary>Body area a Klocek 2.0 wearable covers (one item per slot).</summary>
+    public enum WearSlot : byte { Head, Torso, Legs, Feet }
+
+    /// <summary>
+    /// Colours a wearable box can take: the first three follow the colour the player picked for the slot
+    /// (<see cref="Main"/>, a darker and a lighter shade), the rest are fixed (stripes, soles, buckles), except
+    /// <see cref="Skin"/> = the skin tone of the wearer's own palette (bare legs under shorts, feet in flip-flops).
+    /// </summary>
+    public enum WearTone : byte { Main, Dark, Light, White, Black, Gray, Yellow, Orange, Red, Silver, Gold, Brown, Skin, Denim, Green, Pink }
+
+    /// <summary>
+    /// The Klocek 2.0 wardrobe: 4 slots x 13 procedural wearables (<see cref="KlocekWearCatalog"/>) plus "nothing",
+    /// each in a colour of the player's choice. Colours come from a tiny per-character atlas (one row per slot, one
+    /// texel per <see cref="WearTone"/>), so every wearable of a character shares one material.
+    /// </summary>
+    public static class KlocekWear
+    {
+        public const int SlotCount = 4;
+        /// <summary>Wearables per slot (item ids 1..13; 0 = nothing; ids 1..8 are the first batch, kept for old saves).</summary>
+        public const int ItemsPerSlot = 13;
+        public const int AtlasWidth = 16, AtlasHeight = SlotCount;
+
+        public static readonly string[] SlotNames = { "Głowa", "Tułów", "Spodnie", "Buty" };
+
+        /// <summary>Colours offered in the wardrobe for the main colour of a wearable.</summary>
+        public static readonly Color32[] Swatches =
+        {
+            Hex(0xc0392b), Hex(0xe67e22), Hex(0xf1c40f), Hex(0x7cb342), Hex(0x2e7d32), Hex(0x00897b), Hex(0x29b6f6), Hex(0x1e5bb8),
+            Hex(0x1b2a4a), Hex(0x7b3fa0), Hex(0xe86aa6), Hex(0x6d4c33), Hex(0xd8c3a0), Hex(0xececec), Hex(0x7f8790), Hex(0x232427),
+        };
+
+        static readonly Color32[] Fixed =
+        {
+            default, default, default,
+            Hex(0xf2f2ee), Hex(0x18181a), Hex(0x6e7277), Hex(0xf4d020), Hex(0xf26b1d), Hex(0xc62828), Hex(0xc8ccd2), Hex(0xe3b23c), Hex(0x5d3f2a),
+            default, Hex(0x34548a), Hex(0x2f7d3a), Hex(0xf08cb8),
+        };
+
+        public static Color32 Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+
+        /// <summary>Atlas point of a tone in the row of a slot.</summary>
+        public static Vector2 Uv(WearSlot slot, WearTone tone) =>
+            new Vector2(((int)tone + 0.5f) / AtlasWidth, ((int)slot + 0.5f) / AtlasHeight);
+
+        /// <summary>Polish name of an item (0 = "Brak").</summary>
+        public static string ItemName(WearSlot slot, int item) => KlocekWearCatalog.Name(slot, item);
+
+        /// <summary>Colour the item comes in before the player picks one.</summary>
+        public static Color32 DefaultColor(WearSlot slot, int item) => KlocekWearCatalog.DefaultColor(slot, item);
+
+        /// <summary>Writes the atlas pixels (row = slot) for the main colours <paramref name="mains"/> and skin tone <paramref name="skin"/>.</summary>
+        public static void FillAtlas(Color32[] px, Color32[] mains, Color32 skin)
+        {
+            for (int s = 0; s < SlotCount; s++)
+            {
+                Color32 m = mains != null && s < mains.Length ? mains[s] : Swatches[14];
+                m.a = 255;
+                for (int t = 0; t < AtlasWidth; t++)
+                {
+                    Color32 c = t switch
+                    {
+                        (int)WearTone.Main => m,
+                        (int)WearTone.Dark => Color32.Lerp(m, new Color32(0, 0, 0, 255), 0.38f),
+                        (int)WearTone.Light => Color32.Lerp(m, new Color32(255, 255, 255, 255), 0.35f),
+                        (int)WearTone.Skin => skin,
+                        _ => Fixed[t],
+                    };
+                    c.a = 255;
+                    px[s * AtlasWidth + t] = c;
+                }
+            }
+        }
+    }
+}
