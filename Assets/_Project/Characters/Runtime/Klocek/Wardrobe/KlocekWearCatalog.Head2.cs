@@ -21,26 +21,26 @@ namespace HideAndSeek.Characters
             {
                 // Full-face kart helmet: glossy shell in three flush parts (chin bar, cheeks / back, dome) round an eye
                 // port with a rubber gasket, a raised dark visor on bolts, racing stripes, vents, a padded neck roll.
-                KlocekMeshBuilder.Ring SR(float y, float k = 1f, float n = 5f, float grow = 0f) =>
+                KlocekMeshBuilder.Ring SR(float y, float k = 1f, float n = 3.4f, float grow = 0f) =>
                     KlocekWearBuilder.Ring(0f, y, -0.004f, 0.262f * k + grow, 0.252f * k + grow, n);
                 b.Tex(WearTex.Plastic);
                 b.Loft(Head, WearTone.Main, 28, new[]
                 {
                     SR(1.392f, 0.78f), SR(1.386f, 0.9f), SR(1.394f, 0.955f), SR(1.43f, 0.99f), SR(1.505f), SR(1.505f), SR(1.505f, 0.78f),
                 });
-                b.Shell(Head, WearTone.Main, 40, 127f, 413f, 0.056f, new[] { SR(1.505f), SR(1.585f, 1f, 5f, 0.002f), SR(1.665f) });
+                b.Shell(Head, WearTone.Main, 32, 127f, 413f, 0.056f, new[] { SR(1.505f), SR(1.585f, 1f, 3.4f, 0.002f), SR(1.665f) });
                 var dome = new List<KlocekMeshBuilder.Ring>
                 {
-                    SR(1.665f, 0.78f), SR(1.665f), SR(1.665f), SR(1.72f), SR(1.78f, 0.975f, 4.4f), SR(1.83f, 0.9f, 3.8f),
-                    SR(1.87f, 0.76f, 3.2f), SR(1.895f, 0.55f, 2.8f), SR(1.908f, 0.3f, 2.4f), SR(1.912f, 0f),
+                    SR(1.665f, 0.78f), SR(1.665f), SR(1.665f), SR(1.72f), SR(1.78f, 0.975f, 3.2f), SR(1.83f, 0.9f, 3f),
+                    SR(1.87f, 0.76f, 2.8f), SR(1.895f, 0.55f, 2.6f), SR(1.908f, 0.3f, 2.4f), SR(1.912f, 0f),
                 };
                 b.Loft(Head, WearTone.Main, 28, dome);
                 // Rubber gasket round the eye port (4 mm proud of the shell).
                 b.Tex(WearTex.Rubber);
-                b.Shell(Head, WearTone.Black, 16, 49f, 131f, 0.05f, new[] { SR(1.494f, 1f, 5f, 0.004f), SR(1.514f, 1f, 5f, 0.004f) });
-                b.Shell(Head, WearTone.Black, 16, 49f, 131f, 0.05f, new[] { SR(1.656f, 1f, 5f, 0.004f), SR(1.676f, 1f, 5f, 0.004f) });
-                b.Shell(Head, WearTone.Black, 8, 123f, 131f, 0.052f, new[] { SR(1.505f, 1f, 5f, 0.004f), SR(1.665f, 1f, 5f, 0.004f) });
-                b.Shell(Head, WearTone.Black, 8, 49f, 57f, 0.052f, new[] { SR(1.505f, 1f, 5f, 0.004f), SR(1.665f, 1f, 5f, 0.004f) });
+                b.Shell(Head, WearTone.Black, 16, 49f, 131f, 0.05f, new[] { SR(1.494f, 1f, 3.4f, 0.004f), SR(1.514f, 1f, 3.4f, 0.004f) });
+                b.Shell(Head, WearTone.Black, 16, 49f, 131f, 0.05f, new[] { SR(1.656f, 1f, 3.4f, 0.004f), SR(1.676f, 1f, 3.4f, 0.004f) });
+                b.Shell(Head, WearTone.Black, 8, 123f, 131f, 0.052f, new[] { SR(1.51f, 1f, 3.4f, 0.004f), SR(1.66f, 1f, 3.4f, 0.004f) });
+                b.Shell(Head, WearTone.Black, 8, 49f, 57f, 0.052f, new[] { SR(1.51f, 1f, 3.4f, 0.004f), SR(1.66f, 1f, 3.4f, 0.004f) });
                 // Neck roll.
                 b.Tex(WearTex.Leather);
                 b.Loft(Head, WearTone.Black, 24, new[]
@@ -51,7 +51,7 @@ namespace HideAndSeek.Characters
                 b.Tex(WearTex.Plastic);
                 b.Shell(Head, WearTone.Black, 24, 38f, 142f, 0.018f, new[]
                 {
-                    SR(1.682f, 1f, 5f, 0.012f), SR(1.72f, 1f, 5f, 0.014f), SR(1.762f, 0.985f, 4.6f, 0.013f), SR(1.776f, 0.978f, 4.4f, 0.008f),
+                    SR(1.682f, 1f, 3.4f, 0.012f), SR(1.72f, 1f, 3.4f, 0.014f), SR(1.762f, 0.985f, 3.3f, 0.013f), SR(1.776f, 0.978f, 3.2f, 0.008f),
                 });
                 b.Tex(WearTex.Metal);
                 foreach (float a in new[] { 36f, 144f })
@@ -61,9 +61,9 @@ namespace HideAndSeek.Characters
                 }
                 // Racing stripes over the top, front to back.
                 b.Tex(WearTex.Plastic);
-                DomeStripe(b, WearTone.Accent, dome, 0f, 0.238f, -0.25f, 0.03f, 0.005f, 0.0005f, 14);
-                DomeStripe(b, WearTone.White, dome, 0.047f, 0.237f, -0.249f, 0.008f, 0.005f, 0.0005f, 14);
-                DomeStripe(b, WearTone.White, dome, -0.047f, 0.237f, -0.249f, 0.008f, 0.005f, 0.0005f, 14);
+                DomeStripe(b, WearTone.Accent, dome, 0f, 0.238f, -0.25f, 0.03f, 0.004f, -0.001f, 16);
+                DomeStripe(b, WearTone.White, dome, 0.047f, 0.237f, -0.249f, 0.008f, 0.004f, -0.001f, 16);
+                DomeStripe(b, WearTone.White, dome, -0.047f, 0.237f, -0.249f, 0.008f, 0.004f, -0.001f, 16);
                 // Vents: two scoops on the forehead, three slots in the chin bar.
                 b.Tex(WearTex.Rubber);
                 foreach (float x in new[] { -0.105f, 0.105f })
@@ -136,7 +136,7 @@ namespace HideAndSeek.Characters
                     HR(1.65f, 0.93f), HR(1.65f, 1f, 6f, -0.003f), HR(1.708f, 1f, 6f, -0.003f), HR(1.708f, 0.93f),
                 });
                 b.Tube(Head, WearTone.Black, 8, new[] { 0.0035f },
-                    new[] { V(0f, 1.7f, 0.2125f), V(0f, 1.7315f, 0.2125f), V(0f, 1.795f, 0.142f), V(0f, 1.795f, -0.142f), V(0f, 1.7315f, -0.2055f), V(0f, 1.7f, -0.2055f) },
+                    new[] { V(0f, 1.7f, 0.2115f), V(0f, 1.7305f, 0.2115f), V(0f, 1.7945f, 0.1425f), V(0f, 1.7945f, -0.1425f), V(0f, 1.7305f, -0.2045f), V(0f, 1.7f, -0.2045f) },
                     false, 1, 4.5f, 4f, Vector3.right);
                 // Battery pack and cable.
                 b.Tex(WearTex.Plastic);
@@ -192,15 +192,15 @@ namespace HideAndSeek.Characters
                 // ear cups with leather cushions and accent rings, a boom microphone at the wearer's left.
                 const float cy = 1.56f, a = 0.243f, hb = 0.25f, n = 5f;
                 var band = new List<Vector3>();
-                for (int i = 0; i <= 26; i++)
+                for (int i = 0; i <= 22; i++)
                 {
-                    float ang = Mathf.Lerp(9f, 171f, i / 26f) * Mathf.Deg2Rad;
+                    float ang = Mathf.Lerp(9f, 171f, i / 22f) * Mathf.Deg2Rad;
                     float c = Mathf.Cos(ang), s = Mathf.Sin(ang);
                     float r = 1f / Mathf.Pow(Mathf.Pow(Mathf.Abs(c) / a, n) + Mathf.Pow(Mathf.Abs(s) / hb, n), 1f / n);
                     band.Add(V(r * c, cy + r * s, -0.005f));
                 }
                 b.Tex(WearTex.Plastic);
-                b.Tube(Head, WearTone.Main, 8, new[] { 0.007f }, band.ToArray(), false, 2, 2.6f, 4f, Vector3.forward);
+                b.Tube(Head, WearTone.Main, 8, new[] { 0.009f }, band.ToArray(), false, 2, 2.4f, 4f, Vector3.forward);
                 b.Tex(WearTex.Leather);
                 b.Tube(Head, WearTone.Dark, 8, new[] { 0.0075f }, new[] { V(-0.125f, 1.7975f, -0.005f), V(0f, 1.7985f, -0.005f), V(0.125f, 1.7975f, -0.005f) }, false, 2, 2.3f, 4f, Vector3.forward);
                 b.Tex(WearTex.Metal);

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace HideAndSeek.Characters.Editor
 {
     /// <summary>
-    /// Z-fighting check for the Klocek 2.0 body and its 52 wearables (menu "Tools/Klocek/Sprawdz Z-fighting", or
+    /// Z-fighting check for the Klocek 2.0 body and the boxes of its wearables (smooth shapes: KlocekZFightMeshCheck) (menu "Tools/Klocek/Sprawdz Z-fighting", or
     /// -executeMethod HideAndSeek.Characters.Editor.KlocekZFightCheck.Run -zfout FILE). Two boxes z-fight when a face of
     /// one lies (nearly) in the plane of a face of the other, looking the same way, and their flat parts overlap. The
     /// check lists every such pair closer than <see cref="Eps"/> for: the body alone, each item with the body, and each
@@ -115,7 +115,7 @@ namespace HideAndSeek.Characters.Editor
             int bodyHits = seen.Count;
             sb.AppendLine("== item vs body and itself ==");
             for (int s = 0; s < KlocekWear.SlotCount; s++)
-                for (int i = 1; i <= KlocekWear.ItemsPerSlot; i++)
+                for (int i = 1; i <= KlocekWearCatalog.Count((WearSlot)s); i++)
                 {
                     var it = Of((WearSlot)s, i);
                     Compare(it, body, false, $"{(WearSlot)s}{i}/body", sb, seen, body);
@@ -124,8 +124,8 @@ namespace HideAndSeek.Characters.Editor
             sb.AppendLine("== item vs item (two slots) ==");
             for (int s1 = 0; s1 < KlocekWear.SlotCount; s1++)
                 for (int s2 = s1 + 1; s2 < KlocekWear.SlotCount; s2++)
-                    for (int i = 1; i <= KlocekWear.ItemsPerSlot; i++)
-                        for (int j = 1; j <= KlocekWear.ItemsPerSlot; j++)
+                    for (int i = 1; i <= KlocekWearCatalog.Count((WearSlot)s1); i++)
+                        for (int j = 1; j <= KlocekWearCatalog.Count((WearSlot)s2); j++)
                             Compare(Of((WearSlot)s1, i), Of((WearSlot)s2, j), false, $"{(WearSlot)s1}{i}+{(WearSlot)s2}{j}", sb, seen, body);
             sb.AppendLine($"TOTAL pairs closer than {Eps * 1000f:0.0} mm: {seen.Count} (body vs body: {bodyHits})");
 

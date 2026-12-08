@@ -83,6 +83,7 @@ namespace HideAndSeek.Characters.Editor
                 AddLight("Fill", new Vector3(18f, 110f, 0f), 0.35f, new Color(0.82f, 0.9f, 1f), false);
                 AddLight("Rim", new Vector3(25f, 20f, 0f), 0.4f, Color.white, false);
                 var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                floorObject = floor;
                 floor.transform.position = new Vector3(0f, -0.051f, 0f);
                 floor.transform.localScale = new Vector3(8f, 0.1f, 8f);
                 floor.GetComponent<Renderer>().sharedMaterial = new Material(Shader.Find("Standard")) { color = new Color(0.62f, 0.66f, 0.72f) };
@@ -275,6 +276,8 @@ namespace HideAndSeek.Characters.Editor
 
         // ------------------------------------------------------------------ rendering
 
+        static GameObject floorObject;
+
         static void RenderBoard(Camera cam, string dir, string name, byte[] look, Color32? color, int size, WearSlot slot, bool whole, StringBuilder stats)
         {
             var rig = BuildRig(look, color, out int tris, out int renderers, out Material wearMat, out Texture2D atlas);
@@ -314,6 +317,7 @@ namespace HideAndSeek.Characters.Editor
                 cam.transform.position = centre + dirTo * dist;
                 Vector3 hor = new Vector3(Mathf.Sin(ya), 0f, Mathf.Cos(ya));
                 cam.transform.rotation = Quaternion.LookRotation(-dirTo, Mathf.Abs(views[v].pitch) > 60f ? -hor * Mathf.Sign(views[v].pitch) : Vector3.up);
+                if (floorObject != null) floorObject.SetActive(cam.transform.position.y > 0.05f); // seen from below: no floor in the way
                 var tex = Render(cam, size, size);
                 board.SetPixels((v % cols) * size, (rows - 1 - v / cols) * size, size, size, tex.GetPixels());
                 UnityEngine.Object.DestroyImmediate(tex);

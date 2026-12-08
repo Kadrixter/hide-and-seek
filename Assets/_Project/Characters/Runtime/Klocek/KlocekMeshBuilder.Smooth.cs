@@ -74,9 +74,11 @@ namespace HideAndSeek.Characters
             rx = Mathf.Max(rx, 1e-5f);
             rz = Mathf.Max(rz, 1e-5f);
             float n = Mathf.Max(r.N, 0.5f);
-            float d = Mathf.Pow(Mathf.Pow(Mathf.Abs(c) / rx, n) + Mathf.Pow(Mathf.Abs(s) / rz, n), 1f / n);
+            // The angle is measured in the ring's own proportions (a flat strap keeps its corners instead of
+            // collapsing into a diamond): unit superellipse first, then stretched to the radii.
+            float d = Mathf.Pow(Mathf.Pow(Mathf.Abs(c), n) + Mathf.Pow(Mathf.Abs(s), n), 1f / n);
             float rad = d > 1e-9f ? 1f / d : 0f;
-            return r.C + r.Rot * new Vector3(rad * c, 0f, rad * s);
+            return r.C + r.Rot * new Vector3(rad * c * rx, 0f, rad * s * rz);
         }
 
         /// <summary>Vertex <paramref name="j"/> of <paramref name="seg"/> of a ring (full outline, or the band of a wall).</summary>
