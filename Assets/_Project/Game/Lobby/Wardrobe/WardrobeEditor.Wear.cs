@@ -6,14 +6,21 @@ using UnityEngine.UI;
 namespace HideAndSeek.Game
 {
     /// <summary>
-    /// Wardrobe editor, the Głowa / Tułów / Spodnie / Buty pages: "Brak" + the 13 wearables of the slot as 3D tiles (WardrobeEditor.Tiles.cs), the
-    /// colour of the chosen one from 16 swatches. Every click shows at once on the character.
+    /// Wardrobe editor, the Głowa / Tułów / Spodnie / Buty pages: "Brak" + up to 21 wearables of the slot as 3D tiles
+    /// (6 x 4, WardrobeEditor.Tiles.cs), then the colour of the chosen one: a big square with the current colour (click =
+    /// the palette popup, WardrobeEditor.Palette.cs) and a row of the last used colours. Every click shows at once on
+    /// the character.
     /// </summary>
     public partial class WardrobeEditor
     {
-        private Text _wearTitle, _wearInfo;
-        private readonly CardParts[] _swatchCards = new CardParts[16];
-        private Text _colorLabel;
+        public const int TileCols = 6;
+        private const float TileW = 102f, TileH = 134f, TileGap = 9.6f, TilesY = 166f;
+
+        private Text _wearTitle, _wearInfo, _colorLabel, _colorHex, _colorOpen;
+        private CardParts _colorCard;
+        private Image _colorChip;
+        private readonly CardParts[] _recentCards = new CardParts[RecentMax];
+        private readonly Image[] _recentChips = new Image[RecentMax];
 
         private WearSlot CurrentSlot => _tab switch
         {
@@ -25,19 +32,33 @@ namespace HideAndSeek.Game
 
         private void BuildWearPage(RectTransform page)
         {
-            _wearTitle = Label(page, "", 30, 118, 660, 44, 30, UiKit.Text, TextAnchor.MiddleLeft, true);
-            BuildTiles(page, 30f, 170f, 5, 124f, 146f, 10f);
-            _colorLabel = Label(page, "KOLOR", 30, 640, 660, 40, 24, UiKit.TextDim, TextAnchor.MiddleLeft, true);
-            for (int i = 0; i < _swatchCards.Length; i++)
+            EnsureRecent();
+            _wearTitle = Label(page, "", 30, 112, 660, 44, 30, UiKit.Text, TextAnchor.MiddleLeft, true);
+            BuildTiles(page, 30f, TilesY, TileCols, TileW, TileH, TileGap);
+
+            // Colour: the big square (opens the palette) + the last used colours.
+            float y = TilesY + 4 * TileH + 3 * TileGap + 16f;
+            _colorLabel = Label(page, "KOLOR", 30, y, 300, 30, 20, UiKit.TextDim, TextAnchor.MiddleLeft, true);
+            Label(page, "OSTATNIO UŻYTE", 152, y, 400, 30, 20, UiKit.TextDim, TextAnchor.MiddleLeft, true);
+            _colorCard = Card(page, null, 30, y + 36, 106, 106, OpenPalette);
+            _colorChip = UiKit.Image("Chip", _colorCard.Bg.transform, Color.gray);
+            _colorChip.rectTransform.Stretch(9f);
+            _colorChip.raycastTarget = false;
+            var open = _colorOpen = UiKit.Label("Open", _colorCard.Bg.transform, "PALETA", 14, TextAnchor.LowerCenter, Color.white, FontStyle.Normal);
+            open.font = UiFonts.Bold;
+            open.AddDrop(1.5f, 0.9f);
+            open.raycastTarget = false;
+            open.rectTransform.Stretch(13f);
+            for (int i = 0; i < RecentMax; i++)
             {
-                int sw = i;
-                float x = 30 + (i % 8) * 82, y = 684 + (i / 8) * 82;
-                _swatchCards[i] = Card(page, null, x, y, 74, 74, () => PickColor(sw));
-                var chip = UiKit.Image("Chip", _swatchCards[i].Bg.transform, KlocekWear.Swatches[i]);
-                chip.rectTransform.Stretch(8f);
-                chip.raycastTarget = false;
+                int k = i;
+                _recentCards[i] = Card(page, null, 152 + i * 66, y + 36, 58, 58, () => PickRecent(k));
+                _recentChips[i] = UiKit.Image("Chip", _recentCards[i].Bg.transform, Color.gray);
+                _recentChips[i].rectTransform.Stretch(6f);
+                _recentChips[i].raycastTarget = false;
             }
-            _wearInfo = Label(page, "", 30, 858, 660, 100, 20, UiKit.TextDim, TextAnchor.UpperLeft);
+            _colorHex = Label(page, "", 152, y + 100, 540, 42, 18, UiKit.TextDim, TextAnchor.MiddleLeft);
+            _wearInfo = Label(page, "", 30, y + 154, 660, 60, 18, UiKit.TextDim, TextAnchor.UpperLeft);
         }
 
         private void ShowWearSlot()
@@ -61,13 +82,21 @@ namespace HideAndSeek.Game
             _wearTitle.text = KlocekWear.SlotNames[(int)slot].ToUpperInvariant() + ":  " + KlocekWear.ItemName(slot, item);
             for (int i = 0; i < _tiles.Length; i++) if (_tiles[i] != null) Highlight(_tiles[i].Card, i == item);
             Color32 c = _work.Colors[(int)slot];
+            c.a = 255;
             bool any = item > 0;
-            _colorLabel.text = any ? "KOLOR" : "KOLOR (najpierw wybierz rzecz)";
-            for (int i = 0; i < _swatchCards.Length; i++)
+            _colorCard.Button.interactable = any;
+            _colorOpen.enabled = any;
+            _wearTitle.enabled = !_palOpen; // the palette window covers it (no text showing through its edge)
+            _colorChip.color = any ? (Color)c : new Color(1f, 1f, 1f, 0.08f);
+            _colorHex.text = any ? "#" + ColorUtility.ToHtmlStringRGB(c) + "    kliknij kwadrat - cała paleta" : "Najpierw wybierz rzecz, potem kolor.";
+            for (int i = 0; i < RecentMax; i++)
             {
-                Color32 s = KlocekWear.Swatches[i];
-                Highlight(_swatchCards[i], any && s.r == c.r && s.g == c.g && s.b == c.b);
-                _swatchCards[i].Button.interactable = any;
+                bool has = i < _recent.Count;
+                _recentCards[i].Bg.gameObject.SetActive(has);
+                if (!has) continue;
+                _recentChips[i].color = (Color)_recent[i];
+                _recentCards[i].Button.interactable = any;
+                Highlight(_recentCards[i], any && Same(_recent[i], c));
             }
         }
 
@@ -86,13 +115,26 @@ namespace HideAndSeek.Game
         /// <summary>Colour swatch <paramref name="swatch"/> for the current slot (also tests).</summary>
         public void PickColor(int swatch) => PickColor(CurrentSlot, KlocekWear.Swatches[Mathf.Clamp(swatch, 0, KlocekWear.Swatches.Length - 1)]);
 
-        public void PickColor(WearSlot slot, Color32 color)
+        /// <summary>Any colour for a slot (one undo step; nothing when the slot is empty).</summary>
+        public void PickColor(WearSlot slot, Color32 color) => SetWearColor(slot, color, true);
+
+        /// <summary>Sets the colour of a slot (true = it changed); <paramref name="undoStep"/> = false while a palette drag goes on.</summary>
+        private bool SetWearColor(WearSlot slot, Color32 color, bool undoStep)
         {
-            if (_work == null || _work.Items[(int)slot] == 0) return;
-            PushUndo();
+            if (_work == null || _work.Items[(int)slot] == 0) return false;
             color.a = 255;
+            if (Same(_work.Colors[(int)slot], color)) return false;
+            if (undoStep) PushUndo();
             _work.Colors[(int)slot] = color;
             LookChanged();
+            return true;
+        }
+
+        /// <summary>A colour from the "ostatnio użyte" row (also tests).</summary>
+        public void PickRecent(int i)
+        {
+            if (i < 0 || i >= _recent.Count) return;
+            PickColor(CurrentSlot, _recent[i]);
         }
     }
 }

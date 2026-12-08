@@ -13,9 +13,49 @@ namespace HideAndSeek.Game.Net
     /// </summary>
     public partial class NetSession
     {
+        /// <summary>-szafafake21: the tile grid with Brak + 21 (and Brak + 9) tiles, repeating the real wearables.</summary>
+        private IEnumerator WardrobeFakeTiles(string dir, WardrobeEditor ed)
+        {
+            if (!WardrobeEditor.FakeAllowed)
+            {
+                Debug.Log($"[{_wrTag}] no -szafafake21: the 22-tile layout is not shot");
+                yield break;
+            }
+            ed.TestPointer = new Vector2(-10f, -10f);
+            foreach (var tab in new[] { WardrobeEditor.Tab.Torso, WardrobeEditor.Tab.Feet })
+            {
+                ed.SetTab(tab);
+                ed.TestFakeItems(KlocekWear.ItemsPerSlot);
+                ed.PickItem(2);
+                yield return new WaitForSeconds(1.2f);
+                WrCheck(ed.VisibleTiles == KlocekWear.ItemsPerSlot + 1, $"fake catalogue: {ed.VisibleTiles} tiles shown");
+                Shot(dir, "kafelki22_" + (tab == WardrobeEditor.Tab.Torso ? "tulow" : "buty"));
+                yield return null;
+                yield return null;
+            }
+            // Hover over the last tile (bottom right): it must not leave the panel.
+            ed.TestPointer = ed.TileCenter(KlocekWear.ItemsPerSlot);
+            yield return new WaitForSeconds(0.5f);
+            Shot(dir, "kafelki22_hover_ostatni");
+            yield return null;
+            yield return null;
+            ed.TestPointer = new Vector2(-10f, -10f);
+            ed.SetTab(WardrobeEditor.Tab.Legs);
+            ed.TestFakeItems(9);
+            ed.PickItem(1);
+            yield return new WaitForSeconds(1.2f);
+            WrCheck(ed.VisibleTiles == 10, $"fake 9 wearables: {ed.VisibleTiles} tiles shown");
+            Shot(dir, "kafelki10_spodnie");
+            yield return null;
+            yield return null;
+            ed.TestFakeItems(-1);
+            yield return new WaitForSeconds(0.5f);
+        }
+
         private IEnumerator WardrobeTiles(string dir, WardrobeEditor ed)
         {
             string[] names = { "", "glowa", "tulow", "spodnie", "buty" };
+            ed.TestFakeItems(-1); // the real catalogue first (-szafafake21 shows 21 per slot from the start)
             ed.TestPointer = new Vector2(-10f, -10f);
             foreach (var tab in new[] { WardrobeEditor.Tab.Head, WardrobeEditor.Tab.Torso, WardrobeEditor.Tab.Legs, WardrobeEditor.Tab.Feet })
             {
@@ -27,6 +67,7 @@ namespace HideAndSeek.Game.Net
                 yield return null;
             }
             WrCheck(ed.TileCount == KlocekWear.ItemsPerSlot + 1, $"{ed.TileCount} tiles per slot (Brak + {KlocekWear.ItemsPerSlot})");
+            yield return WardrobeFakeTiles(dir, ed);
 
             // Nothing re-renders at rest.
             ed.SetTab(WardrobeEditor.Tab.Torso);
@@ -83,14 +124,14 @@ namespace HideAndSeek.Game.Net
             Shot(dir, "kafelki_po_hover");
             yield return null;
 
-            // A colour change re-renders the slot's thumbnails (once).
+            // Tiles keep their own colours: a colour change re-renders nothing (a palette drag stays cheap).
             ed.PickItem(1);
             yield return new WaitForSeconds(0.3f);
             r0 = ed.ThumbRenders;
             ed.PickColor(3);
             yield return new WaitForSeconds(0.3f);
             int n = ed.ThumbRenders - r0;
-            WrCheck(n == KlocekWear.ItemsPerSlot, $"colour change re-rendered the slot once ({n} renders)");
+            WrCheck(n == 0, $"colour change re-rendered no tiles ({n} renders)");
             Shot(dir, "kafelki_kolor");
             yield return null;
 
@@ -105,7 +146,7 @@ namespace HideAndSeek.Game.Net
             {
                 ed.SetTab(tab);
                 yield return new WaitForSeconds(0.4f);
-                for (int i = 1; i < ed.TileCount; i++)
+                for (int i = 1; i < ed.VisibleTiles; i++)
                 {
                     Vector2 from = ed.TileCenter(i - 1), to = ed.TileCenter(i);
                     for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.45f)

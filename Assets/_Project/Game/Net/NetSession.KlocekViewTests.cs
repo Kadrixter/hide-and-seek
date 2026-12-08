@@ -66,7 +66,7 @@ namespace HideAndSeek.Game.Net
                 yield return new WaitForSeconds(0.6f);
                 WearShot(dir, $"strony/stroj_{k}_{names[k]}", c + f * 4.6f + Vector3.up * 1.2f, c + Vector3.up * 0.95f, 34f, 640);
             }
-            ed.Save();
+            ed.Exit();
             yield return new WaitForSeconds(1.5f);
             WrCheck(!WardrobeEditor.IsOpen, "editor closed");
 
