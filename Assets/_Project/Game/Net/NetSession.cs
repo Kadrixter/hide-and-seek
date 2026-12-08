@@ -368,6 +368,7 @@ namespace HideAndSeek.Game.Net
         {
             SteamService.Tick();
             UpdateDiscord();
+            StatsReporter.Tick(this);
             if (Manager != null && Manager.IsServer && UsingSteam && Time.unscaledTime >= _nextLobbySync)
             {
                 _nextLobbySync = Time.unscaledTime + 1f;
@@ -384,6 +385,8 @@ namespace HideAndSeek.Game.Net
 
         public string ServerName { get; private set; } = "Serwer";
         private ushort _port = GamePort;
+        /// <summary>Game port (stats / room id).</summary>
+        public ushort Port => _port;
         private bool _noDiscovery;
 
         private UnityTransport Transport => GetComponent<UnityTransport>();
@@ -1371,6 +1374,7 @@ namespace HideAndSeek.Game.Net
             _quitting = true;
             LanDiscovery.StopResponder();
             LanDiscovery.StopSearch();
+            StatsReporter.Quit(this);
             SteamService.Shutdown();
             DiscordPresence.Stop();
         }

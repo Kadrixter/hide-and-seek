@@ -140,9 +140,13 @@ namespace HideAndSeek.Game.UI
             });
         }
 
-        private static string SteamStatusText() => SteamService.Ready
+        private static string SteamStatusText() => (SteamService.Ready
             ? $"<color=#6dff7a>Steam:</color> {SteamService.PersonaName}  (zaproszenia od znajomych działają)"
-            : $"<color=#ff8a7a>Steam niedostępny</color> ({SteamService.Error}) - działa tylko LAN / UDP";
+            : $"<color=#ff8a7a>Steam niedostępny</color> ({SteamService.Error}) - działa tylko LAN / UDP") + StatsStatusText();
+
+        private static string StatsStatusText() => !StatsReporter.Enabled ? ""
+            : StatsReporter.Connected ? "   |   <color=#6dff7a>połączono z serwerem</color>"
+            : "   |   <color=#ffcf6b>łączenie z serwerem...</color>";
 
         private void HostSteam()
         {
