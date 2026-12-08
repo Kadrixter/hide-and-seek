@@ -67,7 +67,7 @@ namespace HideAndSeek.Characters
             UpperSleeves(b, WearTone.Main, 0.995f, 0.09f, 0f, 8);
             LowerSleeves(b, WearTone.Main, 0.8f, 0.086f, 0f, 8);
             Band(b, LowerArm, WearTone.Main, 8, ArmX, 0f, 0.762f, 0.812f, 0.091f, 0.091f, 4f, 0.027f, true);
-            BandOn(b, WearTone.Main, t, 0.655f, 0.71f, 0.003f, 20);
+            BandOn(b, WearTone.Main, t, 0.655f, 0.71f, 0.003f, 16);
             // Pointed chest flaps (finer weave) with copper buttons.
             // Pointed chest flaps and the placket, worn lighter at the edges.
             b.Tex(WearTex.Denim, null, 0.6f);
@@ -94,11 +94,11 @@ namespace HideAndSeek.Characters
             for (int i = 0; i < 4; i++)
             {
                 float y = 0.78f + i * 0.135f;
-                RimButton(b, WearTone.Rust, 0f, y, Fz(t, 0f, y) + 0.003f, 0.011f, 1f, 6);
+                RimButton(b, WearTone.Rust, 0f, y, Fz(t, 0f, y) + 0.003f, 0.011f, 1f, 5);
             }
             for (int s = -1; s <= 1; s += 2) b.Ball(Body, WearTone.Rust, s * 0.1f, 1.14f, Fz(t, s * 0.1f, 1.14f) + 0.0105f, 0.009f, 0.009f, 0.004f, 6, 2);
             // Cuff buttons and slits, waistband tabs.
-            b.Ball(LowerArm, WearTone.Rust, ArmX + 0.093f, 0.787f, -0.035f, 0.004f, 0.009f, 0.009f, 6, 2, 2f, true);
+            b.Ball(LowerArm, WearTone.Rust, ArmX + 0.093f, 0.787f, -0.035f, 0.004f, 0.009f, 0.009f, 4, 2, 2f, true);
             b.Tex(WearTex.Denim, null, 0.6f);
             b.Pair(LowerArm, ArmX + 0.0845f, 0.84f, -0.05f, 0.004f, 0.055f, 0.005f, 0.0012f, WearTone.Deep);
             float sx = Surf(t, TV(0f, 0.683f, -0.07f), Vector3.right).x + 0.003f;
@@ -108,14 +108,17 @@ namespace HideAndSeek.Characters
             b.Box(Body, -0.151f, 1.16f, Fz(t, -0.14f, 1.16f) + 0.001f, 0.014f, 0.02f, 0.006f, 0.002f, WearTone.Red);
             b.Tex(WearTex.Leather, null, 0.5f);
             Patch(b, WearTone.Brown, t, 0.1f, 0.745f, 0.065f, 0.035f, 0.004f, 0.012f, 0.004f, -1f);
-            // Sherpa collar: a thick fleece band round the back of the neck, lying on the yoke, down to points on the chest.
+            // Sherpa collar: one fleece band from the nape round the sides of the neck to two wide pointed lapels on the
+            // yoke beside the placket, each lapel on a darker denim rim that outlines it.
+            b.Tex(WearTex.Denim, null, 0.6f);
+            Line(b, WearTone.Deep, t, new[] { XY(0.093f, 1.312f), XY(0.1f, 1.255f), XY(0.118f, 1.186f) }, new[] { 0.051f, 0.042f, 0.008f }, 0.004f, 1f, 0.001f, true);
             b.Tex(WearTex.Fur, null, 0.5f);
             var p = new[]
             {
-                TopPoint(t, 0f, -0.136f), TopPoint(t, 0.1f, -0.124f), TopPoint(t, 0.155f, -0.06f), TopPoint(t, 0.158f, 0.03f),
-                TV(0.135f, 1.29f, Fz(t, 0.135f, 1.29f)), TV(0.1f, 1.205f, Fz(t, 0.1f, 1.205f)),
+                TopPoint(t, 0f, -0.136f), TopPoint(t, 0.125f, -0.105f), TopPoint(t, 0.15f, 0.02f),
+                TV(0.093f, 1.312f, Fz(t, 0.093f, 1.312f)), TV(0.1f, 1.255f, Fz(t, 0.1f, 1.255f)), TV(0.115f, 1.193f, Fz(t, 0.115f, 1.193f)),
             };
-            BandOver(b, WearTone.Cream, t, p, new[] { 0.03f, 0.029f, 0.027f, 0.025f, 0.024f, 0.017f }, 0.006f, 0.002f, true);
+            BandOver(b, WearTone.Cream, t, p, new[] { 0.03f, 0.029f, 0.028f, 0.045f, 0.036f, 0.005f }, 0.009f, 0.003f, true);
         }
 
         /// <summary>Argyle V-neck jumper: knit diamonds, a ribbed V framing bare skin, rib hem and cuffs.</summary>
