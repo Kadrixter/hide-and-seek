@@ -11,7 +11,8 @@ namespace HideAndSeek.Game.Net
     /// wardrobe, enters (server switches him to Klocek 2.0), the client is told "zajęta", every editor tab is shot,
     /// a face is drawn on all four layers through the editor's tools, the 3D tiles and their hover are checked
     /// (NetSession.WardrobeTests.Tiles.cs), all 52 wearables are put on and photographed
-    /// (DIR/wear/), colours are picked, the look is saved (test file in DIR, never the player's) and published;
+    /// (DIR/wear/), the colour palette is used (NetSession.WardrobeTests.Palette.cs), the look saves itself (test file
+    /// in DIR, never the player's) and goes to everybody without any button, Esc right after a change loses nothing;
     /// blinking and the mouth (forced talk signal) are counted, the idle fidgets after leaving too. A short video of
     /// the editor goes to DIR/video/ as JPG frames. Client (NetSession.WardrobeTests.Client.cs): sees the host's look
     /// arrive, his face blink / talk, then uses the wardrobe himself. Logs [WardrobeTest] PASS / FAIL and a last
@@ -102,7 +103,7 @@ namespace HideAndSeek.Game.Net
                 if (tab == WardrobeEditor.Tab.Face) continue;
                 ed.SetTab(tab);
                 yield return new WaitForSeconds(1.0f);
-                for (int i = 1; i <= KlocekWear.ItemsPerSlot; i += 3)
+                for (int i = 1; i <= KlocekWear.ItemCount((WearSlot)((int)tab - 1)); i += 3)
                 {
                     ed.PickItem(i);
                     yield return new WaitForSeconds(0.45f);
@@ -123,11 +124,13 @@ namespace HideAndSeek.Game.Net
             yield return WardrobeMenuShots(dir, ed);
             _wrRec = false;
             yield return WardrobeTiles(dir, ed);
+            yield return WardrobePalette(dir, ed, me);
 
             yield return WardrobeAllWear(dir, ed, me);
             yield return WardrobeFaceStates(dir, me);
 
-            // Final look: hard hat, hi-vis vest, work trousers, rubber boots (+ colours), then save.
+            // Final look: hard hat, hi-vis vest, work trousers, rubber boots (+ colours): saved by itself, no button.
+            WrCheck(ed.SaveCount > 0, $"autosaved while editing ({ed.SaveCount} saves so far)");
             ed.PickItem(WearSlot.Head, 8);
             ed.PickItem(WearSlot.Torso, 2);
             ed.PickItem(WearSlot.Legs, 6);
@@ -135,16 +138,26 @@ namespace HideAndSeek.Game.Net
             ed.PickColor(WearSlot.Feet, KlocekWear.Swatches[0]);
             ed.PickColor(WearSlot.Legs, KlocekWear.Swatches[8]);
             var expect = ed.Working.Clone();
-            yield return new WaitForSeconds(0.5f);
-            ed.Save();
+            WrCheck(ed.Dirty, "a change is waiting to be saved");
+            yield return new WaitForSeconds(WardrobeEditor.SaveDelay + 0.25f);
+            var auto = KlocekLookStore.Load();
+            WrCheck(!ed.Dirty && auto != null && auto.SameAs(expect), $"saved by itself within {WardrobeEditor.SaveDelay + 0.25f:0.00} s ({(auto != null ? auto.ToString() : "no file")})");
+            WrCheck(me.Look != null && me.Look.SameAs(expect), "published by itself (others get it while he edits)");
+            Shot(dir, "autozapis_zapisano");
+            yield return null;
+            // A last change and Esc at once: the close flushes it.
+            ed.PickColor(WearSlot.Torso, KlocekWear.Swatches[6]);
+            expect = ed.Working.Clone();
+            WardrobeEditor.EscPressed();
             yield return null;
             me.Motor.SetLook(w.StandYaw, 0f); // face the room (the client photographs him from there)
             yield return new WaitForSeconds(1.5f);
-            WrCheck(!WardrobeEditor.IsOpen, "editor closed after Zapisz");
+            WrCheck(!WardrobeEditor.IsOpen, "editor closed with Esc");
             WrCheck(mm.WardrobeUser.Value == MatchManager.NoWardrobeUser, "wardrobe free again");
             var saved = KlocekLookStore.Load();
-            WrCheck(saved != null && saved.SameAs(expect), $"saved file = edited look ({(saved != null ? saved.ToString() : "none")})");
-            WrCheck(me.Look != null && me.Look.SameAs(expect), "published look = edited look");
+            WrCheck(saved != null && saved.SameAs(expect), $"Esc right after a change: saved file = edited look ({(saved != null ? saved.ToString() : "none")})");
+            WrCheck(me.Look != null && me.Look.SameAs(expect), "Esc right after a change: published look = edited look");
+            WrCheck(me.Dresser != null && me.Look != null, "own body back on the published look");
             WrCheck(expect.Serialize().Length < 2000, $"look size {expect.Serialize().Length} B (< 2000)");
 
             // Blinking and talking on the own body.

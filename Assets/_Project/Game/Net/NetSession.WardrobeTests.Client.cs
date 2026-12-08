@@ -9,7 +9,7 @@ namespace HideAndSeek.Game.Net
     /// <summary>
     /// -testszafa, the client side and the shared helpers: "zajęta" while the host edits, the host's look arriving
     /// and showing (wearables, drawn face, blinking, mouth on a forced talk signal), then the client's own turn in
-    /// the wardrobe (switch to Klocek 2.0, editor, Anuluj). Plus the photo booth for the 32 wearables
+    /// the wardrobe (switch to Klocek 2.0, editor, a change, Esc: saved by itself). Plus the photo booth for the 32 wearables
     /// (DIR/wear/&lt;slot&gt;_&lt;item&gt;.png), the face states and the JPG frame recorder of the editor video.
     /// </summary>
     public partial class NetSession
@@ -52,6 +52,18 @@ namespace HideAndSeek.Game.Net
             CamShot(dir, "klient_widzi_edycje", hp + fwd * 2.4f + Vector3.up * 1.5f + Quaternion.Euler(0f, 90f, 0f) * fwd * 1.0f, hp + Vector3.up * 1.0f);
             yield return new WaitForSeconds(6f);
             CamShot(dir, "klient_widzi_edycje2", hp + fwd * 2.4f + Vector3.up * 1.5f - Quaternion.Euler(0f, 90f, 0f) * fwd * 1.0f, hp + Vector3.up * 0.8f);
+            // Autosave: the host's changes arrive while he is still in the editor (nobody clicked any Zapisz).
+            t0 = Time.time;
+            while (host.Look == null && mm.WardrobeUser.Value == host.OwnerClientId && Time.time - t0 < 60f) yield return null;
+            bool live = host.Look != null && mm.WardrobeUser.Value == host.OwnerClientId;
+            WrCheck(live, $"host look arrives while he still edits ({(host.Look != null ? host.Look.ToString() : "none")})");
+            if (live)
+            {
+                string first = System.Convert.ToBase64String(host.Look.Serialize());
+                t0 = Time.time;
+                while (System.Convert.ToBase64String(host.Look.Serialize()) == first && mm.WardrobeUser.Value == host.OwnerClientId && Time.time - t0 < 60f) yield return null;
+                WrCheck(System.Convert.ToBase64String(host.Look.Serialize()) != first, $"and keeps updating live ({host.Look})");
+            }
 
             // 2. The host saves: his look arrives here.
             t0 = Time.time;
@@ -59,7 +71,9 @@ namespace HideAndSeek.Game.Net
             var look = host.Look;
             WrCheck(look != null, $"host look received ({(look != null ? look.ToString() : "none")})");
             if (look != null)
-                WrCheck(look.Items[0] == 8 && look.Items[1] == 2 && look.Items[2] == 6 && look.Items[3] == 3 && look.HasFace, "host look = pachołek, kamizelka, robocze, kalosze, drawn face");
+                WrCheck(look.Items[0] == Mathf.Min(8, KlocekWear.ItemCount(WearSlot.Head)) && look.Items[1] == 2 && look.Items[2] == 6 && look.Items[3] == 3 && look.HasFace
+                    && look.Colors[1].r == KlocekWear.Swatches[6].r && look.Colors[1].b == KlocekWear.Swatches[6].b,
+                    $"host look = pachołek (if hats exist), kamizelka (Esc colour), robocze, kalosze, drawn face ({look})");
             yield return new WaitForSeconds(1.5f);
             var hd = host.Dresser;
             WrCheck(hd != null && hd.WearRendererCount > 0 && hd.FaceShown, $"host wears it here ({(hd != null ? hd.WearRendererCount : 0)} wear parts, face {(hd != null && hd.FaceShown)})");
@@ -100,15 +114,19 @@ namespace HideAndSeek.Game.Net
             yield return new WaitForSeconds(0.6f);
             WrCheck(me.ModelVar.Value == CharacterModels.Klocek, $"client switched to Klocek (was {modelBefore})");
             var ed = WardrobeEditor.Instance;
-            ed.SetTab(WardrobeEditor.Tab.Head);
+            ed.SetTab(WardrobeEditor.Tab.Torso);
             ed.PickItem(5);
             yield return new WaitForSeconds(1.8f);
             Shot(dir, "klient_menu");
-            yield return new WaitForSeconds(8f);
-            ed.Cancel();
+            yield return new WaitForSeconds(6f);
+            ed.PickColor(WearSlot.Torso, new Color32(30, 160, 90, 255));
+            var expect = ed.Working.Clone();
+            WardrobeEditor.EscPressed();
             yield return new WaitForSeconds(1.5f);
-            WrCheck(!WardrobeEditor.IsOpen && mm.WardrobeUser.Value == MatchManager.NoWardrobeUser, "client left with Anuluj");
-            WrCheck(me.Look == null && !File.Exists(KlocekLookStore.FilePath), "Anuluj kept nothing (no look, no file)");
+            WrCheck(!WardrobeEditor.IsOpen && mm.WardrobeUser.Value == MatchManager.NoWardrobeUser, "client left with Esc");
+            var saved = KlocekLookStore.Load();
+            WrCheck(saved != null && saved.SameAs(expect) && me.Look != null && me.Look.SameAs(expect),
+                $"Esc kept the change (file {(saved != null ? saved.ToString() : "none")}, published {(me.Look != null ? me.Look.ToString() : "none")})");
             yield return new WaitForSeconds(3f);
             Debug.Log($"[{_wrTag}] done: {_wrPass} pass, {_wrFail} fail");
         }
