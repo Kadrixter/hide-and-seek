@@ -32,7 +32,7 @@ namespace HideAndSeek.Game.Editor
             // board, battens, a thin frame round the edge
             foreach (float y in new[] { -0.3f, 0.3f })
                 LocalBox(p, "Batten", new Vector3(0f, y, 0.01f), new Vector3(bw - 0.04f, 0.05f, 0.02f), batten);
-            RBox(p, "Board", new Vector3(0f, 0f, z0 - 0.003f), new Vector3(bw, bh, 0.006f), board, 0.002f);
+            RBox(p, "Board", new Vector3(0f, 0f, z0 - 0.0065f), new Vector3(bw, bh, 0.006f), board, 0.002f); // back face 4.5 mm clear of the frame back
             var frame = new ProcMesh();
             foreach (var (c, s) in new[] { (new Vector3(0f, bh * 0.5f, 0f), new Vector3(bw + 0.03f, 0.02f, 0.014f)), (new Vector3(0f, -bh * 0.5f, 0f), new Vector3(bw + 0.03f, 0.02f, 0.014f)),
                                          (new Vector3(-bw * 0.5f, 0f, 0f), new Vector3(0.02f, bh - 0.01f, 0.014f)), (new Vector3(bw * 0.5f, 0f, 0f), new Vector3(0.02f, bh - 0.01f, 0.014f)) })

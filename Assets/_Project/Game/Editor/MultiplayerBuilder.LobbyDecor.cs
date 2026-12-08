@@ -238,7 +238,7 @@ namespace HideAndSeek.Game.Editor
             var black = Mat("LobbyTvBody", new Color(0.03f, 0.03f, 0.035f), null, 0.7f, Vector2.one);
             Box("TvBody", t, pos, new Vector3(1.56f * k, 0.92f * k, 0.06f), black);
             var screenMat = Unlit("LobbyTvScreen", feeds.Length > 0 ? feeds[0] : null);
-            var screen = QuadAt("Screen", t, pos + new Vector3(0, 0, 0.032f), face, new Vector2(1.48f, 0.84f) * k, screenMat);
+            var screen = QuadAt("Screen", t, pos + new Vector3(0, 0, 0.036f), face, new Vector2(1.48f, 0.84f) * k, screenMat);
             var overlay = Label3D("Osd", t, pos + new Vector3(0.38f * k, 0.33f * k, 0.036f), face, "CAM 01", new Color(1f, 1f, 1f, 0.9f), 0.012f * k, new Vector2(0.62f, 0.14f) * k);
             overlay.anchor = TextAnchor.MiddleCenter;
             // Warm LED glow behind the TV (strips peeking out around the edge + light on the wall).

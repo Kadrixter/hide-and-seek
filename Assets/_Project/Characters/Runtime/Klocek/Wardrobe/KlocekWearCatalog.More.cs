@@ -14,58 +14,6 @@ namespace HideAndSeek.Characters
             return r;
         }
 
-        // ------------------------------------------------------------------ head
-
-        static Item[] MoreHeadItems() => new[]
-        {
-            I("Kapelusz kowbojski", 0x8b5a2b, b =>
-            {
-                b.Box(Head, 0f, 1.80f, -0.005f, 0.47f, 0.06f, 0.44f, 0.02f, WearTone.Dark);
-                b.Box(Head, 0f, 1.88f, -0.005f, 0.42f, 0.14f, 0.40f, 0.05f, WearTone.Main);
-                b.Box(Head, 0f, 1.775f, -0.005f, 0.78f, 0.025f, 0.66f, 0.012f, WearTone.Main);
-                b.Pair(Head, 0.375f, 1.805f, -0.005f, 0.04f, 0.075f, 0.60f, 0.012f, WearTone.Main);
-                b.Box(Head, 0f, 1.83f, -0.005f, 0.428f, 0.035f, 0.408f, 0.01f, WearTone.Brown);
-                b.Box(Head, 0.12f, 1.83f, 0.2035f, 0.03f, 0.03f, 0.012f, 0.004f, WearTone.Silver);
-            }),
-            I("Cylinder", 0x232427, b =>
-            {
-                b.Box(Head, 0f, 1.80f, -0.005f, 0.47f, 0.06f, 0.44f, 0.02f, WearTone.Main);
-                b.Box(Head, 0f, 1.785f, -0.005f, 0.60f, 0.025f, 0.56f, 0.012f, WearTone.Main);
-                b.Box(Head, 0f, 1.97f, -0.005f, 0.40f, 0.30f, 0.38f, 0.03f, WearTone.Main);
-                b.Box(Head, 0f, 1.86f, -0.005f, 0.408f, 0.05f, 0.388f, 0.012f, WearTone.Red);
-                b.Box(Head, 0f, 2.115f, -0.005f, 0.37f, 0.016f, 0.35f, 0.006f, WearTone.Light);
-            }),
-            I("Czapka kucharska", 0xececec, b =>
-            {
-                b.Box(Head, 0f, 1.78f, -0.005f, 0.47f, 0.12f, 0.44f, 0.03f, WearTone.Main);
-                b.Box(Head, 0f, 1.93f, -0.005f, 0.54f, 0.20f, 0.50f, 0.09f, WearTone.Main);
-                b.Box(Head, 0f, 2.04f, -0.005f, 0.30f, 0.06f, 0.30f, 0.03f, WearTone.Main);
-                for (int i = -1; i <= 1; i++)
-                    b.Box(Head, i * 0.15f, 1.78f, 0.2225f, 0.012f, 0.10f, 0.01f, 0.004f, WearTone.Dark);
-            }),
-            I("Hełm wikinga", 0xc8ccd2, b =>
-            {
-                b.Box(Head, 0f, 1.80f, -0.005f, 0.48f, 0.16f, 0.45f, 0.07f, WearTone.Main);
-                b.Box(Head, 0f, 1.73f, -0.005f, 0.49f, 0.05f, 0.46f, 0.015f, WearTone.Gold);
-                b.Box(Head, 0f, 1.82f, -0.005f, 0.06f, 0.15f, 0.46f, 0.02f, WearTone.Dark);
-                b.Box(Head, 0f, 1.66f, 0.232f, 0.05f, 0.12f, 0.02f, 0.008f, WearTone.Main);
-                b.Pair(Head, 0.29f, 1.82f, -0.005f, 0.11f, 0.065f, 0.075f, 0.025f, WearTone.White);
-                b.Pair(Head, 0.34f, 1.885f, -0.005f, 0.065f, 0.10f, 0.065f, 0.02f, WearTone.White);
-                b.Pair(Head, 0.355f, 1.965f, -0.005f, 0.04f, 0.08f, 0.04f, 0.015f, WearTone.White);
-            }),
-            I("Kapelusz pirata", 0x232427, b =>
-            {
-                b.Box(Head, 0f, 1.79f, -0.005f, 0.48f, 0.10f, 0.45f, 0.04f, WearTone.Main);
-                b.Box(Head, 0f, 1.88f, 0.20f, 0.62f, 0.16f, 0.04f, 0.015f, WearTone.Main);
-                b.Box(Head, 0f, 1.87f, -0.21f, 0.56f, 0.14f, 0.04f, 0.015f, WearTone.Main);
-                b.Pair(Head, 0.27f, 1.86f, -0.005f, 0.04f, 0.12f, 0.40f, 0.015f, WearTone.Main);
-                b.Box(Head, 0f, 1.955f, 0.20f, 0.63f, 0.02f, 0.05f, 0.006f, WearTone.Gold);
-                b.Box(Head, 0f, 1.89f, 0.2235f, 0.08f, 0.07f, 0.01f, 0.004f, WearTone.White);
-                b.Box(Head, 0f, 1.84f, 0.2235f, 0.13f, 0.016f, 0.01f, 0.004f, WearTone.White);
-                b.Pair(Head, 0.018f, 1.895f, 0.2295f, 0.018f, 0.018f, 0.004f, 0.0015f, WearTone.Black);
-            }),
-        };
-
         // ------------------------------------------------------------------ torso
 
         static Item[] MoreTorsoItems() => new[]

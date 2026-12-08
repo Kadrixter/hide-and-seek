@@ -132,6 +132,7 @@ namespace HideAndSeek.Game
             for (int i = 0; i < _tiles.Length; i++)
             {
                 var t = _tiles[i];
+                if (i > KlocekWear.ItemCount(slot)) continue;
                 bool over = shown && RectTransformUtility.RectangleContainsScreenPoint(t.Card.Bg.rectTransform, pointer, null);
                 float target = over ? 1f : 0f;
                 t.Hover = Mathf.SmoothDamp(t.Hover, target, ref t.HoverVel, HoverTime, Mathf.Infinity, dt);
@@ -184,6 +185,7 @@ namespace HideAndSeek.Game
             for (int i = 0; i < _tiles.Length; i++)
             {
                 if (_tiles[i] == null) continue;
+                _tiles[i].Card.Bg.gameObject.SetActive(i <= KlocekWear.ItemCount(slot)); // slots with fewer wearables show fewer tiles
                 _tiles[i].Card.Label.text = KlocekWear.ItemName(slot, i);
                 _tiles[i].Dirty = true;
             }

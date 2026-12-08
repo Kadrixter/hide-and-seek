@@ -7,7 +7,7 @@ using UnityEngine;
 namespace HideAndSeek.Game.Editor
 {
     /// <summary>
-    /// Finds z-fighting in a scene: triangles of different renderers lying in the same plane (within 1.5 mm),
+    /// Finds z-fighting in a scene: triangles of different renderers lying in the same plane (within 4 mm: a 3 cm near plane flickers from ~2 mm apart),
     /// facing the same way and overlapping. Batch: -executeMethod HideAndSeek.Game.Editor.ZFightCheck.RunLobby
     /// </summary>
     public static class ZFightCheck
@@ -37,7 +37,7 @@ namespace HideAndSeek.Game.Editor
 
         /// <summary>
         /// Removes z-fighting in the open scene: of every coplanar overlapping pair, the smaller object is pushed
-        /// 2 mm out along the shared face normal (faces looking down below 2.5 m are ignored: nobody sees them). Repeats until clean.
+        /// 5 mm out along the shared face normal (faces looking down below 2.5 m are ignored: nobody sees them). Repeats until clean.
         /// </summary>
         public static int FixOpenScene()
         {
@@ -56,7 +56,7 @@ namespace HideAndSeek.Game.Editor
                     float va = Volume(a.bounds), vb = Volume(b.bounds);
                     var small = va <= vb ? a : b;
                     if (!done.Add(small)) continue;
-                    small.transform.position += p.Value.n * 0.002f;
+                    small.transform.position += p.Value.n * 0.005f;
                     movedNow++;
                 }
                 moved += movedNow;
@@ -91,7 +91,7 @@ namespace HideAndSeek.Game.Editor
 
             // Bucket by quantized normal + plane distance (neighbour buckets checked too).
             var buckets = new Dictionary<(int, int, int, int), List<int>>();
-            (int, int, int, int) Key(Tri t, int dd) => (Mathf.RoundToInt(t.N.x * 50), Mathf.RoundToInt(t.N.y * 50), Mathf.RoundToInt(t.N.z * 50), Mathf.FloorToInt(t.D / 0.003f) + dd);
+            (int, int, int, int) Key(Tri t, int dd) => (Mathf.RoundToInt(t.N.x * 50), Mathf.RoundToInt(t.N.y * 50), Mathf.RoundToInt(t.N.z * 50), Mathf.FloorToInt(t.D / 0.005f) + dd);
             for (int i = 0; i < tris.Count; i++)
             {
                 var k = Key(tris[i], 0);
@@ -112,7 +112,7 @@ namespace HideAndSeek.Game.Editor
                     var ti = tris[list[a]];
                     var tj = tris[b < n1 ? list[b] : up[b - n1]];
                     if (ti.R == tj.R) continue;
-                    if (Vector3.Dot(ti.N, tj.N) < 0.995f || Mathf.Abs(ti.D - tj.D) > 0.0015f) continue;
+                    if (Vector3.Dot(ti.N, tj.N) < 0.995f || Mathf.Abs(ti.D - tj.D) > 0.004f) continue;
                     float area = OverlapArea(ti, tj, out Vector3 at);
                     if (area < 2e-4f) continue;
                     var key = ti.R < tj.R ? (ti.R, tj.R) : (tj.R, ti.R);

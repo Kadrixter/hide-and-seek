@@ -191,7 +191,7 @@ namespace HideAndSeek.Game.Net
             for (int s = 0; s < KlocekWear.SlotCount; s++)
             {
                 var slot = (WearSlot)s;
-                for (int i = 1; i <= KlocekWear.ItemsPerSlot; i++)
+                for (int i = 1; i <= KlocekWear.ItemCount(slot); i++)
                 {
                     ed.PickItem(slot, i);
                     yield return new WaitForSeconds(0.25f);
@@ -209,7 +209,7 @@ namespace HideAndSeek.Game.Net
                         WearShot(dir, "wear/pacholek_caly", c + f * 3.2f + r * 1.2f + Vector3.up * 1.6f, c + Vector3.up * 1.15f, 36f, 640);
                 }
                 ed.PickItem(slot, 0);
-                Debug.Log($"[{_wrTag}] slot {KlocekWear.SlotNames[s]}: {KlocekWear.ItemsPerSlot} wearables photographed");
+                Debug.Log($"[{_wrTag}] slot {KlocekWear.SlotNames[s]}: {KlocekWear.ItemCount(slot)} wearables photographed");
             }
             // Full outfits, front and back.
             ed.PickItem(WearSlot.Head, 2); ed.PickItem(WearSlot.Torso, 1); ed.PickItem(WearSlot.Legs, 1); ed.PickItem(WearSlot.Feet, 1);

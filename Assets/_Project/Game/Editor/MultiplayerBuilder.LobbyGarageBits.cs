@@ -144,7 +144,7 @@ namespace HideAndSeek.Game.Editor
             can.localScale = new Vector3(s, s, s);
             MeshObj("Tin", can, LatheSaved("GaragePaintTin", new[] { new Vector2(0.06f, 0f), new Vector2(0.062f, 0.006f), new Vector2(0.06f, 0.012f), new Vector2(0.06f, 0.11f), new Vector2(0.063f, 0.118f), new Vector2(0.05f, 0.12f), new Vector2(0f, 0.12f) }, 24, true, false), GarageSteel, Vector3.zero);
             var label = Mat("GaragePaintLabel" + Mathf.Abs(seed) % paints.Length, col, null, 0.35f, Vector2.one);
-            MeshObj("Label", can, LatheSaved("GaragePaintLabel", new[] { new Vector2(0.0615f, 0.025f), new Vector2(0.0615f, 0.095f) }, 24, false, false), label, Vector3.zero);
+            MeshObj("Label", can, LatheSaved("GaragePaintLabelV2", new[] { new Vector2(0.0715f, 0.025f), new Vector2(0.0715f, 0.095f) }, 24, false, false), label, Vector3.zero);
             LocalBox(can, "Run", new Vector3(0f, 0.09f, 0.0625f), new Vector3(0.012f, 0.06f, 0.002f), label).isStatic = false;
         }
 

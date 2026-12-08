@@ -46,7 +46,7 @@ namespace HideAndSeek.Game
             ShowTiles(slot);
             _wearInfo.text = slot switch
             {
-                WearSlot.Head => "Czapka siedzi na włosach i rusza się z głową. Pachołek drogowy - dla odważnych.",
+                WearSlot.Head => "Nakrycia głowy ruszają się razem z głową (w przygotowaniu: nowe, gładkie modele).",
                 WearSlot.Torso => "Rękawy idą za ramionami i łokciami, więc ubranie pasuje w każdej animacji.",
                 WearSlot.Legs => "Nogawki zginają się z kolanami. Ogrodniczki mają szelki pod bluzą.",
                 _ => "Buty widać w grze z bliska - a postać chętnie je obejrzy.",

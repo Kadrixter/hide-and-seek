@@ -108,7 +108,7 @@ namespace HideAndSeek.Game.Editor
             surf.mainTextureScale = new Vector2(3f, 1.2f);
             foreach (float flip in new[] { 90f, -90f })
                 QuadAt("WaterSurface", tank, tank.TransformPoint(new Vector3(0f, waterTop + 0.0005f * Mathf.Sign(flip), 0f)), tank.rotation * Quaternion.Euler(flip, 0f, 0f), new Vector2(TankW - 0.016f, TankD - 0.016f), surf);
-            LocalBox(tank, "Glass", new Vector3(0f, TankH * 0.5f, 0f), new Vector3(TankW, TankH, TankD), GlassMat()).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            LocalBox(tank, "Glass", new Vector3(0f, TankH * 0.5f + 0.005f, 0f), new Vector3(TankW, TankH, TankD), GlassMat()).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             foreach (float sx in new[] { -TankW * 0.5f, TankW * 0.5f })
             foreach (float sz in new[] { -TankD * 0.5f, TankD * 0.5f })
                 LocalBox(tank, "Post", new Vector3(sx, TankH * 0.5f, sz), new Vector3(0.016f, TankH + 0.004f, 0.016f), black);

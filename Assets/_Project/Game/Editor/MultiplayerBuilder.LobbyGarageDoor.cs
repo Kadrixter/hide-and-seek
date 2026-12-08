@@ -110,26 +110,26 @@ namespace HideAndSeek.Game.Editor
             var reveal = Mat("GarageGateReveal", new Color(0.45f, 0.45f, 0.44f), Tex("garage_ceiling", TexKind.Concrete), 0.08f, new Vector2(0.3f, 1f));
             // reveal: the cut through the wall
             foreach (float z in new[] { za + 0.005f, zb - 0.005f })
-                Box("GateReveal", g, new Vector3(x0 - th * 0.5f, top * 0.5f, z), new Vector3(th, top, 0.01f), reveal);
-            Box("GateRevealHead", g, new Vector3(x0 - th * 0.5f, top - 0.005f, zc), new Vector3(th, 0.01f, w), reveal);
+                Box("GateReveal", g, new Vector3(x0 - th * 0.5f, top * 0.5f, z + (z < zc ? 0.007f : -0.007f)), new Vector3(th, top + 0.01f, 0.014f), reveal); // 5 mm off the legs, floor and head
+            Box("GateRevealHead", g, new Vector3(x0 - th * 0.5f, top - 0.007f, zc), new Vector3(th, 0.024f, w), reveal);
             // angle frame: 6 cm flange on the wall face + 5 cm leg into the reveal
             foreach (float s in new[] { -1f, 1f })
             {
                 float z = zc + s * (w * 0.5f + 0.03f);
                 Deco("GateJamb", g, new Vector3(x0 + 0.006f, top * 0.5f, z), new Vector3(0.012f, top, 0.06f), frame);
-                Deco("GateJambLeg", g, new Vector3(x0 - 0.025f, top * 0.5f, zc + s * (w * 0.5f - 0.006f)), new Vector3(0.05f, top, 0.012f), frame);
+                Deco("GateJambLeg", g, new Vector3(x0 - 0.03f, top * 0.5f, zc + s * (w * 0.5f - 0.006f)), new Vector3(0.05f, top, 0.012f), frame); // 5 mm inside the wall plane
                 // hazard stripes on the lower 1.2 m of the jamb face and the leg
-                Deco("GateJambHazard", g, new Vector3(x0 + 0.0125f, 0.6f, z), new Vector3(0.002f, 1.2f, 0.058f), HazardMat("GarageHazardJamb", new Vector2(1f, 5f)));
-                Deco("GateLegHazard", g, new Vector3(x0 - 0.025f, 0.6f, zc + s * (w * 0.5f - 0.0125f)), new Vector3(0.048f, 1.2f, 0.002f), HazardMat("GarageHazardJamb", new Vector2(1f, 5f)));
+                Deco("GateJambHazard", g, new Vector3(x0 + 0.015f, 0.6f, z), new Vector3(0.006f, 1.2f, 0.058f), HazardMat("GarageHazardJamb", new Vector2(1f, 5f)));
+                Deco("GateLegHazard", g, new Vector3(x0 - 0.03f, 0.6f, zc + s * (w * 0.5f - 0.0145f)), new Vector3(0.048f, 1.2f, 0.005f), HazardMat("GarageHazardJamb", new Vector2(1f, 5f)));
                 // anchor bolts
                 for (int k = 0; k < 4; k++)
                     Cyl("JambBolt", g, new Vector3(x0 + 0.014f, 0.35f + k * 0.65f, z), 0.016f, 0.008f, GarageSteel, Quaternion.Euler(0f, 0f, 90f));
             }
             Deco("GateHead", g, new Vector3(x0 + 0.006f, top + 0.03f, zc), new Vector3(0.012f, 0.06f, w + 0.12f), frame);
-            Deco("GateHeadLeg", g, new Vector3(x0 - 0.025f, top - 0.006f, zc), new Vector3(0.05f, 0.012f, w), frame);
+            Deco("GateHeadLeg", g, new Vector3(x0 - 0.035f, top - 0.006f, zc), new Vector3(0.05f, 0.012f, w - 0.02f), frame);
             // floor: hazard tape in front of the opening + a steel threshold strip in the wall
             Deco("GateFloorHazard", g, new Vector3(x0 + 0.09f, 0.0015f, zc), new Vector3(0.1f, 0.003f, w + 0.1f), HazardMat("GarageHazardFloor", new Vector2(1f, 10f)));
-            Deco("GateThreshold", g, new Vector3(x0 - th * 0.5f, 0.002f, zc), new Vector3(th, 0.004f, w), GarageSteel);
+            Deco("GateThreshold", g, new Vector3(x0 - th * 0.5f, 0.004f, zc), new Vector3(th, 0.004f, w - 0.02f), GarageSteel);
         }
 
         /// <summary>The sectional door, half open, its tracks, spring, opener and pull rope (all on the passage side).</summary>
@@ -258,8 +258,8 @@ namespace HideAndSeek.Game.Editor
                 post.isStatic = true;
                 Cyl("BollardCap", g, p + new Vector3(0f, 1.01f, 0f), 0.125f, 0.03f, yellow);
                 foreach (float y in new[] { 0.62f, 0.82f })
-                    Cyl("BollardBand", g, p + new Vector3(0f, y, 0f), 0.142f, 0.07f, black);
-                Cyl("BollardReflector", g, p + new Vector3(0f, 0.72f, 0f), 0.141f, 0.04f, white);
+                    Cyl("BollardBand", g, p + new Vector3(0f, y, 0f), 0.16f, 0.07f, black);
+                Cyl("BollardReflector", g, p + new Vector3(0f, 0.72f, 0f), 0.16f, 0.04f, white);
                 Cyl("BollardBase", g, p + new Vector3(0f, 0.01f, 0f), 0.22f, 0.02f, GarageSteel);
             }
         }

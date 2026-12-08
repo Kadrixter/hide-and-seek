@@ -48,7 +48,7 @@ namespace HideAndSeek.Characters
         public void SetItem(WearSlot slot, int item)
         {
             int s = (int)slot;
-            Items[s] = (byte)Mathf.Clamp(item, 0, KlocekWear.ItemsPerSlot);
+            Items[s] = (byte)Mathf.Clamp(item, 0, KlocekWear.ItemCount(slot));
             if (item > 0) Colors[s] = KlocekWear.DefaultColor(slot, item);
         }
 
@@ -140,7 +140,7 @@ namespace HideAndSeek.Characters
                 var look = new KlocekLook();
                 for (int s = 0; s < KlocekWear.SlotCount; s++)
                 {
-                    look.Items[s] = (byte)Mathf.Min(Next(), KlocekWear.ItemsPerSlot);
+                    look.Items[s] = (byte)Mathf.Min(Next(), KlocekWear.ItemCount((WearSlot)s));
                     look.Colors[s] = new Color32(Next(), Next(), Next(), 255);
                 }
                 if (Next() != 0)
