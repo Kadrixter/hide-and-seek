@@ -56,11 +56,11 @@ namespace HideAndSeek.Characters
                 b.Tex(WearTex.Metal);
                 Strip(b, WearTone.Silver, t, new[] { new Vector2(0f, 0.672f), new Vector2(0f, 1.17f) }, new[] { 0.005f }, 0.003f, 1f, 0.004f);
                 b.Tex(WearTex.Plastic);
-                Patch(b, WearTone.Ice, t, -0.1f, 1.05f, 0.075f, 0.1f, 0.006f, 0.014f, 0.005f);
+                Patch(b, WearTone.Ice, t, -0.1f, 1.05f, 0.075f, 0.1f, 0.004f, 0.014f, 0.005f);
                 b.Plain();
-                Patch(b, WearTone.White, t, -0.1f, 1.045f, 0.055f, 0.075f, 0.004f, 0.012f, 0.003f);
-                Patch(b, WearTone.Navy, t, -0.1f, 1.065f, 0.045f, 0.012f, 0.0055f, 0.012f, 0.002f);
-                Patch(b, WearTone.Gray, t, -0.112f, 1.035f, 0.02f, 0.025f, 0.0055f, 0.012f, 0.002f);
+                Patch(b, WearTone.White, t, -0.1f, 1.045f, 0.055f, 0.075f, 0.008f, 0.012f, 0.003f);
+                Patch(b, WearTone.Navy, t, -0.1f, 1.065f, 0.045f, 0.012f, 0.012f, 0.012f, 0.002f);
+                Patch(b, WearTone.Gray, t, -0.112f, 1.035f, 0.02f, 0.025f, 0.012f, 0.012f, 0.002f);
             }),
             I("Kurtka skórzana", 0x2b2523, b =>
             {

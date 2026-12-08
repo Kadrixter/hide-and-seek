@@ -156,7 +156,7 @@ namespace HideAndSeek.Characters
                 Patch(b, WearTone.White, t, -0.13f, 1.14f, 0.07f, 0.03f, 0.004f, 0.012f, 0.004f);
                 Patch(b, WearTone.Navy, t, -0.13f, 1.14f, 0.026f, 0.018f, 0.0055f, 0.012f, 0.002f);
                 Patch(b, WearTone.Black, t, 0.13f, 0.98f, 0.07f, 0.04f, 0.004f, 0.012f, 0.006f);
-                Patch(b, WearTone.Silver, t, 0.13f, 0.98f, 0.045f, 0.01f, 0.0055f, 0.012f, 0.002f);
+                Patch(b, WearTone.Silver, t, 0.13f, 0.98f, 0.045f, 0.01f, 0.0085f, 0.012f, 0.002f);
                 Number(b, WearTone.White, t, "7", 0f, 1.03f, 0.18f, -1f, 0.004f);
             }),
             I("Kamizelka taktyczna", 0x5c6b3a, b =>

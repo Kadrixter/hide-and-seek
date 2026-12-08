@@ -61,7 +61,7 @@ namespace HideAndSeek.Characters
                 BandOn(b, WearTone.Dark, t, 0.85f, 0.885f, 0.004f, 24);
                 b.Box(Body, -0.07f, 0.84f, Fz(t, -0.07f, 0.84f) + 0.008f, 0.03f, 0.08f, 0.008f, 0.004f, WearTone.Dark);
                 b.Tex(WearTex.Metal);
-                b.Box(Body, -0.045f, 0.8675f, Fz(t, -0.045f, 0.8675f) + 0.008f, 0.05f, 0.05f, 0.01f, 0.006f, WearTone.Gold);
+                b.Box(Body, -0.045f, 0.8675f, Fz(t, -0.045f, 0.8675f) + 0.012f, 0.05f, 0.05f, 0.01f, 0.006f, WearTone.Gold);
                 b.Tex(WearTex.Plastic);
                 foreach (float y in new[] { 0.96f, 1.06f })
                     for (int s = -1; s <= 1; s += 2) Button(b, WearTone.Deep, t, s * 0.065f, y, 0.011f, 0.007f);
