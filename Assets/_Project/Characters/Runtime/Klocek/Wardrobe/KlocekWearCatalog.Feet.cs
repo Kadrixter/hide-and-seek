@@ -151,38 +151,7 @@ namespace HideAndSeek.Characters
                 b.Tex(WearTex.Cotton);
                 Laces(b, WearTone.White, up, 0.038f, 0.011f, 0.13f, 0.146f, 0.162f, 0.178f);
             }),
-            I("Kapcie króliczki", 0xe86aa6, b =>
-            {
-                // Fluffy bunny slippers: a puffy fur body, a felt sole, a white fur cuff, upright ears with pale insides,
-                // button eyes, a pink nose and a cotton tail at the heel.
-                var up = LowLast(0.012f, 0.078f, 2.8f);
-                up.Out = 0.118f;
-                up.Taper = 0.02f;
-                var sole = SoleOf(up, 0.02f, 0f, 0f, 0.003f, 8f);
-                sole.Stations = 7;
-                sole.Seg = 10;
-                b.Tex(WearTex.Fur, null, 0.7f);
-                Foot(b, WearTone.Main, up);
-                Collar(b, WearTone.White, 0.136f, 0f, 0.016f, 22f, 0.1135f, 0.126f, 14);
-                b.Ball(LowerLeg, WearTone.White, ShX, 0.07f, -0.142f, 0.03f, 0.028f, 0.024f, 10, 5, 2f, true);
-                foreach (float side in new[] { -1f, 1f })
-                {
-                    var e = up.Around(0.115f, 90f - side * 32f, -0.006f);
-                    var rot = Quaternion.Euler(-18f, 0f, -side * 14f);
-                    b.Ball(LowerLeg, WearTone.Main, e.x, e.y + 0.055f, e.z, 0.021f, 0.062f, 0.011f, 8, 4, 2f, true, rot);
-                    b.Plain();
-                    b.Ball(LowerLeg, WearTone.Pale, e.x, e.y + 0.058f, e.z + 0.0105f, 0.012f, 0.044f, 0.003f, 6, 3, 2f, true, rot);
-                    b.Tex(WearTex.Plastic);
-                    var eye = up.Around(0.172f, 90f - side * 38f, -0.004f);
-                    b.Ball(LowerLeg, WearTone.Black, eye.x, eye.y, eye.z, 0.01f, 0.012f, 0.008f, 6, 3, 2f, true);
-                    b.Tex(WearTex.Fur, null, 0.7f);
-                }
-                b.Plain();
-                var nose = up.Around(0.194f, 80f, -0.002f);
-                b.Ball(LowerLeg, WearTone.Pink, ShX, nose.y, nose.z, 0.011f, 0.008f, 0.008f, 6, 3, 2f, true);
-                b.Tex(WearTex.Felt);
-                Foot(b, WearTone.Pale, sole);
-            }),
+            I("Kapcie króliczki", 0xe86aa6, BunnySlippers),
             I("Płetwy", 0xf1c40f, b =>
             {
                 // Diving fins: a rubber foot pocket with an adjustable heel strap and buckle, and a long ribbed blade
