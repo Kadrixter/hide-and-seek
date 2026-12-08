@@ -40,7 +40,10 @@ namespace HideAndSeek.Characters
             b.Tex(WearTex.Canvas, null, 0.6f);
             FrontPanel(b, Body, WearTone.Dark, t, Hem, Thick, 12, (0.893f, Belly + 0.003f), (0.915f, Belly + 0.003f));
             FrontPanel(b, Body, WearTone.Dark, t, Hem, Thick, 8, (1.195f, 0.099f), (1.217f, 0.098f));
-            FrontPanel(b, Flap, WearTone.Dark, t, Hem + 0.003f, Thick, 14, (Bottom - 0.004f, Belly + 0.003f), (Bottom + 0.018f, Belly + 0.003f));
+            // The hem of the sheet lies on it, so it is thinner (its back stays inside the sheet) and 4 mm narrower a side:
+            // a wider band has its corner vertices further round the bend, where its flat facets sink to under 1 mm
+            // above the facets of the sheet.
+            FrontPanel(b, Flap, WearTone.Dark, t, Hem + 0.003f, 0.008f, 14, (Bottom - 0.004f, Belly - 0.004f), (Bottom + 0.018f, Belly - 0.004f));
             // Chest pocket (plain canvas on the stripes) with a hemmed top and a pen.
             Patch(b, WearTone.Main, t, 0f, 1.085f, 0.1f, 0.085f, G + 0.005f, 0.012f, 0.004f);
             Patch(b, WearTone.Dark, t, 0f, 1.122f, 0.104f, 0.014f, G + 0.008f, 0.012f, 0.003f);
