@@ -50,7 +50,7 @@ namespace HideAndSeek.Characters
         /// <summary>A heel block under the back of a sole: from the heel to <paramref name="front"/>, up to <paramref name="top"/>.</summary>
         static void HeelBlock(KlocekWearBuilder b, WearTone tone, Last sole, float front, float top, float grow = 0.003f)
         {
-            var h = sole.Grow(grow, _ => top, _ => -0.004f);
+            var h = sole.Grow(grow, _ => top, _ => -0.0065f); // 2.5 mm under the sole: the two undersides never share a plane
             h.Toe = front;
             h.Taper = 0f;
             h.N = 8f;

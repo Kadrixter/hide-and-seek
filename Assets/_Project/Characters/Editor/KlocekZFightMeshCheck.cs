@@ -100,6 +100,23 @@ namespace HideAndSeek.Characters.Editor
             return l;
         }
 
+        /// <summary>Trousers as worn over a top: their torso part (bib, braces) stretched like KlocekDresser does.</summary>
+        static List<Shape> Fitted(List<Shape> l, Vector3 scale)
+        {
+            var r = new List<Shape>(l.Count);
+            Vector3 o = KlocekWearBuilder.Origin(WearJoint.Body);
+            foreach (var s in l)
+            {
+                if (!s.Name.Contains(":Body:")) { r.Add(s); continue; }
+                var p = new Vector3[s.P.Length];
+                for (int i = 0; i < p.Length; i++) p[i] = o + Vector3.Scale(s.P[i] - o, scale);
+                var tris = new int[p.Length];
+                for (int i = 0; i < tris.Length; i++) tris[i] = i;
+                r.Add(Make(s.Name, s.Tone, s.Tex, p, tris, 0, p.Length / 3, Vector3.zero));
+            }
+            return r;
+        }
+
         /// <summary>How deep two coplanar triangles overlap (the smallest separating-axis overlap; &lt;= 0 = apart).</summary>
         static float Overlap(Vector3 n, Vector3 a0, Vector3 a1, Vector3 a2, Vector3 b0, Vector3 b1, Vector3 b2)
         {
@@ -207,6 +224,40 @@ namespace HideAndSeek.Characters.Editor
             return found;
         }
 
+        /// <summary>
+        /// -executeMethod ...KlocekZFightMeshCheck.Depths -zfout FILE: how far the torso clothes reach forward (max z) in
+        /// the bib zone (|x| &lt; 0.12, y 0.76..1.14) and at the braces (|x| 0.09..0.15, y 1.14..1.33), and back (min z)
+        /// behind the braces: where dungaree bibs and braces have to lie to stay on top.
+        /// </summary>
+        public static void Depths()
+        {
+            string path = null;
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-zfout") path = args[i + 1];
+            var sb = new StringBuilder();
+            for (int i = 1; i <= KlocekWearCatalog.Count(WearSlot.Torso); i++)
+            {
+                var raw = KlocekWearCatalog.BuildRaw(WearSlot.Torso, i);
+                var part = raw.Part(WearJoint.Body);
+                float bib = 0f, strap = 0f, back = 0f, top = 0f;
+                if (part != null)
+                {
+                    Vector3 o = KlocekWearBuilder.Origin(WearJoint.Body);
+                    foreach (var q in part.Vertices)
+                    {
+                        Vector3 v = q + o;
+                        float ax = Mathf.Abs(v.x);
+                        if (ax < 0.12f && v.y > 0.76f && v.y < 1.14f) bib = Mathf.Max(bib, v.z);
+                        if (ax > 0.09f && ax < 0.15f && v.y > 1.14f && v.y < 1.33f) { strap = Mathf.Max(strap, v.z); back = Mathf.Min(back, v.z); }
+                        if (ax > 0.09f && ax < 0.15f && Mathf.Abs(v.z) < 0.1f) top = Mathf.Max(top, v.y);
+                    }
+                }
+                sb.AppendLine($"Torso{i} {KlocekWearCatalog.Name(WearSlot.Torso, i)}: bib zone front {bib:0.0000}, braces front {strap:0.0000}, braces back {back:0.0000}, shoulder top {top:0.0000}");
+            }
+            if (path != null) File.WriteAllText(path, sb.ToString());
+            Debug.Log("[ZFightMesh] depths " + sb);
+        }
+
         [MenuItem("Tools/Klocek/Sprawdz Z-fighting (siatki)")]
         public static void Run()
         {
@@ -243,7 +294,11 @@ namespace HideAndSeek.Characters.Editor
                     for (int s2 = s1 + 1; s2 < KlocekWear.SlotCount; s2++)
                         for (int i = 1; i <= KlocekWearCatalog.Count((WearSlot)s1); i++)
                             for (int j = 1; j <= KlocekWearCatalog.Count((WearSlot)s2); j++)
-                                total += Compare(Of((WearSlot)s1, i), Of((WearSlot)s2, j), false, $"{(WearSlot)s1}{i}+{(WearSlot)s2}{j}", sb, body);
+                            {
+                                var second = Of((WearSlot)s2, j);
+                                if ((WearSlot)s1 == WearSlot.Torso && (WearSlot)s2 == WearSlot.Legs) second = Fitted(second, KlocekWearCatalog.BodyFit(i));
+                                total += Compare(Of((WearSlot)s1, i), second, false, $"{(WearSlot)s1}{i}+{(WearSlot)s2}{j}", sb, body);
+                            }
             }
             sb.AppendLine($"hidden triangle pairs skipped (covered by a third shape): {hidden}");
             sb.AppendLine($"TOTAL shape pairs with coplanar triangles closer than {Eps * 1000f:0.0} mm: {total}");

@@ -241,6 +241,7 @@ namespace HideAndSeek.Characters.Editor
                     if (meshes[j] == null) continue;
                     var joint = rig.Joint((WearJoint)j);
                     var t = Part("W_" + (WearSlot)s + "_" + (WearJoint)j, joint, meshes[j], wearMat);
+                    if (s == (int)WearSlot.Legs && j == (int)WearJoint.Body) t.localScale = KlocekWearCatalog.BodyFit(look[(int)WearSlot.Torso]);
                     int arm = (WearJoint)j is WearJoint.UpperArmR or WearJoint.LowerArmR ? 0 : (WearJoint)j is WearJoint.UpperArmL or WearJoint.LowerArmL ? 1 : -1;
                     if (arm >= 0) rig.ArmParts.Add((t, joint, arm));
                     tris += meshes[j].triangles.Length / 3;

@@ -194,6 +194,8 @@ namespace HideAndSeek.Characters
                     var go = new GameObject("KlocekWear_" + (WearSlot)s + "_" + (WearJoint)j);
                     go.layer = holder.gameObject.layer;
                     go.transform.SetParent(holder, false);
+                    // Bibs and braces of trousers lie on whatever top is worn.
+                    if (s == (int)WearSlot.Legs && j == (int)WearJoint.Body) go.transform.localScale = KlocekWearCatalog.BodyFit(look.Items[(int)WearSlot.Torso]);
                     go.AddComponent<MeshFilter>().sharedMesh = meshes[j];
                     var r = go.AddComponent<MeshRenderer>();
                     r.sharedMaterial = wearMaterial;

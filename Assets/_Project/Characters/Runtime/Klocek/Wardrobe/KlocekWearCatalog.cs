@@ -5,8 +5,9 @@ using UnityEngine;
 namespace HideAndSeek.Characters
 {
     /// <summary>
-    /// The 52 wearables of the Klocek 2.0 wardrobe (13 per <see cref="WearSlot"/>), each a handful of bevelled boxes
-    /// written in root space around the body parts of <see cref="KlocekShape"/> (<see cref="KlocekWearBuilder"/>).
+    /// The wearables of the Klocek 2.0 wardrobe (9 hats, 21 per other <see cref="WearSlot"/>), each built from smooth
+    /// lofts, tubes and bevelled boxes written in root space around the body parts of <see cref="KlocekShape"/>
+    /// (<see cref="KlocekWearBuilder"/>), with a surface pattern per shape (<see cref="KlocekWearPatterns"/>).
     /// Layering keeps clear of z-fighting: torso clothes stand >= 15 mm off the torso (0.43 x 0.275 m), trousers
     /// >= 7 mm off the legs (0.214 x 0.225 m), shoes outside the trouser hems, hats over the hair slab; details
     /// (stripes, pockets, buttons) stand >= 3 mm proud of their garment. The items live in the slot files
@@ -75,38 +76,5 @@ namespace HideAndSeek.Characters
         const WearJoint Body = WearJoint.Body, Pelvis = WearJoint.Pelvis, Head = WearJoint.Head;
         const WearJoint UpperArm = WearJoint.UpperArmR, LowerArm = WearJoint.LowerArmR, UpperLeg = WearJoint.UpperLegR, LowerLeg = WearJoint.LowerLegR;
         const float ArmX = KlocekWearBuilder.ArmX, LegX = 0.108f;
-
-        /// <summary>Torso shell (0.43 x 0.66 x 0.275, x +-0.215, z +-0.1375, y 0.665..1.325).</summary>
-        static void Shirt(KlocekWearBuilder b, WearTone tone, float bevel = 0.045f) =>
-            b.Box(Body, 0f, 0.995f, 0f, 0.43f, 0.66f, 0.275f, bevel, tone);
-
-        /// <summary>Upper sleeves (both arms): the upper arm runs from the elbow (0.995) up to the torso top (1.33).</summary>
-        static void ShortSleeves(KlocekWearBuilder b, WearTone tone) =>
-            b.Pair(UpperArm, ArmX, 1.1675f, 0f, 0.17f, 0.355f, 0.17f, 0.035f, tone);
-
-        /// <summary>Upper + lower sleeves with the elbow covered and a cuff above the hand.</summary>
-        static void LongSleeves(KlocekWearBuilder b, WearTone tone, WearTone cuff)
-        {
-            ShortSleeves(b, tone);
-            b.Pair(LowerArm, ArmX, 1.0125f, 0f, 0.15f, 0.15f, 0.15f, 0.05f, tone);
-            b.Pair(LowerArm, ArmX, 0.885f, 0f, 0.16f, 0.25f, 0.16f, 0.035f, tone);
-            b.Pair(LowerArm, ArmX, 0.78f, 0f, 0.168f, 0.04f, 0.168f, 0.012f, cuff);
-        }
-
-        /// <summary>Trousers: hips, thighs, knee cover and shins down to the shoe top (y 0.08).</summary>
-        static void Trousers(KlocekWearBuilder b, WearTone tone, float thighW = 0.214f, float shinW = 0.214f)
-        {
-            b.Box(Pelvis, 0f, 0.635f, 0f, 0.42f, 0.14f, 0.22f, 0.03f, tone);
-            b.Pair(UpperLeg, LegX, 0.50f, 0f, thighW, 0.36f, thighW + 0.011f, 0.035f, tone);
-            b.Pair(LowerLeg, LegX, 0.3375f, 0f, 0.206f, 0.21f, 0.212f, 0.06f, tone);
-            b.Pair(LowerLeg, LegX, 0.215f, 0f, shinW, 0.27f, shinW + 0.011f, 0.035f, tone);
-        }
-
-        /// <summary>Low shoe shell around the base shoe (y -0.0025..0.1025, z -0.115..0.185) with a sole.</summary>
-        static void LowShoe(KlocekWearBuilder b, WearTone upper, WearTone sole, float soleH = 0.028f)
-        {
-            b.Pair(LowerLeg, 0.105f, 0.05f, 0.035f, 0.226f, 0.105f, 0.30f, 0.035f, upper);
-            b.Pair(LowerLeg, 0.105f, soleH * 0.5f - 0.005f, 0.035f, 0.232f, soleH, 0.31f, 0.008f, sole);
-        }
     }
 }
