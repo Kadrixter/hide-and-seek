@@ -168,26 +168,6 @@ namespace HideAndSeek.Characters
             Band(b, LowerArm, WearTone.Dark, 8, ArmX, 0f, 0.8f, 0.824f, 0.0945f, 0.0945f, 4f, 0.02f, true);
             b.Tex(WearTex.Metal);
             b.Ball(LowerArm, WearTone.Gold, ArmX + 0.0955f, 0.812f, 0f, 0.0045f, 0.012f, 0.009f, 6, 2, 4f, true);
-
-            // Cape yoke over the upper back: a band sewn on just under the shoulders, its lower edge standing 8 mm off the
-            // coat over a dark piping.
-            var yp = new List<Vector3>();
-            var yn = new List<Vector3>();
-            var dp = new List<Vector3>();
-            var dn = new List<Vector3>();
-            foreach (float x in new[] { -0.185f, -0.15f, -0.08f, 0f, 0.08f, 0.15f, 0.185f })
-            {
-                Vector3 n = (Nrm(t, x, 1.205f, -1f) + Vector3.up * 0.087f).normalized;
-                yp.Add(TV(x, 1.205f, Fz(t, x, 1.205f, -1f)) + n * 0.003f);
-                yn.Add(n);
-                Vector3 n2 = Nrm(t, x, 1.124f, -1f);
-                dp.Add(TV(x, 1.124f, Fz(t, x, 1.124f, -1f)) + n2 * 0.0012f);
-                dn.Add(n2);
-            }
-            b.Tex(WearTex.Canvas, null, 1f);
-            Flat(b, Body, WearTone.Dark, dp, dn, new[] { 0.009f }, 0.004f);
-            b.Tex(WearTex.Canvas, null, 1.4f);
-            Flat(b, Body, WearTone.Main, yp, yn, new[] { 0.083f }, 0.005f);
         }
 
         static void PufferJacket(KlocekWearBuilder b)
