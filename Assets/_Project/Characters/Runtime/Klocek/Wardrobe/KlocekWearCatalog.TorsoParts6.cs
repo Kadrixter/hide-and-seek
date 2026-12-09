@@ -19,7 +19,7 @@ namespace HideAndSeek.Characters
             UpperSleeves(b, WearTone.Charcoal, 0.995f, 0.088f);
             LowerSleeves(b, WearTone.Charcoal, 0.8f, 0.083f, 0f, 10);
             b.Tex(WearTex.Knit, null, 0.5f);
-            Band(b, Body, WearTone.Black, 16, 0f, 0f, 0.655f, 0.70f, 0.232f, 0.155f, 6f);
+            Band(b, Body, WearTone.Black, 16, 0f, 0f, 0.655f, 0.705f, 0.232f, 0.155f, 6f);
             Band(b, LowerArm, WearTone.Black, 10, ArmX, 0f, 0.77f, 0.815f, 0.086f, 0.086f, 4f, 0.022f, true);
 
             // The vest: the sweatshirt's section grown by Off, walls Th thick (inner face 8 mm off the sweatshirt).
@@ -37,9 +37,27 @@ namespace HideAndSeek.Characters
             b.Loft(Body, WearTone.Main, 14, new[] { In(v[0]), v[0], v[0], v[1], v[1], In(v[1]) });
 
             // Upper panels: the two fronts (V neck, armhole) and the back, each starting inside the lower band.
+            // The armhole edge steps in right above the band (a short ledge) and then rises almost straight up just
+            // inside the sleeve's inner wall, so no wedge opens between the panel and the sleeve when the arm moves.
+            float AtX(TRing r, float x)
+            {
+                float lo = 0f, hi = 90f;
+                for (int k = 0; k < 24; k++)
+                {
+                    float m = (lo + hi) * 0.5f;
+                    if (KlocekMeshBuilder.RingPoint(r, m * Mathf.Deg2Rad).x > x) lo = m; else hi = m;
+                }
+                return (lo + hi) * 0.5f;
+            }
             float[] py = { 1.034f, 1.046f, 1.10f, 1.16f, 1.22f, 1.30f };
-            float[] fa0 = { 4f, 6f, 18f, 34f, 48f, 55f }, fa1 = { 87f, 87f, 84f, 80f, 75f, 68f };
-            float[] by = { 1.034f, 1.046f, 1.10f, 1.16f, 1.22f, 1.27f }, be = { 4f, 6f, 25f, 44f, 53f, 56f };
+            float[] fa0 = { 4f, 0f, 0f, 0f, 0f, 55f }, fa1 = { 87f, 87f, 84f, 80f, 75f, 68f };
+            float[] by = { 1.034f, 1.046f, 1.10f, 1.16f, 1.22f, 1.27f }, be = { 4f, 0f, 0f, 0f, 0f, 56f };
+            float[] ex = { 0f, 0.183f, 0.183f, 0.182f, 0.174f };
+            for (int i = 1; i < ex.Length; i++)
+            {
+                fa0[i] = Mathf.Max(AtX(VR(py[i]), ex[i]), 0f);
+                be[i] = Mathf.Max(AtX(VR(by[i]), ex[i]), 0f);
+            }
             var front = new List<TRing>();
             var back = new List<TRing>();
             for (int i = 0; i < py.Length; i++)
@@ -50,8 +68,8 @@ namespace HideAndSeek.Characters
                 front.Add(f.Wall(fa0[i], fa1[i], Th - d * 0.5f));
                 back.Add(k.Wall(180f + be[i], 360f - be[i], Th - d * 0.5f));
             }
-            WallLoftA(b, Body, WearTone.Main, 10, front, true);
-            WallLoftA(b, Body, WearTone.Main, 12, back);
+            WallLoftA(b, Body, WearTone.Main, 8, front, true);
+            WallLoftA(b, Body, WearTone.Main, 10, back);
 
             // Shoulder straps joining the front panels to the back one over the shoulders (as thick as the panels).
             const float sx = 0.123f, sw = 0.032f;
@@ -73,8 +91,14 @@ namespace HideAndSeek.Characters
                 return sp[i] + sn[i] * (Th * 0.5f - 0.001f) + ac * (Mathf.Sign(ac.x) * side * sw);
             }
             var arm = new List<Vector3>();
-            for (int i = back.Count - 1; i >= 2; i--) arm.Add(WallEdge(back[i], true));
-            for (int i = 2; i < front.Count; i++) arm.Add(WallEdge(front[i], false));
+            for (int i = back.Count - 1; i >= 1; i--) arm.Add(WallEdge(back[i], true));
+            // Along the ledge on top of the band, round the side under the arm.
+            TRing ledge = VR(1.046f);
+            ledge.Rx -= Th * 0.5f;
+            ledge.Rz -= Th * 0.5f;
+            foreach (float a in new[] { 0f })
+                arm.Add(KlocekMeshBuilder.RingPoint(ledge, a * Mathf.Deg2Rad));
+            for (int i = 1; i < front.Count; i++) arm.Add(WallEdge(front[i], false));
             for (int i = 1; i < sp.Count - 1; i++) arm.Add(StrapEdge(i, 1f));
             arm.Add(arm[0]);
             var neck = new List<Vector3>();
@@ -117,7 +141,7 @@ namespace HideAndSeek.Characters
             Chip(b, Body, WearTone.Main, TV(-0.08f, 1.09f, zf + 0.0005f), 0.06f, 0.074f, 0.01f);
             Chip(b, Body, WearTone.Deep, TV(-0.08f, 1.123f, zf + 0.0065f), 0.062f, 0.007f, 0.004f);
             b.Tex(WearTex.Plastic);
-            b.Tube(Body, WearTone.Navy, 4, new[] { 0.0045f }, new[] { TV(-0.095f, 1.118f, zf + 0.0055f), TV(-0.095f, 1.178f, zf + 0.0055f) }, false, 1);
+            b.Tube(Body, WearTone.Navy, 4, new[] { 0.0045f }, new[] { TV(-0.095f, 1.128f, zf + 0.0055f), TV(-0.095f, 1.182f, zf + 0.0055f) }, false, 1);
             b.Tex(WearTex.Metal);
             float zc = Fz(v, 0.072f, 1.1f);
             Chip(b, Body, WearTone.Silver, TV(0.072f, 1.134f, zc + 0.004f), 0.014f, 0.014f, 0.006f);
