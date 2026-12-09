@@ -177,7 +177,8 @@ namespace HideAndSeek.Characters
             FlatStrip(b, Body, WearTone.Deep, new[] { At(a, 0.013f, face), At(hi, 0.013f, face) }, fw, new[] { 0.0045f }, 0.0035f, true, 4);
             b.Tex(WearTex.Knit, null, 0.35f);
             FlatStrip(b, Body, WearTone.Dark, new[] { At(a, 0.001f, face), At(hi, 0.001f, face) }, fw, new[] { 0.0045f }, 0.0055f, true, 4);
-            Band(b, Body, WearTone.Dark, 20, 0f, 0f, 0.655f, 0.715f, 0.231f, 0.154f, 6f);
+            // 0.235 wide: at 0.231 its sides lay in the plane of the waist of the basketball shorts (flicker).
+            Band(b, Body, WearTone.Dark, 20, 0f, 0f, 0.655f, 0.715f, 0.235f, 0.154f, 6f);
             Cuffs(b, WearTone.Dark, 0.77f, 0.83f, 0.085f);
 
             // Drawstrings out of metal eyelets on the front of the roll, hanging straight down, the right one longer.
