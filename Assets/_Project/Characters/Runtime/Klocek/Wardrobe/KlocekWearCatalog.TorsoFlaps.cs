@@ -27,23 +27,13 @@ namespace HideAndSeek.Characters
             b.Tex(WearTex.Pinstripe, WearTone.Deep, 1.2f);
             FrontPanel(b, Body, WearTone.Main, t, G, Thick, 16, (0.672f, Belly), (0.893f, Belly));
             FrontPanel(b, Body, WearTone.Main, t, G, Thick, 12, (0.915f, 0.114f), (1.195f, 0.096f));
-            // The sheet: the same outline as the belly, 3 mm in front of it, from just under its lower edge to the knees.
-            const float Top = 0.70f, Bottom = 0.365f;
-            var rows = new List<(float, float)>();
-            const int Lv = KlocekWearFlapSim.Levels;
-            for (int i = 0; i <= Lv; i++) rows.Add((Mathf.Lerp(Bottom, Top, i / (float)Lv), Belly));
-            rows.Add((Top + 0.006f, Belly));
-            FrontPanel(b, Flap, WearTone.Main, t, Hem, Thick, 14, rows.ToArray());
-            float sheet = Fz(t, 0f, 0.68f) + Hem; // its face; the inner face is Thick behind
-            b.Flap = new WearFlap { Ring = false, Top = Top, Bottom = Bottom, TopX = Belly, BottomX = Belly, TopZ = sheet - Thick, BottomZ = sheet - Thick, Sway = 0.012f };
+            // The skirt: a wide wrap of the same cloth round the front and both sides (open at the back under the
+            // bow), from inside the hem of the tee down to the knees; it hangs and moves like the wizard robe's skirt.
+            ApronSkirt(b, out var skirtAt);
 
             b.Tex(WearTex.Canvas, null, 0.6f);
             FrontPanel(b, Body, WearTone.Dark, t, Hem, Thick, 12, (0.893f, Belly + 0.003f), (0.915f, Belly + 0.003f));
             FrontPanel(b, Body, WearTone.Dark, t, Hem, Thick, 8, (1.195f, 0.099f), (1.217f, 0.098f));
-            // The hem of the sheet lies on it, so it is thinner (its back stays inside the sheet) and 4 mm narrower a side:
-            // a wider band has its corner vertices further round the bend, where its flat facets sink to under 1 mm
-            // above the facets of the sheet.
-            FrontPanel(b, Flap, WearTone.Dark, t, Hem + 0.003f, 0.008f, 14, (Bottom - 0.004f, Belly - 0.004f), (Bottom + 0.018f, Belly - 0.004f));
             // Chest pocket (plain canvas on the stripes) with a hemmed top and a pen.
             Patch(b, WearTone.Main, t, 0f, 1.085f, 0.1f, 0.085f, G + 0.005f, 0.012f, 0.004f);
             Patch(b, WearTone.Dark, t, 0f, 1.122f, 0.104f, 0.014f, G + 0.008f, 0.012f, 0.003f);
@@ -107,8 +97,57 @@ namespace HideAndSeek.Characters
                 (-0.105f, 0.805f, 0.013f, 0.023f, -14f), (-0.086f, 0.762f, 0.006f, 0.008f, 0f), (-0.05f, 1.165f, 0.009f, 0.007f, 0f),
             })
                 b.Ball(Body, WearTone.Red, x, y, Fz(t, x, y) + G + 0.001f, rx, ry, 0.0035f, rx > 0.01f ? 7 : 5, 3, 2f, false, Quaternion.Euler(0f, 0f, turn));
-            foreach (var (x, y, rx, ry, turn) in new[] { (0.062f, 0.56f, 0.019f, 0.028f, 28f), (0.098f, 0.522f, 0.007f, 0.009f, 0f), (-0.09f, 0.47f, 0.015f, 0.011f, -20f) })
-                b.Ball(Flap, WearTone.Red, x, y, Fz(t, x, 0.68f) + Hem + 0.001f, rx, ry, 0.0035f, rx > 0.01f ? 7 : 5, 3, 2f, false, Quaternion.Euler(0f, 0f, turn));
+            foreach (var (deg, y, rx, ry, turn) in new[] { (76f, 0.56f, 0.019f, 0.028f, 28f), (66f, 0.522f, 0.007f, 0.009f, 0f), (112f, 0.47f, 0.015f, 0.011f, -20f), (140f, 0.44f, 0.012f, 0.016f, 12f) })
+            {
+                Vector3 p = KlocekMeshBuilder.RingPoint(skirtAt(y, 0.0018f), deg * Mathf.Deg2Rad);
+                b.Ball(Flap, WearTone.Red, p.x, y, p.z, rx, ry, 0.0035f, rx > 0.01f ? 7 : 5, 3, 2f, false, Quaternion.Euler(0f, 90f - deg, turn));
+            }
+        }
+
+        /// <summary>
+        /// Ring at the waist inside the torso box (hidden by the body while standing) where a skirt's lap ends: when a
+        /// knee pushes the top of the skirt out, the cloth between them covers the thigh. Fixed (above the flap's top).
+        /// </summary>
+        static TRing LapRing(float g, float n) => TR(0.80f, 0.192f + g, 0.112f + g, n);
+
+        /// <summary>
+        /// The skirt of the butcher's apron: striped cloth on an open arc (front and sides, the back open under the
+        /// bow) from inside the tee's hem to the knees, flaring a little, a dark hem band, plain cotton inside.
+        /// <paramref name="at"/> = its outline at a height (plus a gap), for what lies on it.
+        /// </summary>
+        static void ApronSkirt(KlocekWearBuilder b, out System.Func<float, float, TRing> at)
+        {
+            const float Top = 0.70f, Hem = 0.345f, Th = 0.008f, N = 4.4f, A0 = -50f, A1 = 230f;
+            TRing At(float y, float g)
+            {
+                float rx, rz;
+                if (y > 0.655f)
+                {
+                    float k = Mathf.InverseLerp(Top, 0.655f, y);
+                    rx = Mathf.Lerp(0.214f, 0.226f, k);
+                    rz = Mathf.Lerp(0.137f, 0.149f, k);
+                }
+                else
+                {
+                    float k = Mathf.InverseLerp(0.655f, Hem, y);
+                    rx = Mathf.Lerp(0.226f, 0.282f, k);
+                    rz = Mathf.Lerp(0.149f, 0.212f, k);
+                }
+                return TR(y, rx + g, rz + g, N);
+            }
+            at = At;
+            const int Lv = KlocekWearFlapSim.Levels;
+            var walls = new List<TRing>();
+            for (int i = 0; i <= Lv; i++) walls.Add(At(Mathf.Lerp(Hem, Top, i / (float)Lv), 0f).Wall(A0, A1, Th));
+            walls.Add(LapRing(0f, N).Wall(A0, A1, Th));
+            b.Tex(WearTex.Pinstripe, WearTone.Deep, 1.2f);
+            WallLoft(b, Flap, WearTone.Main, 58, walls);
+            // Hem band and the two front-to-back edges in the dark canvas, a hair proud of the cloth.
+            b.Tex(WearTex.Canvas, null, 0.6f);
+            WallLoft(b, Flap, WearTone.Dark, 58, new[] { At(Hem - 0.003f, 0.003f).Wall(A0 - 0.6f, A1 + 0.6f, Th + 0.005f), At(Hem + 0.024f, 0.003f).Wall(A0 - 0.6f, A1 + 0.6f, Th + 0.005f) });
+            var top = At(Top, -Th);
+            var hem = At(Hem, -Th);
+            b.Flap = new WearFlap { Ring = true, ArcFrom = A0, ArcTo = A1, Top = Top, Bottom = Hem, TopX = top.Rx, TopZ = top.Rz, BottomX = hem.Rx, BottomZ = hem.Rz, N = N, Wave = 0.01f, Sway = 0.02f };
         }
 
         /// <summary>
@@ -118,6 +157,7 @@ namespace HideAndSeek.Characters
         static void RobeSkirt(KlocekWearBuilder b)
         {
             const float Top = 0.70f, Hem = 0.27f, Th = 0.006f, N = 4.6f;
+            TRing Lap(float g) => LapRing(g, N);
             // Slim inside the body's hem (y 0.64), then flaring.
             TRing At(float y, float g)
             {
@@ -145,11 +185,12 @@ namespace HideAndSeek.Characters
                 outer.Add(At(y, 0f));
                 front.Add(At(y, 0.004f).Wall(86.6f, 93.4f, 0.006f));
             }
-            outer.Add(At(Top, -Th));
+            outer.Add(Lap(0f));
             b.Tex(WearTex.Stars, WearTone.Gold, 0.9f);
             b.Loft(Flap, WearTone.Main, 24, outer);
             var inner = new List<TRing>();
             for (int i = 0; i <= Lv; i++) inner.Add(At(Mathf.Lerp(Hem, Top, i / (float)Lv), -Th));
+            inner.Add(Lap(-Th));
             b.Tex(WearTex.Cotton, null, 1.2f);
             b.Loft(Flap, WearTone.Deep, 24, inner, false, true);
             b.Tex(WearTex.Felt);

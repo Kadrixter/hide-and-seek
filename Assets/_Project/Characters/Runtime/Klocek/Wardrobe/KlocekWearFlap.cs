@@ -16,6 +16,11 @@ namespace HideAndSeek.Characters
         /// (0, <see cref="CenterZ"/>), exponent <see cref="N"/>. Panel: X = half width, Z = distance in front of the body.
         /// </summary>
         public float TopX, TopZ, BottomX, BottomZ, N, CenterZ;
+        /// <summary>
+        /// Ring only: an open arc from <see cref="ArcFrom"/> to <see cref="ArcTo"/> degrees (0 = +X, 90 = front) instead
+        /// of all round (a wrap apron open at the back). Both 0 = a closed ring.
+        /// </summary>
+        public float ArcFrom, ArcTo;
         /// <summary>Height of the idle ripple at the hem (0 = still cloth) and how far movement makes it trail (metres at the hem per m/s).</summary>
         public float Wave, Sway;
     }

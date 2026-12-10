@@ -16,9 +16,10 @@ namespace HideAndSeek.Characters.Editor
     /// the triangle and renderer counts. Command line (no -nographics):
     ///   Unity.exe -batchmode -quit -projectPath . -executeMethod HideAndSeek.Characters.Editor.KlocekWearPreview.Run
     ///       -kwpout DIR [-kwpslot Head|Torso|Legs|Feet|all] [-kwpitems 1,2,5] [-kwpsize 512] [-kwpcolor RRGGBB] [-kwpoutfit h,t,l,f]
-    ///       [-kwpfocus x,y,z,size] [-kwpmotion]
+    ///       [-kwpfocus x,y,z,size] [-kwpmotion] [-kwpposes]
     /// -kwpoutfit renders one whole outfit (item numbers of the four slots) instead of single items.
     /// -kwpfocus frames a cube of that size round that point (root space, metres) instead of the whole item: close-ups.
+    /// -kwpposes runs the real game character through run / crouch / jump / crawl and measures the cloth in the legs.
     /// -kwpmotion renders eight frames of a run and of the stop after it (hanging cloth simulated) instead of the stills.
     /// </summary>
     public static partial class KlocekWearPreview
@@ -136,7 +137,8 @@ namespace HideAndSeek.Characters.Editor
                             string name = $"{slot}_{item:00}_{Safe(KlocekWear.ItemName(slot, item))}";
                             try
                             {
-                                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-kwpmotion") >= 0) RenderMotion(cam, dir, name, look, color, size, stats);
+                                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-kwpposes") >= 0) RenderPoses(cam, dir, name, slot, item, size, stats);
+                                else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-kwpmotion") >= 0) RenderMotion(cam, dir, name, look, color, size, stats);
                                 else RenderBoard(cam, dir, name, look, color, size, slot, false, stats);
                             }
                             catch (Exception e) { Debug.LogException(e); stats.AppendLine($"{name}: EXCEPTION {e.Message}"); }

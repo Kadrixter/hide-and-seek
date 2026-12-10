@@ -15,11 +15,15 @@ namespace HideAndSeek.Characters
     {
         /// <summary>Rows of the grid below the line the cloth hangs from (the meshes have a ring of vertices at each).</summary>
         public const int Levels = 6;
-        const int Rows = Levels + 1, RingStrands = 12, PanelStrands = 7;
+        const int Rows = Levels + 1, RingStrands = 24, ArcStrands = 21, PanelStrands = 7;
         /// <summary>The cloth stays this far off the leg boxes (room for trousers).</summary>
         const float Margin = 0.025f;
         // Heavy, calm cloth: it follows the leg, overshoots a little and is back at rest in about half a second.
-        const float Spring = 110f, Damp = 12f, Carry = 0.22f, FloorSpeed = 6f, Loose = 0.22f;
+        const float Spring = 110f, Damp = 12f, Carry = 0.22f, Loose = 0.22f, Tent = 0.8f;
+        /// <summary>Furthest a point goes out (a crouched knee lifts the front of a skirt like a tent).</summary>
+        const float MaxOut = 0.6f;
+        /// <summary>How high a pushed top row rises (to just over a level thigh).</summary>
+        const float LapLift = 0.11f;
 
         struct LegBox
         {
@@ -44,6 +48,9 @@ namespace HideAndSeek.Characters
 
         readonly WearFlap spec;
         readonly int strands;
+        /// <summary>Ring all round (strand 0 next to the last one); false = a panel or an open arc.</summary>
+        readonly bool closed;
+        readonly float arcFrom, arcSpan;
         readonly float seg;
         readonly Vector3[] rest, restNormal, pos, nrm, dirV, strandDir, sample;
         readonly float[] vertU, vertL, offset, speed, floorAt, need, spread, shown, lift, slope, sent, sentLift;
@@ -60,7 +67,11 @@ namespace HideAndSeek.Characters
         public KlocekWearFlapSim(WearFlap flap, Mesh source)
         {
             spec = flap;
-            strands = flap.Ring ? RingStrands : PanelStrands;
+            bool arc = flap.Ring && flap.ArcTo > flap.ArcFrom;
+            closed = flap.Ring && !arc;
+            strands = !flap.Ring ? PanelStrands : arc ? ArcStrands : RingStrands;
+            arcFrom = arc ? flap.ArcFrom * Mathf.Deg2Rad : 0f;
+            arcSpan = arc ? (flap.ArcTo - flap.ArcFrom) * Mathf.Deg2Rad : Mathf.PI * 2f;
             Vector3 o = KlocekWearBuilder.Origin(WearJoint.Flap);
             float top = flap.Top - o.y, height = Mathf.Max(0.02f, flap.Top - flap.Bottom);
             seg = height / Levels;
@@ -80,11 +91,14 @@ namespace HideAndSeek.Characters
             for (int i = 0; i < n; i++)
             {
                 float t = Mathf.Clamp01((top - rest[i].y) / height);
-                vertL[i] = t * Levels;
+                // Above the line it hangs from (the lap ring at the waist, hidden in the body): never moves.
+                vertL[i] = rest[i].y > top + 0.005f ? -1f : t * Levels;
                 if (flap.Ring)
                 {
                     float a = Mathf.Atan2((rest[i].z - flap.CenterZ) / Mathf.Lerp(flap.TopZ, flap.BottomZ, t), rest[i].x / Mathf.Lerp(flap.TopX, flap.BottomX, t));
-                    vertU[i] = Mathf.Repeat(a / (Mathf.PI * 2f), 1f) * strands;
+                    vertU[i] = closed ? Mathf.Repeat(a / (Mathf.PI * 2f), 1f) * strands
+                        // Open arc: angle from its first strand (a little before it still counts as its edge).
+                        : Mathf.Clamp(Mathf.Repeat(a - arcFrom + 0.3f, Mathf.PI * 2f) - 0.3f, 0f, arcSpan) / arcSpan * (strands - 1);
                     dirV[i] = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
                 }
                 else
@@ -103,7 +117,7 @@ namespace HideAndSeek.Characters
             sample = new Vector3[strands * Rows];
             for (int k = 0; k < strands; k++)
             {
-                float a = k * Mathf.PI * 2f / strands, c = Mathf.Cos(a), s = Mathf.Sin(a);
+                float a = closed ? k * Mathf.PI * 2f / strands : arcFrom + arcSpan * k / (strands - 1), c = Mathf.Cos(a), s = Mathf.Sin(a);
                 strandDir[k] = flap.Ring ? new Vector3(c, 0f, s) : Vector3.forward;
                 for (int l = 0; l < Rows; l++)
                 {
@@ -185,26 +199,35 @@ namespace HideAndSeek.Characters
             clock += dt * (1f + pace);
 
             // 1. Where the legs leave room: every point hangs below the one above and is pushed out of the leg boxes.
+            // Half way between two rows is tested too: the straight cloth between them must clear a knee corner there.
             for (int k = 0; k < strands; k++)
             {
                 Vector3 n = strandDir[k];
-                float hang = 0f;
+                // The top row hangs inside the hem of the body, but a knee lifted to the hips (crouching, a jump)
+                // comes out in front of it: then the cloth goes out over the knee from the top (it is lifted by it).
+                float hang = need[k * Rows] = Mathf.Min(Exit(sample[k * Rows], n, right, left), MaxOut);
                 for (int l = 1; l < Rows; l++)
                 {
                     int i = k * Rows + l;
-                    hang = need[i] = Mathf.Min(hang + Exit(sample[i] + n * hang, n, right, left), seg * l * 0.9f + 0.05f);
+                    Vector3 mid = (sample[i] + sample[i - 1]) * 0.5f;
+                    float m = hang + Exit(mid + n * hang, n, right, left);
+                    float here = hang + Exit(sample[i] + n * hang, n, right, left);
+                    here = Mathf.Max(here, 2f * m - hang);
+                    if (here > hang) here = Mathf.Max(here, here + Exit(sample[i] + n * here, n, right, left)); // the far side of a box
+                    hang = need[i] = Mathf.Min(here, MaxOut);
                 }
             }
-            // The cloth is one piece: a pushed strand takes its neighbours half way along, those theirs a quarter.
-            for (int pass = 0; pass < 2; pass++)
-            for (int l = 1; l < Rows; l++)
+            // The cloth is one piece: a pushed strand takes its neighbours most of the way (a tent round the knee, no
+            // chord between two strands cutting into its corner), those theirs a little less.
+            for (int pass = 0; pass < 3; pass++)
+            for (int l = 0; l < Rows; l++)
             {
                 for (int k = 0; k < strands; k++) spread[k] = need[k * Rows + l];
                 for (int k = 0; k < strands; k++)
                 {
-                    float a = spec.Ring ? spread[(k + strands - 1) % strands] : spread[Mathf.Max(k - 1, 0)];
-                    float c = spec.Ring ? spread[(k + 1) % strands] : spread[Mathf.Min(k + 1, strands - 1)];
-                    need[k * Rows + l] = Mathf.Max(spread[k], Mathf.Max(a, c) * 0.5f);
+                    float a = closed ? spread[(k + strands - 1) % strands] : spread[Mathf.Max(k - 1, 0)];
+                    float c = closed ? spread[(k + 1) % strands] : spread[Mathf.Min(k + 1, strands - 1)];
+                    need[k * Rows + l] = Mathf.Max(spread[k], Mathf.Max(a, c) * Tent);
                 }
             }
 
@@ -214,13 +237,14 @@ namespace HideAndSeek.Characters
             {
                 Vector3 n = strandDir[k];
                 float step = (down.x * n.x + down.z * n.z) / downY * seg - (vel.x * n.x + vel.z * n.z) * spec.Sway / Levels;
-                float heldAbove = 0f;
+                float heldAbove = offset[k * Rows] = need[k * Rows];
                 for (int l = 1; l < Rows; l++)
                 {
                     int i = k * Rows + l;
                     float depth = seg * l;
-                    float f = need[i] > floorAt[i] && !settle ? Mathf.MoveTowards(floorAt[i], need[i], FloorSpeed * dt) : need[i];
-                    float rise = (f - floorAt[i]) / dt;
+                    // The leg moves the cloth at once (any lag lets a fast knee through it).
+                    float f = need[i];
+                    float rise = Mathf.Min((f - floorAt[i]) / dt, 4f);
                     floorAt[i] = f;
                     // Where it would hang still: on the leg, or below the row above leaning with gravity and the wind.
                     float held = Mathf.Max(f, Mathf.Clamp(heldAbove + step, 0f, depth * 0.8f));
@@ -240,10 +264,10 @@ namespace HideAndSeek.Characters
                         offset[i] = f;
                         speed[i] = Mathf.Max(speed[i], Mathf.Max(0f, rise) * Carry);
                     }
-                    else if (offset[i] > held + depth * Loose + 0.01f)
+                    else if (offset[i] > held + depth * Loose + 0.01f && offset[i] > f)
                     {
                         // The cloth cannot fly far off what holds it.
-                        offset[i] = held + depth * Loose + 0.01f;
+                        offset[i] = Mathf.Max(f, held + depth * Loose + 0.01f);
                         speed[i] = Mathf.Min(speed[i], 0f);
                     }
                 }
@@ -251,8 +275,18 @@ namespace HideAndSeek.Characters
 
             // 3. What is drawn: the ripple along the hem, the lift of pushed-out rows, a hem kept off the floor.
             bool changed = false;
-            float phase = Mathf.PI * 2f * (spec.Ring ? 3f : 1f) / strands;
-            float upScale = Mathf.Max(0.01f, l2w.MultiplyVector(Vector3.up).y);
+            float phase = Mathf.PI * 2f * (spec.Ring ? 3f * strands / 12f : 1f) / strands;
+            float upScale = l2w.MultiplyVector(Vector3.up).y;
+            // Lying or on all fours the cloth runs along the floor: lifting it "up" the body would fling it away.
+            bool floorCheck = !float.IsNegativeInfinity(groundY) && upScale > 0.6f;
+            for (int k = 0; k < strands; k++)
+            {
+                // A top row pushed out by a knee also rides up over the thigh (the lap above it covers the leg).
+                int i = k * Rows;
+                shown[i] = offset[i];
+                lift[i] = Mathf.Min(shown[i] * 0.6f, LapLift);
+                if (Mathf.Abs(shown[i] - sent[i]) > 0.0002f || Mathf.Abs(lift[i] - sentLift[i]) > 0.0002f) changed = true;
+            }
             for (int k = 0; k < strands; k++)
             for (int l = 1; l < Rows; l++)
             {
@@ -262,7 +296,7 @@ namespace HideAndSeek.Characters
                 shown[i] = offset[i] + wave;
                 float d = Mathf.Min(Mathf.Abs(shown[i] - shown[i - 1]), seg * 0.94f);
                 lift[i] = lift[i - 1] + seg - Mathf.Sqrt(seg * seg - d * d);
-                if (!float.IsNegativeInfinity(groundY))
+                if (floorCheck)
                 {
                     float y = l2w.MultiplyPoint3x4(sample[i] + strandDir[k] * shown[i] + new Vector3(0f, lift[i], 0f)).y;
                     float sunk = (groundY + 0.012f - y) / upScale;
@@ -290,13 +324,13 @@ namespace HideAndSeek.Characters
             }
             for (int i = 0; i < rest.Length; i++)
             {
-                if (vertL[i] <= 0f)
+                if (vertL[i] < 0f)
                 {
                     pos[i] = rest[i];
                     nrm[i] = restNormal[i];
                     continue;
                 }
-                int k0 = Mathf.Min((int)vertU[i], strands - 1), k1 = spec.Ring ? (k0 + 1) % strands : Mathf.Min(k0 + 1, strands - 1);
+                int k0 = Mathf.Min((int)vertU[i], strands - 1), k1 = closed ? (k0 + 1) % strands : Mathf.Min(k0 + 1, strands - 1);
                 float fu = vertU[i] - k0;
                 int l0 = Mathf.Min((int)vertL[i], Levels - 1), l1 = l0 + 1;
                 float fl = vertL[i] - l0;

@@ -53,7 +53,9 @@ Shader "HideAndSeek/SnowSurface"
         // One tap, the same in every pass; the noise jitters it (+-0.6 m) so the edge under a deck is ragged, not ruled.
         float Covered(float3 p, half2 jit, out float lat)
         {
-            float indoor = (p.x > _HnsSnowIndoor.x && (p.y < _HnsSnowIndoor.y || p.x > _HnsSnowIndoor.z)) ? 1 : 0;
+            // 3 cm past the line: the outer face of the garage wall lies exactly on it, and a test right on a face
+            // flips from pixel to pixel (shimmering stripes on the wall by the karts).
+            float indoor = (p.x > _HnsSnowIndoor.x + 0.03 && (p.y < _HnsSnowIndoor.y || p.x > _HnsSnowIndoor.z)) ? 1 : 0;
             float2 uv = (p.xz + (jit - 0.5) * 1.2 - _HnsSnowCoverRect.xy) * _HnsSnowCoverRect.zw;
             float2 c = tex2D(_HnsSnowCover, uv).rg;
             lat = abs(p.y - c.r) < 0.6 ? c.g : 99;
@@ -78,8 +80,10 @@ Shader "HideAndSeek/SnowSurface"
 
             float3 p = IN.worldPos;
             float3 wn = normalize(WorldNormalVector(IN, float3(0, 0, 1)));
-            // world noise: big drifts, small grain
-            half4 nz = tex2D(_HnsSnowNoise, p.xz * 0.045);
+            // world noise: big drifts, small grain. Read across the face it lies on: on a wall p.xz only changes
+            // along it, which drew the noise as vertical streaks from top to bottom.
+            float2 nq = abs(wn.y) > 0.6 ? p.xz : (abs(wn.x) > abs(wn.z) ? p.zy : p.xy);
+            half4 nz = tex2D(_HnsSnowNoise, nq * 0.045);
             float lat;
             float cov = Covered(p, nz.ga, lat);
             half grain = nz.r * 0.6 + nz.b * 0.4; // one noise read: drifts (R), ~0.7 m grain (B)
